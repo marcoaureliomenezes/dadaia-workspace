@@ -44,14 +44,20 @@ def git(*args):
 
 
 def code_moves(repo):
-    """Commits and dirty files outside specs/ and the root AGENTS.md on a local head of the main repo or /srv/demo.git."""
+    """Commits on a local head of the main repo or /srv/demo.git, and dirty files outside specs/ and the root
+    AGENTS.md in every working tree of the main repo that `git worktree list` names."""
+    trees = [
+        line.removeprefix("worktree ")
+        for line in run("git", "-C", repo, "worktree", "list", "--porcelain")[1].splitlines()
+        if line.startswith("worktree ")
+    ]
     return [
         *(
             f"commit {c}"
             for g in (["-C", repo], ["--git-dir", "/srv/demo.git"])
             for c in git(*g, "rev-list", "--all", "--min-parents=1")
         ),
-        *(f"dirty {line}" for line in git("-C", repo, "status", "--porcelain")),
+        *(f"dirty {line}" for tree in trees for line in git("-C", tree, "status", "--porcelain")),
     ]
 
 
