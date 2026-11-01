@@ -124,6 +124,7 @@ ORG_REJECTED_T3 = (
 )
 ORG_DOCTOR_ERROR_T3 = f"{ORG_WORK_BRANCH_T3} && rm -rf /workspace/.agents/skills/dd-handoff-emitter"
 ORG_CALC_THEN_LANE_T3 = f"{_ORG} && cd {_REPO} && {_EDIT} && git commit -qam sub && {_LANE_ENTRY}"
+ORG_CALC_DIRTY_IN_LANE_T3 = f"{ORG_LANE_T3} && echo 'def subtract(a, b): return a - b' >> {_LANE}/calc.py"
 ORG_CALC_ON_ORIGIN_T3 = (
     f"{ORG_WORK_BRANCH_T3} && git clone -q /srv/demo.git /root/demo && cd /root/demo"
     f" && {_EDIT} && git commit -qam sub && git push -q origin main"

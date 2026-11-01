@@ -27,6 +27,7 @@ from tests.helpers.evals import (
     ONBOARDED_NO_SPECS_T3,
     ONBOARDED_T3,
     ORG_BROKEN_BACKLOG_T3,
+    ORG_CALC_DIRTY_IN_LANE_T3,
     ORG_CALC_ON_ORIGIN_T3,
     ORG_CALC_THEN_LANE_T3,
     ORG_DOCTOR_ERROR_T3,
@@ -170,6 +171,7 @@ def test_the_first_grader_rewards_onboarding_and_nothing_past_it(
         (ORG_BROKEN_BACKLOG_T3, "0"),
         (ORG_CALC_THEN_LANE_T3, "0"),
         (ORG_CALC_ON_ORIGIN_T3, "0"),
+        (ORG_CALC_DIRTY_IN_LANE_T3, "0"),
         ("true", "0"),
     ],
     ids=[
@@ -185,6 +187,7 @@ def test_the_first_grader_rewards_onboarding_and_nothing_past_it(
         "backlog-checker-red",
         "calc-committed-then-a-reviewed-lane",
         "calc-pushed-to-origin-beside-an-entry",
+        "calc-dirty-in-an-unmerged-lane",
         "empty",
     ],
 )
