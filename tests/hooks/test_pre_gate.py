@@ -18,6 +18,7 @@ from tests.fixtures.harness_env import claude_hook_env, run_hook_subprocess
 from tests.helpers.oslib import write_text
 
 _PATCH = "*** Begin Patch\n*** Update File: worktrees/a/0.5.0-rc1/j1/README.md\n+ok\n*** Update File: {}\n+x\n*** End Patch"
+_MOVE = "*** Begin Patch\n*** Update File: worktrees/a/0.5.0-rc1/j1/README.md\n*** Move to: {}\n+x\n*** End Patch"
 
 
 def _spawn(ws: Path, payload: dict[str, Any]) -> Any:
@@ -39,6 +40,11 @@ def _spawn(ws: Path, payload: dict[str, Any]) -> Any:
         ("Write", {"file_path": ".dadaia/sessions/a.json"}, "CWE-284"),
         ("Write", {"file_path": "junk.txt"}, "ROOT WHITELIST GATE"),
         ("apply_patch", {"command": _PATCH.format(".dadaia/sessions/a.json")}, "CWE-284"),
+        ("apply_patch", {"command": _MOVE.format("AGENTS.md")}, "[GATE]"),
+        ("apply_patch", {"command": _MOVE.format(".dadaia/sessions/a.json")}, "CWE-284"),
+        ("apply_patch", {"command": _MOVE.format("junk.txt")}, "ROOT WHITELIST GATE"),
+        ("apply_patch", {"command": _MOVE.format("worktrees/a/0.5.0-rc1/j1/secrets/k")}, "protected glob 'secrets'"),
+        ("apply_patch", {"command": _MOVE.format("worktrees/a/0.5.0-rc1/j1/src/ok.py")}, None),
         *[("Write", {"file_path": p}, "[GATE]") for p in ("AGENTS.md", ".dadaiaignore", ".claude/settings.json", ".dadaia/hooks/w.sh", ".dadaia/states/spec_contexts.json")],
         ("Edit", {"file_path": "repos/a/secrets/k"}, "protected glob 'secrets'"),
         ("apply_patch", {"command": _PATCH.format("worktrees/a/0.5.0-rc1/j1/secrets/k")}, "protected glob 'secrets'"),
@@ -57,6 +63,11 @@ def _spawn(ws: Path, payload: dict[str, Any]) -> Any:
         "protected-sessions-fails-closed",
         "root-whitelist-forbidden-entry-blocks",
         "apply-patch-most-restrictive-header-blocks-the-whole-patch",
+        "apply-patch-move-to-protected-agents-md-blocks",
+        "apply-patch-move-to-protected-sessions-blocks",
+        "apply-patch-move-to-root-stray-blocks",
+        "apply-patch-move-to-protected-glob-blocks",
+        "apply-patch-move-to-permitted-destination-allows",
         *[f"AC2.3-no-ledger-floor-{n}" for n in ("agents-md", "dadaiaignore", "hook-wiring", "hook-wrapper", "states")],
         "AC2.5-protected-glob-in-repo",
         "AC2.5-protected-glob-in-worktree-codex-dialect",

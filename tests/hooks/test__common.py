@@ -55,12 +55,17 @@ def test_target_paths_multi_file_all_headers() -> None:
         "*** Update File: specs/backlog/_archive/x.md\n"
         "+frozen\n"
         "*** Delete File: .dadaia/sessions/runtime/y.ptr\n"
+        "*** Update File: notes/old.md\n"
+        "*** Move to: AGENTS.md\n"
+        "+moved\n"
         "*** End Patch"
     )
     assert _common.target_paths({"tool_input": {"command": cmd}}) == [
         "README.md",
         "specs/backlog/_archive/x.md",
         ".dadaia/sessions/runtime/y.ptr",
+        "notes/old.md",
+        "AGENTS.md",
     ]
 
     assert _common.target_paths({"tool_input": {}}) == []
