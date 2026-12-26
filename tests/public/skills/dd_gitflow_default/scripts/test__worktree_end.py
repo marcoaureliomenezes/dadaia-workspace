@@ -1036,6 +1036,117 @@ def test_a_test_commit_lands_only_when_every_path_is_a_test(
         assert "implementation task" in fix and "implementation commit" not in fix
 
 
+def _step(tree: Path, subject: str, files: dict[str, str]) -> None:
+    """Write *files* in *tree* and commit them, any merge in progress included, as *subject*."""
+    for rel, text in files.items():
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        write_text(tree / rel, text)
+        git(tree, "add", rel)
+    git(tree, "commit", "-qm", subject)
+
+
+def _kinds(tree: Path, value: str) -> None:
+    """A RED commit then an implementation commit, both writing *value*."""
+    _step(tree, "test(J1.T1): red", {"tests/test_a.py": value})
+    _step(tree, "feat(J1.T1): green", {"src/a.py": value})
+
+
+def _on(tree: Path, side: str, work: Callable[[], None]) -> None:
+    git(tree, "checkout", "-q", "-b", side)
+    work()
+    git(tree, "checkout", "-q", "-")
+
+
+def _merge(tree: Path, *heads: str) -> None:
+    """A merge left open for the hand that commits it, its conflicts included."""
+    _git_proc(tree, "merge", "-q", "--no-ff", "--no-commit", *heads)
+
+
+_BOTH = {"tests/test_a.py": "x = 3\n", "src/a.py": "x = 3\n"}
+
+
+def _added_by_hand(task: Path, job: Path) -> None:
+    _on(task, "side", lambda: _step(task, "feat: side", {"src/side.py": "x = 1\n"}))
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _merge(task, "side")
+    _step(task, "Merge branch 'side'", _BOTH)
+
+
+def _conflict_of_both(task: Path, job: Path) -> None:
+    _on(task, "side", lambda: _kinds(task, "x = 2\n"))
+    _kinds(task, "x = 1\n")
+    _merge(task, "side")
+    _step(task, "Merge branch 'side'", _BOTH)
+
+
+def _octopus(task: Path, job: Path) -> None:
+    for side in ("one", "two"):
+        _on(task, side, lambda: _step(task, f"feat: {side}", {f"src/{side}.py": "x = 1\n"}))
+    _merge(task, "one", "two")
+    _step(task, "Merge branches", _BOTH)
+
+
+@pytest.mark.parametrize("mix", [_added_by_hand, _conflict_of_both, _octopus])
+def test_a_merge_authoring_a_test_and_source_is_refused_until_its_printed_redo(
+    root: Path, mix: Callable[[Path, Path], None]
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    mix(task, job)
+    merge, before = git(task, "rev-parse", "HEAD").strip(), git(job, "rev-parse", "HEAD")
+
+    refused = run(root, "merge", str(task))
+
+    assert refused.returncode == 1 and git(job, "rev-parse", "HEAD") == before
+    reset = inline("git", "-C", str(task), "reset", f"{merge}^1")
+    assert fixes(refused) == [
+        f"fix: Agent action: run `{reset}`, then commit the test paths it leaves under a test( "
+        "subject apart from the source paths"
+    ]
+    run_bash(reset, cwd=root, check=True)
+    git(task, "add", "tests")
+    git(task, "commit", "-qm", "test(J1.T1): redone")
+    git(task, "add", "-A")
+    git(task, "commit", "-qm", "feat(J1.T1): redone")
+    landed = run(root, "merge", str(task))
+    assert landed.returncode == 0, landed.stderr
+    assert read_text(job / "tests/test_a.py") == read_text(job / "src/a.py") == "x = 3\n"
+
+
+def _clean_base_merge(task: Path, job: Path) -> None:
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _kinds(job, "x = 2\n")
+    git(task, "merge", "-q", "--no-edit", git(job, "rev-parse", "HEAD").strip())
+
+
+def _base_merge_resolving_a_test(task: Path, job: Path) -> None:
+    _step(task, "test(J1.T1): mine", {"tests/test_a.py": "x = 1\n"})
+    _step(job, "test(J1.T2): theirs", {"tests/test_a.py": "x = 2\n"})
+    _merge(task, git(job, "rev-parse", "HEAD").strip())
+    _step(task, "Merge the job", {"tests/test_a.py": "x = 3\n"})
+
+
+def _source_under_a_test_subject(task: Path, job: Path) -> None:
+    _on(task, "side", lambda: _step(task, "feat: side", {"src/side.py": "x = 1\n"}))
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _merge(task, "side")
+    _step(task, "test(J1.T1): merge", {"src/hand.py": "x = 1\n"})
+
+
+@pytest.mark.parametrize(
+    "one_kind", [_clean_base_merge, _base_merge_resolving_a_test, _source_under_a_test_subject]
+)
+def test_a_merge_authoring_at_most_one_kind_lands(
+    root: Path, one_kind: Callable[[Path, Path], None]
+) -> None:
+    task = open_tree(root, NEW_TASK)
+    one_kind(task, root / TREE)
+
+    landed = run(root, "merge", str(task))
+
+    assert landed.returncode == 0, landed.stderr
+
+
 def test_a_repo_without_a_tests_declaration_lands_a_source_only_task(root: Path) -> None:
     job = root / TREE
     commit(root / RC_TREE, "AGENTS.md", "verify: python scripts/ci.py job\n")
