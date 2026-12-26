@@ -36,6 +36,7 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 ## 3. Axis 2 — Spec
 
 - Read the candidate's SPEC (`**Status:** Approved`) and the unit's job file (`dd-release-definition` §The job file — tasks).
+- A `wt-change` tree has no SPEC: judge it against the bar in `worktrees/AGENTS.md`; a range outside it is REJECTED.
 - Does the diff do what they say — nothing more, nothing less?
 - Scope growth beyond the task's declared write set is a finding, even when the code is good.
 - A shape-11 `docs(law)` commit (`dd-gitflow-default` §Commit shapes — each write in its own shape) outside the job's `W:` is accepted only when its body cites the finding and names the file.
@@ -66,8 +67,7 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 
 ## 5. Done when — the report carries
 
-- Findings carry: axis, severity (CRITICAL/HIGH/MEDIUM/LOW/INFO), `file:line`, what the code does, fix direction (never code).
-- The fix direction is required on every finding but INFO.
+- Findings carry: axis, severity (CRITICAL/HIGH/MEDIUM/LOW/INFO), `file:line`, what the code does, and a fix direction (never code) on every finding but INFO.
 - The three axes appear side by side in the report; the verdict (`APPROVED`/`REJECTED` — the handoff schema's enum) follows the caller persona's rules.
 - Every verdict states the Bug-surface answer with ledger evidence, because a green suite says nothing about whether the feature grew.
 

@@ -55,7 +55,7 @@ Reviews and lenses -> dd-code-reviewer.
 
 ## 3. Procedure
 
-1. Read the approved SPEC.md, PLAN.md and the job file for the current task (a bug fix: its open bug record).
+1. Read the approved SPEC.md, PLAN.md and the job file for the current task (a bug fix: its open bug record; a `wt-change-<slug>` tree has no SPEC: its bar is `worktrees/AGENTS.md` §2).
 2. Stop and escalate to the main thread when a task cannot be tested — the spec is incomplete.
 3. A behaviour is two tasks, the RED test first: `dd-release-definition`, heading "The job file — tasks". In a RED-test task, write and commit only the failing tests (`test(<id>): …`).
 4. In an implementation task, write only source until they pass.
