@@ -57,6 +57,12 @@
         "worktrees",
         "backlog-ledger"
       ]
+    },
+    {
+      "ts": "2026-12-26T15:43:14Z",
+      "agent": "dd-product-engineer",
+      "kind": "summary",
+      "text": "delivered: rc-1, a light release (SPEC FR1-FR5, ADRs 0285 and 0286), in 2 jobs merged into its wt-rc, net lines -81 (+237 -318) over c381da951..f504f1d94 by git diff --numstat with specs/, llms-full.txt and pyproject.toml excluded: (1) Job 1, verdict.py fills artifact and metrics and an INFO finding needs no fix (dc1bd30f4), the eval runs three Claude Code legs on workflow_dispatch only and the Codex legs, login and render.py are gone (da844f8bb), and the wording cap and the grill close are law (54277bac2), (2) Job 2, the wt-change lane (689e45bef, d80743986) and the bugs-law clauses with canon stamp 14 (0fe04654b, f504f1d94). Hotfix lanes on the work branch resolved four bugs: eval-scan-splits-json-lines-at-u2028, eval-compare-splits-a-transcript-line-at-u2028, test-separation-reads-no-path-of-a-merge-commit and sync-drops-what-a-merge-commit-authored. Not yet read: no eval ran on this candidate. Memory: 12 atoms changed and 2 reviewed over 3eb69b1b2..59890a38c, QUALITY P-33, ARCHITECTURE, getting-started.md and llms-full.txt; carried: none; backlog exits: eval-workflow-dispatch-only and verdict-fills-known-fields, both delivered"
     }
   ]
 }
