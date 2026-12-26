@@ -14,7 +14,7 @@
 
 | slug | title | tldr |
 |------|-------|------|
-| `agent-evals` | agent-evals | The library's own agent evals — three graded tasks run on the candidate wheel by Claude Code and Codex; a green run is the deploy gate. |
+| `agent-evals` | agent-evals | The library's own agent evals — three graded tasks run on the candidate wheel by Claude Code; a green run is the deploy gate. |
 | `public-asset-distribution` | public-asset-distribution | Public install stages packaged assets and projects shared law, agents, skills and every registered harness; public doctor reports projection drift. |
 | `pypi-distribution` | pypi-distribution | The PyPI package on one version axis, two console-script names, the OIDC pipeline, the wheel contract and the derived docs. |
 
@@ -46,7 +46,7 @@
 | `context-portability` | context-portability | dadaia export writes one export-v1 artifact, soft JSON or a hard tar.gz adding the unpushed lane and wt-rc work; init DIR --from <artifact> replicates it. |
 | `cross-platform-portability` | cross-platform-portability | Linux, macOS and Windows through one OS boundary, the kernel's _platform.py, deciding every host fact; core/platform.py is the package's door to it. |
 | `server-registry` | server-registry | Dev-server port registry with TTL and PID tracking so parallel sessions never collide — one stdlib skill script over one JSON state file; no CLI verb. |
-| `specs-migration` | specs-migration | specs init establishes canon and gitflow; specs upgrade reaches pattern 13; migrate brings a schema 1 context registry to the store's schema 3. |
+| `specs-migration` | specs-migration | specs init establishes canon and gitflow; specs upgrade reaches pattern 14; migrate brings a schema 1 context registry to the store's schema 3. |
 | `workspace-doctor` | workspace-doctor | dadaia doctor, the one compliance check — workspace, specs, ledgers; one line per finding, exit 1 with a fix line; --fix holds slop, expiry acts by zone class. |
 | `workspace-init` | workspace-init | Level 1 — uvx dadaia-workspace init [DIR] provisions venv, zones, law, harnesses; re-init upgrades; --repo adds level 2; --from replicates an export. |
 
@@ -59,4 +59,4 @@
 | `bug-ledger` | bug-ledger | BUGS.jsonl stores one lean record per confirmed defect; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line. |
 | `release-lifecycle` | release-lifecycle | One live release grows through closed-scope candidates; _RELEASE.json holds current phase, milestones and a lean append-only narrative. |
 | `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch, canon and privacy checks at push; a ref gate on raw ref moves. |
-| `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (wt-rc, wt-main, wt-task, backlog and hotfix lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |
+| `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, job, task; backlog, hotfix and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |

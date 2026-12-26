@@ -45,7 +45,7 @@ sources:
 
 ## Scaffold and consumer fan-out
 
-- The scaffolded `specs/` tree is the canon — `AGENTS.md`, constitution, canonical and product memory, releases, backlog, bugs, audits and ADRs — stamped at `specs_pattern_version: 13`; QUALITY carries principles, test architecture and gates, with no generated bug-balance section ([[specs-migration]]).
+- The scaffolded `specs/` tree is the canon — `AGENTS.md`, constitution, canonical and product memory, releases, backlog, bugs, audits and ADRs — stamped at `specs_pattern_version: 14`; QUALITY carries principles, test architecture and gates, with no generated bug-balance section ([[specs-migration]]).
 - The scaffold writes only absent files, each through one `O_CREAT|O_NOFOLLOW` open: an existing file or a symlinked destination is skipped, and a path escaping the tree through a symlinked parent is never written.
 - Every scoped scaffold `AGENTS.md` is the system of record of its area; no test or script pins a file's byte or line count, the one exception the library's own `behavior-map.json` `SKILL.md` line limits (`skill_md_line_soft`, a doctor warning, and `skill_md_line_ceiling`), a map that lives beside the doctor and is never staged or projected; `TREE-5` heals each by shipped hash, and operator-owned files are never overwritten ([[workspace-doctor]]).
 - A shipped schema, message or law line states its rule, never the release, requirement, task or finding id it came from; a contract test greps the package's JSON, Python and public Markdown for such an id, the privacy baseline excepted.

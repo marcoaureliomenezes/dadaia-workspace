@@ -18,7 +18,7 @@ sources:
 
 ## Pre-tool gate
 
-- One entrypoint reads a payload once and evaluates root-whitelist then SDD gate; first block wins. A policy exception or unreadable payload fails open.
+- One entrypoint reads a payload once and evaluates root-whitelist then SDD gate; first block wins. An `apply_patch` payload is judged on every file its headers name, a move's destination included. A policy exception or unreadable payload fails open.
 - Root-whitelist blocks only a file-tool write that creates a new path the workspace layout classifies as slop. Editing an existing path is not a root-entry creation.
 - The SDD gate classifies writes as ADDITIVE, PROTECTED or MUTATING. ADDITIVE zones accept their declared outputs; PROTECTED paths refuse; MUTATING repository writes are scope-checked and repository checkouts accept only the audit exception.
 - A bind's scope is its context's main and associated repositories. The gate finds the session by the one session-id rule, the hook payload's id included ([[context-management]]); an identified but unbound session owns none. A write inside a worktree git linked from a repo of this workspace is in scope for any session, since opening the tree is the authorization; a folder under `worktrees/` holding no such tree inherits the owning repository's scope.

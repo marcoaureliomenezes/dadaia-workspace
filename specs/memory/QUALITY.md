@@ -24,8 +24,8 @@ Rationale: a test reaching into a private symbol turns a safe refactor red.
 Measured by: `pytest --collect-only -q` exits 0 under `--strict-markers` in `pyproject.toml`'s `addopts`, which refuses any mark absent from `markers`.
 Rationale: a marker known to one file and unknown to the other is a silent exclusion lane.
 
-### P-33 · Only the library's own `.github/workflows/eval.yml` calls a model API, and only in `workflow_dispatch` or `schedule` jobs, each leg reading its one harness secret at job level from the `evals` environment and scanning every upload first (ADRs 0217, 0281); no other library workflow uses an `anthropics/*` action or references a model secret; the shipped law states no rule about a user's CI.
-Measured by: `poetry run python scripts/guards/run.py` prints `PASS no-model-api-in-ci`.
+### P-33 · Only the library's own `.github/workflows/eval.yml` calls a model API, and only on `workflow_dispatch`, each leg reading its one secret at job level from the `evals` environment and scanning every upload first (ADRs 0217, 0281, 0285); no other library workflow uses an `anthropics/*` action or references a model secret; the shipped law states no rule about a user's CI.
+Measured by: `poetry run python scripts/guards/run.py` prints `PASS no-model-api-in-ci`; the guard admits a `schedule` trigger too, so its absence is read in the workflow's `on:`.
 Rationale: a model call on a PR path fails closed without the paid key and exposes it; evals measure what ships, from the repo that ships it.
 
 ## Test architecture
@@ -40,7 +40,7 @@ Rationale: a model call on a PR path fails closed without the paid key and expos
 - `flaky` marks a pass-and-fail on identical code; `quarantine` leaves every gating selector, is bug-gated by P-22, and the lane is empty.
 - Growth past the per-job wall-clock budget of ADR 0284 (the per-job maximum of the green runs it measured) is a budget breach, judged by `dd-code-reviewer` reading the CI job durations (`gh run view`, per job); the Windows and macOS legs carry no budget.
 - A test, or an existing assert, leaves the suite or is removed or skipped only on the operator's order (root map §1, ADR 0249); a bug fix hardens the contract test in that contract's one home and never loosens it, and a cross-cutting contract may gain one parametrized home beside its per-site tests.
-- Scaffolding (a seam RED, a refactor pin, a bug reproduction) lives in a versioned `tests/tmp/job-<n>/` (a hotfix lane: `tests/tmp/<bug-id>/`), collected during the job; the job merge refuses while git tracks a file there, so each test is promoted into its contract's home (the job's `merge` through `dadaia worktree`).
+- Scaffolding (a seam RED, a refactor pin, a bug reproduction) lives in a versioned `tests/tmp/job-<n>/` (a hotfix lane: `tests/tmp/<bug-id>/`; a change lane: `tests/tmp/<slug>/`), collected during the job; the job merge refuses while git tracks a file there, so each test is promoted into its contract's home (the job's `merge` through `dadaia worktree`).
 - Mutation runs from this repository's dev group: `scripts/mutate.py` mutates only a diff's lines and prints the score, the survivors, the kill matrix and the diff's branch coverage. Its readout is optional review evidence, never required; no gate and no test reads it as pass or fail, and it never authorizes a deletion (ADR 0248 as amended by 0249).
 
 ## Gates
