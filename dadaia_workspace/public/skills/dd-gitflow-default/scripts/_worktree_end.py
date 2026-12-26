@@ -26,6 +26,7 @@ from _jsonl import reinstall_fix
 from _platform import act, command, git_inline, git_line, inline, run, venv_dir, venv_tool
 from _refusal import relay, without_fix
 from _worktree_git import (
+    authored,
     cli,
     cli_words,
     diff_sha256,
@@ -284,16 +285,30 @@ def _is_test_path(path: str, globs: list[str]) -> bool:
     )
 
 
+def flatten(tree: Path, merge: str) -> str:
+    """The act replacing the merge commit *merge* with ordinary commits, its content kept."""
+    reset = git_inline(tree, "reset", f"{merge}^1")
+    return f"run `{reset}`, then commit the test paths it leaves under a test( subject apart from the source paths"  # fmt: skip
+
+
 def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
-    """Keep RED test commits separate from every non-test implementation commit."""
+    """Keep tests and source in separate commits: a ``test(`` commit authors only test paths, any
+    other none; a merge commit, whatever its subject, is refused only for authoring both."""
     declared = _declared_argv(tree, law, "tests:")
-    commits = git(tree, "rev-list", "--reverse", f"{onto}..HEAD").split()
-    for commit in commits:
+    for commit in git(tree, "rev-list", "--reverse", f"{onto}..HEAD").split():
+        parents = git(tree, "show", "-s", "--format=%P", commit).split()
         subject = git(tree, "show", "-s", "--format=%s", commit).strip()
-        diff = git(tree, "diff-tree", "--no-commit-id", "--name-only", "-r", "-z", commit)
-        paths = diff.split("\0")[:-1]
-        if subject.startswith("test("):
-            if source := next((path for path in paths if not _is_test_path(path, declared)), None):
+        paths = authored(tree, commit)
+        test = next((path for path in paths if _is_test_path(path, declared)), None)
+        source = next((path for path in paths if not _is_test_path(path, declared)), None)
+        if len(parents) > 1:
+            if test and source:
+                raise Refusal(
+                    f"merge commit {commit[:12]} authored test path {test} and source path {source}",
+                    act("agent", flatten(tree, commit)),
+                )
+        elif subject.startswith("test("):
+            if source:
                 raise Refusal(
                     f"test commit {commit[:12]} touches source path {source}",
                     act(
@@ -301,8 +316,7 @@ def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
                         f"move {source} to the implementation task and keep this test commit tests-only",
                     ),
                 )
-            continue
-        if test := next((path for path in paths if _is_test_path(path, declared)), None):
+        elif test:
             raise Refusal(
                 f"implementation commit {commit[:12]} touches test path {test}",
                 act(

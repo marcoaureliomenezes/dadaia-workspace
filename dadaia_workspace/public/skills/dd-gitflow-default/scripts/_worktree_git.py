@@ -79,6 +79,14 @@ def diff_sha256(tree: Path, work: str, tip: str) -> str:
     return hashlib.sha256(json.dumps([diff, _series(tree, f"{base}..{tip}")]).encode()).hexdigest()
 
 
+def authored(tree: Path, commit: str) -> list[str]:
+    """The paths *commit* itself wrote: its diff, and for a merge only where it differs from git's
+    automatic merge of its parents (an octopus: from every parent)."""
+    octopus = len(git(tree, "show", "-s", "--format=%P", commit).split()) > 2
+    shown = git(tree, "show", "--no-show-signature", "--format=", "--no-renames", "--ignore-submodules=none", "--cc" if octopus else "--remerge-diff", "--name-only", "-z", commit)  # fmt: skip
+    return shown.split("\0")[:-1]
+
+
 def dirty(tree: Path) -> bool:
     """Whether *tree* holds an uncommitted change or an untracked file."""
     return bool(git(tree, "status", "--porcelain").strip())
