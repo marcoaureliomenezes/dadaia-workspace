@@ -333,11 +333,12 @@ def follow(root: Path, tree: Path, verb: str = "merge") -> list[str]:
             continue
         [fix] = fixes(done)
         printed.append(fix)
-        if "Agent action" not in fix:  # the one command line: `worktree sync <tree>`
+        lines = re.findall(r"`(git [^`]+)`", fix)
+        if not lines:  # nothing to redo: it asks for `worktree sync <tree>`, as a command or an act
             assert " worktree sync " in fix, fix
             verb = "sync"
             continue
-        for line in re.findall(r"`(git [^`]+)`", fix):
+        for line in lines:
             run_bash(line, cwd=root)
             if unmerged := git(tree, "diff", "--name-only", "--diff-filter=U").split():
                 for rel in unmerged:

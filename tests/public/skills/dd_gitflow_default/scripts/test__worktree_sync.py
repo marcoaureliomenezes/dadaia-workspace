@@ -264,7 +264,8 @@ def test_sync_stops_before_any_tree_moves_when_a_rebase_would_drop_a_merge(
     if stays:
         git(tree, "add", "-A")
         git(tree, "commit", "-qm", "feat: redone")
-    run_bash(printed[1], cwd=root, check=True)
+    again = run(root, "sync", path)  # the rerun the act names, asserted above
+    assert again.returncode == 0, again.stderr
     assert (tree / "src/hand.py").is_file() and (tree / "src/side.py").is_file()
     assert _holds(root, base, merged)
 
