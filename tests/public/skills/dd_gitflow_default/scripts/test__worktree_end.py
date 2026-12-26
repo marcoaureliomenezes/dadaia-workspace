@@ -30,7 +30,7 @@ from dadaia_workspace.infrastructure.ledger_scripts import (
     load_owner,
 )
 from tests.fixtures.harness_env import run_bash, run_python, suite_env
-from tests.helpers.oslib import cli_argv, command, inline, read_text, venv_dir, write_text
+from tests.helpers.oslib import cli_argv, command, inline, read_text, stub_cli, venv_dir, write_text
 from tests.helpers.oslib import run as os_run
 from tests.helpers.release_state import write_release_phase
 from tests.helpers.skill_scripts import stage_skill_scripts
@@ -1148,6 +1148,64 @@ def test_a_merge_authoring_at_most_one_kind_lands(
 
     landed = run(root, "merge", str(task))
 
+    assert landed.returncode == 0, landed.stderr
+
+
+@pytest.fixture
+def old_git(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A git before 2.36 first on PATH: it refuses `--remerge-diff`."""
+    real = shutil.which("git")
+    source = f"""#!python
+import subprocess, sys
+if "--remerge-diff" in sys.argv:
+    print("fatal: unrecognized argument: --remerge-diff", file=sys.stderr)
+    sys.exit(128)
+sys.exit(subprocess.call([{real!r}, *sys.argv[1:]]))
+"""
+    stub_cli(shim := root.parent / "shim", "git", source)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(shim), os.environ["PATH"]]))
+
+
+@pytest.mark.usefixtures("old_git")
+def test_ordinary_commits_sync_and_merge_on_a_git_without_remerge_diff(root: Path) -> None:
+    task = open_tree(root, NEW_TASK)
+    _kinds(task, "x = 1\n")
+    _step(root / TREE, "feat: moves", {"src/moved.py": "x = 1\n"})
+
+    synced, merged = run(root, "sync", str(task)), run(root, "merge", str(task))
+
+    assert synced.returncode == 0, synced.stderr
+    assert merged.returncode == 0, merged.stderr
+
+
+@pytest.mark.usefixtures("old_git")
+@pytest.mark.parametrize("verb", ["sync", "merge"])
+def test_a_merge_is_refused_with_a_redo_that_works_on_a_git_without_remerge_diff(
+    root: Path, verb: str
+) -> None:
+    task = open_tree(root, NEW_TASK)
+    _clean_base_merge(task, root / TREE)
+    if verb == "sync":
+        _step(root / TREE, "feat: moves", {"src/moved.py": "x = 1\n"})
+    merge = git(task, "rev-parse", "HEAD").strip()
+
+    refused = run(root, verb, str(task))
+
+    assert refused.returncode == 1 and "git 2.36" in refused.stderr
+    assert "Traceback" not in refused.stderr
+    reset = inline("git", "-C", str(task), "reset", f"{merge}^1")
+    assert fixes(refused) == [
+        f"fix: Agent action: run `{reset}`, then commit the test paths it leaves under a test( "
+        "subject apart from the source paths"
+    ]
+    run_bash(reset, cwd=root, check=True)
+    git(task, "add", "tests")
+    git(task, "commit", "-qm", "test(J1.T1): redone")
+    git(task, "add", "-A")
+    git(task, "commit", "-qm", "feat(J1.T1): redone")
+    again = run(root, "sync", str(task))
+    assert again.returncode == 0, again.stderr
+    landed = run(root, "merge", str(task))
     assert landed.returncode == 0, landed.stderr
 
 
