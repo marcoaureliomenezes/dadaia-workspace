@@ -28,7 +28,6 @@ The SPEC says what (FR1 to FR5; `AC<n>.<k>` belongs to FR`<n>`). This PLAN recor
 | `_worktree_git.py` `not_a_name` (:197), `worktree.py` `new` help (:43-48), `levels/version.md`, `features/chokepoints/branch_policy.py` ref-gate fix text (:~190) | list the leaves | `several-work-*` family | UPDATE | text names the new leaf |
 | `_worktree_new.py`, `_worktree_sync.py`, `export/service.py`, doctor, `release.py phase CLOSURE`, ref-transaction gate | generic over kinds | `new-reconcile-opens-while-a-job-is-open` | KEEP | a change tree needs no precondition; it blocks closure like any tree |
 | `templates/specs-AGENTS.md` (:23) "Before implementing" | code needs an Approved candidate, or a hotfix's open bug | `law-cites-dead-sections-and-retired-terms` | UPDATE | a change tree needs neither; canon stamp 13 is published in v0.5.0, so it becomes 14 |
-| `dd-backlog-definition/scripts/backlog.py` `_new`, `_exit` (:68-82) and its `SKILL.md` "Done when" | `new` and `exit` print `[ok]` only; nothing says the write is committed | `skill-script-help-takes-the-docstring-first-line-and-cuts-the-sentence` (the parser only); eval run 50741754362: two of three T3 trials left the entry uncommitted and called it recorded | UPDATE | AC3.3: each prints the shape 2 commit subject, as `release.py` does; "Done when" asks for the commit in the lane |
 | `dd-manager-orchestration/SKILL.md` (:39-40) | asks nothing between launch and closure | `orchestration-operator-only-list-is-closed` | KEEP | the collected-approvals item is already law |
 
 No REBUILD is due: no unit here is a bug fix.
@@ -43,7 +42,6 @@ No REBUILD is due: no unit here is a bug fix.
 | which leaves a tree may have | `_worktree_names.NAME_RE` | `not_a_name`, `new` help, `levels/version.md`, gitflow §2a, ref-gate fix text | none |
 | what a change tree must pass to land | `_worktree_end._kind_checks`; separation is `_refuse_implementation_tests`, reused | `worktrees/AGENTS.md` §2 | none |
 | what may enter through a change tree | `worktrees-AGENTS.md` §2 (the one home) | gitflow §2a, root map §1, `specs-AGENTS.md` :23, `dd-code-review` §3 | none |
-| under which subject a backlog write is committed | `dd-gitflow-default` §3a shape 2 | `backlog.py` output, `dd-backlog-definition` "Done when" | none |
 | when code needs no approved candidate | `specs-AGENTS.md` "Before implementing" | `dd-spec-navigator` Phase 3, sr persona | none |
 
 ### 1.2 The small-change lane
@@ -69,15 +67,15 @@ The size is the existing task size (one owner, one session, about 100 new code l
 | job | waits on | wave | `W:` |
 |---|---|---:|---|
 | Job 1 | - | 1 | `tests/public/skills/dd_handoff_emitter/scripts/test_verdict.py` `dadaia_workspace/public/skills/dd-handoff-emitter/scripts/verdict.py` `dadaia_workspace/public/schemas/handoff-v1.schema.json` `tests/e2e/test_evals_scripts.py` `tests/e2e/test_evals_render.py` `.github/workflows/eval.yml` `evals/scripts/compare.py` `evals/scripts/preflight.py` `evals/scripts/render.py` `evals/RESEED.md` `dadaia_workspace/public/skills/dd-code-review/SKILL.md` `dadaia_workspace/public/skills/dd-release-definition/SKILL.md` |
-| Job 2 | Job 1 | 2 | `tests/public/skills/dd_gitflow_default/scripts/test__worktree_names.py` `tests/public/skills/dd_gitflow_default/scripts/test__worktree_new.py` `tests/public/skills/dd_gitflow_default/scripts/test__worktree_pause.py` `tests/public/skills/dd_gitflow_default/scripts/test__worktree_end__scaffold.py` `tests/cli/commands/test_specs.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_names.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_end.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_pause.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_git.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/worktree.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/levels/version.md` `dadaia_workspace/features/chokepoints/branch_policy.py` `dadaia_workspace/public/skills/dd-gitflow-default/SKILL.md` `dadaia_workspace/public/data/worktrees-AGENTS.md` `dadaia_workspace/public/data/AGENTS.md` `dadaia_workspace/public/skills/dd-code-review/SKILL.md` `dadaia_workspace/public/agents/dd-code-reviewer.md` `dadaia_workspace/public/agents/dd-sw-engineer-sr.md` `dadaia_workspace/public/skills/dd-spec-navigator/SKILL.md` `llms-full.txt` `dadaia_workspace/public/templates/specs-AGENTS.md` `specs/AGENTS.md` `dadaia_workspace/public/scaffold/bugs/AGENTS.md` `specs/bugs/AGENTS.md` `dadaia_workspace/public/templates/shipped-hashes.json` `dadaia_workspace/core/specs_version.py` `specs/constitution.md` `tests/public/skills/dd_backlog_definition/scripts/test_backlog.py` `dadaia_workspace/public/skills/dd-backlog-definition/scripts/backlog.py` `dadaia_workspace/public/skills/dd-backlog-definition/SKILL.md` |
+| Job 2 | Job 1 | 2 | `tests/public/skills/dd_gitflow_default/scripts/test__worktree_names.py` `tests/public/skills/dd_gitflow_default/scripts/test__worktree_new.py` `tests/public/skills/dd_gitflow_default/scripts/test__worktree_pause.py` `tests/public/skills/dd_gitflow_default/scripts/test__worktree_end__scaffold.py` `tests/cli/commands/test_specs.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_names.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_end.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_pause.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/_worktree_git.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/worktree.py` `dadaia_workspace/public/skills/dd-gitflow-default/scripts/levels/version.md` `dadaia_workspace/features/chokepoints/branch_policy.py` `dadaia_workspace/public/skills/dd-gitflow-default/SKILL.md` `dadaia_workspace/public/data/worktrees-AGENTS.md` `dadaia_workspace/public/data/AGENTS.md` `dadaia_workspace/public/skills/dd-code-review/SKILL.md` `dadaia_workspace/public/agents/dd-code-reviewer.md` `dadaia_workspace/public/agents/dd-sw-engineer-sr.md` `dadaia_workspace/public/skills/dd-spec-navigator/SKILL.md` `llms-full.txt` `dadaia_workspace/public/templates/specs-AGENTS.md` `specs/AGENTS.md` `dadaia_workspace/public/scaffold/bugs/AGENTS.md` `specs/bugs/AGENTS.md` `dadaia_workspace/public/templates/shipped-hashes.json` `dadaia_workspace/core/specs_version.py` `specs/constitution.md` |
 
 The edge exists because both jobs write `dd-code-review/SKILL.md`. Job 1 opens only after the U+2028 hotfix lane lands and the `wt-rc` is synced (section 3). The SPEC's wave ranking (FR1 and FR3, then FR4 and FR5, then the stamp, then AC2.3, then AC2.1 and AC2.2) orders review attention, not dispatch.
 
 ## 2. Dispatch
 
 - Job 1: T1 then T2; T3 then T4; T5 beside them.
-- Job 2: T1 first; then T2 and T3 together; then T4; then T5. T6 then T7 run beside them (disjoint `W:`); the T3 eval grader, instruction and floor are in no `W:`.
-- `sr`: J1.T1, J1.T3, J2.T1, J2.T4, J2.T6. `jr`: J1.T2, J1.T4, J1.T5, J2.T2, J2.T3, J2.T7. `pe`: J2.T5.
+- Job 2: T1 first; then T2 and T3 together; then T4; then T5.
+- `sr`: J1.T1, J1.T3, J2.T1, J2.T4. `jr`: J1.T2, J1.T4, J1.T5, J2.T2, J2.T3. `pe`: J2.T5.
 - One review per job merge, one for the `wt-rc`.
 
 ## 3. Acts that are not tasks
@@ -107,7 +105,6 @@ The edge exists because both jobs write `dd-code-review/SKILL.md`. Job 1 opens o
 - Job 1 additions: verdict accepted without `artifact`/`metrics`; INFO accepted without a fix; `test_verdict.py:997-1003` (LOW without a fix refused) stays.
 - Job 2 additions: a change name in every table of `test__worktree_names.py`; the lane opens with no rc and no record, is refused without a verdict, is refused with a commit mixing test and source, and lands with a verdict; a tracked `tests/tmp/<slug>/` refuses it; it pauses and resumes. No existing worktree assert moves.
 - Job 2 assert moved: `tests/cli/commands/test_specs.py:138`, "pattern version 13" to 14.
-- Job 2 additions for AC3.3: `test_backlog.py` asserts the `commit subject:` line after `[ok]` for `new` and `exit`. No existing assert moves: no test pins the whole stdout of either verb.
 - `test_a_canon_change_bumps_the_stamp` goes red on the canon edit and green on the bump.
 
 ## 6. Risks
@@ -123,7 +120,7 @@ The edge exists because both jobs write `dd-code-review/SKILL.md`. Job 1 opens o
 | | shipped (`dadaia_workspace/`) | private source (CI, evals) | tests | specs law |
 |---|---:|---:|---:|---:|
 | Job 1 | +7 | -104 | -120 | 0 |
-| Job 2 | +20 | 0 | +79 | +4 |
-| total | +27 | -104 | -41 | +4 |
+| Job 2 | +17 | 0 | +75 | +4 |
+| total | +24 | -104 | -45 | +4 |
 
-Candidate total about -115, meeting the SPEC §2 goal of below 0. Ledger records, release documents, `llms-full.txt` and the hotfix lane (about +16 test lines) are not counted.
+Candidate total about -120, meeting the SPEC §2 goal of below 0. Ledger records, release documents, `llms-full.txt` and the hotfix lane (about +16 test lines) are not counted.

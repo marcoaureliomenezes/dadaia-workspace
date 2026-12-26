@@ -1,4 +1,4 @@
-# Job 2 — the small-change lane and the backlog commit subject (AC3.3, FR4, FR5)
+# Job 2 — the small-change lane (FR4, FR5)
 
 **Status:** Approved
 
@@ -9,10 +9,8 @@
 | J2.T3 | jr | AC4.4 | `dadaia_workspace/public/skills/dd-gitflow-default/SKILL.md` `dadaia_workspace/public/data/worktrees-AGENTS.md` `dadaia_workspace/public/data/AGENTS.md` `dadaia_workspace/public/skills/dd-code-review/SKILL.md` `dadaia_workspace/public/agents/dd-code-reviewer.md` `dadaia_workspace/public/agents/dd-sw-engineer-sr.md` `dadaia_workspace/public/skills/dd-spec-navigator/SKILL.md` `llms-full.txt` | `tests/core/test_gitflow.py` `tests/contract/test_docs_derived_from_memory.py` | the bar in its one home; every other site points to it |
 | J2.T4 | sr | AC4.4, AC5.1, AC5.2 | `dadaia_workspace/public/templates/specs-AGENTS.md` `specs/AGENTS.md` `dadaia_workspace/public/scaffold/bugs/AGENTS.md` `specs/bugs/AGENTS.md` `dadaia_workspace/public/templates/shipped-hashes.json` `dadaia_workspace/core/specs_version.py` | `tests/core/test_specs_version.py` | precondition and bugs-law clauses; canon stamp 14 |
 | J2.T5 | pe | AC5.1 | `specs/constitution.md` | `tests/core/test_specs_version.py` | `specs_pattern_version: 14` only; §2 already landed with ADR 0286's acceptance |
-| J2.T6 | sr | AC3.3 | `tests/public/skills/dd_backlog_definition/scripts/test_backlog.py` | `tests/public/skills/dd_backlog_definition/scripts/test_backlog.py` | RED: `new` and `exit` print the commit subject after `[ok]` |
-| J2.T7 | jr | AC3.3 | `dadaia_workspace/public/skills/dd-backlog-definition/scripts/backlog.py` `dadaia_workspace/public/skills/dd-backlog-definition/SKILL.md` | `tests/public/skills/dd_backlog_definition/scripts/test_backlog.py` | two printed lines; "Done when" asks for the commit |
 
-Order: T1; then T2 and T3; then T4; then T5. T6 then T7 run beside them. PLAN section 1.2 holds the bar, the merge list and the risks. Each task's Definition of done is `python scripts/ci.py job` plus the test files of its row. Never the full CI line.
+Order: T1; then T2 and T3; then T4; then T5. PLAN section 1.2 holds the bar, the merge list and the risks. Each task's Definition of done is `python scripts/ci.py job` plus the test files of its row. Never the full CI line.
 
 ## J2.T1
 
@@ -46,10 +44,3 @@ Order: T1; then T2 and T3; then T4; then T5. T6 then T7 run beside them. PLAN se
 - Bugs law §1, on the NOT-a-bug line: unprinted law or doc text is fixed under commit shape 11, without a record.
 - Bugs law §2, on the REBUILD line: "A culprit that landed through a `wt-change` tree has no id: the record keeps `caused_by: none`, names the commit in `cause`, and the fix is still the REBUILD."
 - `CANONICAL_SPECS_VERSION = 14`; `CANON_AT` pins the new digest under key 14 (key 13 is published in v0.5.0 and is never re-pinned); digests appended to `shipped-hashes.json`.
-
-## J2.T6, J2.T7
-
-- After the `[ok]` line, `new` prints `commit subject: chore(backlog): add <slug>` and `exit` prints `commit subject: chore(backlog): exit <slug> (<disposition>)`.
-- T6 adds those asserts to the tests that already own `new` and `exit`; no existing assert moves.
-- `dd-backlog-definition` "Done when": each write is committed in its lane under commit shape 2 (`dd-gitflow-default` §Commit shapes).
-- The T3 eval grader, its instruction and its floor are not touched.
