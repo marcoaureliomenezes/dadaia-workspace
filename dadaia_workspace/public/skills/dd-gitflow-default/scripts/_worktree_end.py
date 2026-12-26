@@ -32,6 +32,7 @@ from _worktree_git import (
     diff_sha256,
     dirty,
     drop_argv,
+    flatten,
     flow_for,
     git,
     holder,
@@ -285,12 +286,6 @@ def _is_test_path(path: str, globs: list[str]) -> bool:
     )
 
 
-def flatten(tree: Path, merge: str) -> str:
-    """The act replacing the merge commit *merge* with ordinary commits, its content kept."""
-    reset = git_inline(tree, "reset", f"{merge}^1")
-    return f"run `{reset}`, then commit the test paths it leaves under a test( subject apart from the source paths"  # fmt: skip
-
-
 def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
     """Keep tests and source in separate commits: a ``test(`` commit authors only test paths, any
     other none; a merge commit, whatever its subject, is refused only for authoring both."""
@@ -298,7 +293,7 @@ def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
     for commit in git(tree, "rev-list", "--reverse", f"{onto}..HEAD").split():
         parents = git(tree, "show", "-s", "--format=%P", commit).split()
         subject = git(tree, "show", "-s", "--format=%s", commit).strip()
-        paths = authored(tree, commit)
+        paths = authored(tree, commit, parents)
         test = next((path for path in paths if _is_test_path(path, declared)), None)
         source = next((path for path in paths if not _is_test_path(path, declared)), None)
         if len(parents) > 1:

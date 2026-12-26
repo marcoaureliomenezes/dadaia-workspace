@@ -13,7 +13,7 @@ import time
 from functools import cache
 from pathlib import Path
 
-from _git import git as git, parse_worktrees, scrubbed_env as scrubbed_env  # isort: skip
+from _git import GitError, git as git, parse_worktrees, scrubbed_env as scrubbed_env  # isort: skip
 from _grammar import SEMVER_RE, TAG_RE, sole_live
 from _ledger import denylist_file
 from _platform import act, command, git_inline, git_line, is_link
@@ -79,11 +79,24 @@ def diff_sha256(tree: Path, work: str, tip: str) -> str:
     return hashlib.sha256(json.dumps([diff, _series(tree, f"{base}..{tip}")]).encode()).hexdigest()
 
 
-def authored(tree: Path, commit: str) -> list[str]:
-    """The paths *commit* itself wrote: its diff, and for a merge only where it differs from git's
-    automatic merge of its parents (an octopus: from every parent)."""
-    octopus = len(git(tree, "show", "-s", "--format=%P", commit).split()) > 2
-    shown = git(tree, "show", "--no-show-signature", "--format=", "--no-renames", "--ignore-submodules=none", "--cc" if octopus else "--remerge-diff", "--name-only", "-z", commit)  # fmt: skip
+def flatten(tree: Path, merge: str) -> str:
+    """The act replacing the merge commit *merge* with ordinary commits, its content kept."""
+    reset = git_inline(tree, "reset", f"{merge}^1")
+    return f"run `{reset}`, then commit the test paths it leaves under a test( subject apart from the source paths"  # fmt: skip
+
+
+def authored(tree: Path, commit: str, parents: list[str]) -> list[str]:
+    """The paths *commit*, of *parents*, itself wrote: its diff; for a merge of two only where it
+    differs from git's automatic merge of them, of more from every parent. A merge of two on a git
+    without ``--remerge-diff`` is a Refusal."""
+    how = "--remerge-diff" if len(parents) == 2 else "--cc"
+    try:
+        shown = git(tree, "show", "--no-show-signature", "--format=", "--no-renames", "--ignore-submodules=none", how, "--name-only", "-z", commit)  # fmt: skip
+    except GitError as failure:
+        if "--remerge-diff" not in failure.stderr:
+            raise
+        said = f"this git cannot read what merge commit {commit[:12]} authored (needs git 2.36)"
+        raise Refusal(said, act("agent", flatten(tree, commit))) from failure
     return shown.split("\0")[:-1]
 
 

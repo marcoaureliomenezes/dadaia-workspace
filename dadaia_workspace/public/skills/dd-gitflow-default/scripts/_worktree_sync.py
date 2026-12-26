@@ -9,8 +9,8 @@ from collections import deque
 from pathlib import Path
 
 from _platform import act, git_inline, inline
-from _worktree_end import check_ancestor, flatten, refuse_dirty, target
-from _worktree_git import authored, cli_words, flow_for, git, ours, require
+from _worktree_end import check_ancestor, refuse_dirty, target
+from _worktree_git import authored, cli_words, flatten, flow_for, git, ours, require
 from _worktree_names import Refusal, base_of, branch
 
 
@@ -62,8 +62,9 @@ def _refuse_dropped(
     for tree, base in order:
         if base not in moving and _holds(root, tree, base):
             continue
-        for merge in git(tree, "rev-list", "--merges", f"{forks[tree]}..HEAD").split():
-            if not authored(tree, merge):
+        merges = git(tree, "rev-list", "--merges", "--parents", f"{forks[tree]}..HEAD")
+        for merge, *parents in map(str.split, merges.splitlines()):
+            if not authored(tree, merge, parents):
                 continue
             # a merge of a base that this run rebases would not keep that base: flatten instead
             clear = flatten(tree, merge) if base in moving else f"run `{git_inline(tree, 'merge', '--no-edit', base)}` (a ledger conflict is redone by the ledger's own writer, never hand-merged)"  # fmt: skip
