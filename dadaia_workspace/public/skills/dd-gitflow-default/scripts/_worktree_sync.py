@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """`worktree.py sync <path>`: rebase a tree and every open tree below it, parents first, each
-onto its base; a tree already holding its base is skipped. Local only: it never pushes."""
+onto its base; a tree already holding its base is skipped. A rebase that would drop what a merge
+commit authored refuses before any tree moves. Local only: it never pushes."""
 
 from __future__ import annotations
 
@@ -8,8 +9,8 @@ from collections import deque
 from pathlib import Path
 
 from _platform import act, git_inline, inline
-from _worktree_end import check_ancestor, refuse_dirty, target
-from _worktree_git import cli_words, flow_for, git, ours, require
+from _worktree_end import check_ancestor, flatten, refuse_dirty, target
+from _worktree_git import authored, cli_words, flow_for, git, ours, require
 from _worktree_names import Refusal, base_of, branch
 
 
@@ -52,6 +53,27 @@ def _fork(tree: Path, key: str, base: str) -> str:
     return git(tree, "merge-base", "HEAD", base).strip()
 
 
+def _refuse_dropped(
+    root: Path, path: str, order: list[tuple[Path, str]], keys: dict[Path, str], forks: dict[Path, str]
+) -> None:  # fmt: skip
+    """Refuse when a tree this run would rebase holds a merge commit that authored paths, which the
+    rebase would drop."""
+    moving: set[str] = set()
+    for tree, base in order:
+        if base not in moving and _holds(root, tree, base):
+            continue
+        for merge in git(tree, "rev-list", "--merges", f"{forks[tree]}..HEAD").split():
+            if not authored(tree, merge):
+                continue
+            # a merge of a base that this run rebases would not keep that base: flatten instead
+            clear = flatten(tree, merge) if base in moving else f"run `{git_inline(tree, 'merge', '--no-edit', base)}` (a ledger conflict is redone by the ledger's own writer, never hand-merged)"  # fmt: skip
+            raise Refusal(
+                f"{tree}: rebasing onto {base} would drop what merge commit {merge[:12]} authored",
+                act("agent", f"{clear}, then rerun `{inline(*cli_words(root, 'worktree', 'sync', path))}`"),
+            )  # fmt: skip
+        moving.add(keys[tree].removeprefix("branch."))
+
+
 def sync(root: Path, path: str) -> str:
     order = _cascade(root, path)
     for tree, _ in order:  # a dirty tree stops the cascade before any tree moves
@@ -60,6 +82,7 @@ def sync(root: Path, path: str) -> str:
         tree: "branch." + git(tree, "symbolic-ref", "--short", "HEAD").strip() for tree, _ in order
     }
     forks = {tree: _fork(tree, keys[tree], base) for tree, base in order}  # before any parent moves
+    _refuse_dropped(root, path, order, keys, forks)
     for tree, fork in forks.items():  # a conflict stops the run: the rerun reads these
         git(tree, "config", f"{keys[tree]}.syncfork", fork)
     moved = 0
