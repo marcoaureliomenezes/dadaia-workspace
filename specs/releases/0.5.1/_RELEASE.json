@@ -1,8 +1,10 @@
 {
   "schema": "release-state-v1",
   "release": "0.5.1",
-  "phase": "DEFINITION",
-  "defined": null,
+  "phase": "IMPLEMENTATION",
+  "defined": {
+    "ts": "2026-12-26T12:54:19Z"
+  },
   "implemented": null,
   "shipped": null,
   "log": [
@@ -11,6 +13,14 @@
       "agent": "release.py new",
       "kind": "note",
       "text": "Release 0.5.1 born"
+    },
+    {
+      "ts": "2026-12-26T12:54:19Z",
+      "agent": "release.py",
+      "kind": "milestone",
+      "candidate": "rc-1",
+      "milestone": "defined",
+      "text": "Candidate defined; phase IMPLEMENTATION."
     }
   ]
 }
