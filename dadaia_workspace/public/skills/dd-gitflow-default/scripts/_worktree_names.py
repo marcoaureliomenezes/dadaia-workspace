@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The worktree path grammar and its one reader: a tree's name is its path under `worktrees/<repo>/`,
-its leaf (`wt-rc`, `wt-main`, `wt-task-NNN`, `wt-backlog-<slug>`, `wt-hotfix-<bug>`) fixes its kind."""
+its leaf (`wt-rc`, `wt-main`, `wt-task-NNN`, `wt-backlog-<slug>`, `wt-hotfix-<bug>`, `wt-change-<slug>`) fixes its kind."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ _WORD = load_schema("backlog-v1")["$defs"]["slug"]["pattern"].removeprefix("^").
 #: One leaf grammar; a tree's branch is wt/ plus its path.
 NAME_RE = re.compile(
     rf"^(?P<v>\d+\.\d+\.\d+)/(?:(?P<rc>rc-\d+)/(?:wt-rc|(?P<job>job-\d+)/wt-(?:main"
-    rf"|task-(?P<task>\d{{3}})))|wt-(?:backlog-(?P<slug>{_WORD})|hotfix-(?P<bug>{_WORD})))$"
+    rf"|task-(?P<task>\d{{3}})))|wt-(?:backlog-(?P<slug>{_WORD})|hotfix-(?P<bug>{_WORD})|change-(?P<change>{_WORD})))$"
 )
 
 
@@ -65,7 +65,7 @@ def branch(name: str) -> str:
 
 
 def kind_of(name: str) -> str | None:
-    """`task`, `main`, `rc`, `backlog` or `hotfix` by the leaf of tree *name*; `None` if no tree."""
+    """`task`, `main`, `rc`, `backlog`, `hotfix` or `change` by the leaf of tree *name*; `None` if no tree."""
     return name.rsplit("/", 1)[-1].split("-")[1] if NAME_RE.match(name) else None
 
 

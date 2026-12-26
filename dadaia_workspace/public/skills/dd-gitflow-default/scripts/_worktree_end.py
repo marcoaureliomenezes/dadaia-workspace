@@ -3,7 +3,8 @@
 its gate, or drop an empty one — never with `--force` or `-D`, re-runnable after a stop. A task
 lands after test separation, unreviewed; a main tree, a rc (plus, in the main repo, the ledger checks) and a hotfix
 after their review and the job gate; a backlog tree lands `specs/` after its review and the ledger
-checks alone (an associated repo holds no `specs/`, so those checks skip). The job gate is the repo's declared `verify:` line, run as one argv list."""
+checks alone (an associated repo holds no `specs/`, so those checks skip); a change tree lands after
+test separation, its review and the job gate. The job gate is the repo's declared `verify:` line, run as one argv list."""
 
 from __future__ import annotations
 
@@ -330,8 +331,8 @@ def open_children(repo: Path, name: str) -> None:
 
 def _scaffold(tree: Path, name: str) -> None:
     """Refuses while any path under `tests/tmp/<job>/` is tracked; `<job>` is the job (a hotfix:
-    the bug) of *name*, and only the index counts, never the directory on disk."""
-    job = (m := NAME_RE.match(name))["job"] or m["bug"]  # type: ignore[index]
+    the bug; a change: the slug) of *name*, and only the index counts, never the directory on disk."""
+    job = (m := NAME_RE.match(name))["job"] or m["bug"] or m["change"]  # type: ignore[index]
     folder = tree / "tests" / "tmp" / job
     if git(tree, "ls-files", "--", f"tests/tmp/{job}").strip():
         raise Refusal(
@@ -476,6 +477,7 @@ def _kind_checks(root: Path, repo: Path, tree: Path, name: str, onto: str, into:
         "main": [children, scaffold, *gate],
         "hotfix": [scaffold, ancestor, denylist, verdict, job_gate],
         "backlog": [specs, ancestor, denylist, verdict, ledgers],
+        "change": [scaffold, ancestor, partial(_refuse_implementation_tests, tree, onto, onto), denylist, verdict, job_gate],
         "rc": [children, *gate, ledgers],
     }  # fmt: skip
     return [partial(refuse_dirty, tree), *table[kind_of(name)]]

@@ -1,6 +1,6 @@
 # Version folder
 
-Holds the rc folders and the lanes (`wt-backlog-<slug>`, `wt-hotfix-<bug-id>`) of one release version.
+Holds the rc folders and the lanes (`wt-backlog-<slug>`, `wt-hotfix-<bug-id>`, `wt-change-<slug>`) of one release version.
 
 `.dadaia/.venv/bin/dadaia worktree` manages this folder.
 `new` writes this file when it creates the folder.
