@@ -62,10 +62,12 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 - The first review of a fix sweeps the fixed pattern across the context's repos and states the grep with its hit count; a net-positive fix states its reason, else it is a finding; a verdict whose evidence lacks the implementer's run of the tests the change reaches (`dd-release-implementation` §Done when) is REJECTED.
 - A green internal gate that diverges from real consumer behavior is itself a bug.
 - A reviewer probe runs in scratch only: a copy of the context, with the live workspace root listed in `DADAIA_FENCED_ROOTS`; an explicit `--specs` path bypasses that fence, so every explicit path must point into the copy; never `doctor --fix`. A probe that reaches the live workspace is a finding.
+- A wording error in a ledger record that changes no fact, classification, `expected`, `caused_by` or label is at most LOW.
 
 ## 5. Done when — the report carries
 
 - Findings carry: axis, severity (CRITICAL/HIGH/MEDIUM/LOW/INFO), `file:line`, what the code does, fix direction (never code).
+- The fix direction is required on every finding but INFO.
 - The three axes appear side by side in the report; the verdict (`APPROVED`/`REJECTED` — the handoff schema's enum) follows the caller persona's rules.
 - Every verdict states the Bug-surface answer with ledger evidence, because a green suite says nothing about whether the feature grew.
 
