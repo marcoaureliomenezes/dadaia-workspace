@@ -1,0 +1,16 @@
+{
+  "schema": "release-state-v1",
+  "release": "0.5.1",
+  "phase": "DEFINITION",
+  "defined": null,
+  "implemented": null,
+  "shipped": null,
+  "log": [
+    {
+      "ts": "2026-12-26T12:45:01Z",
+      "agent": "release.py new",
+      "kind": "note",
+      "text": "Release 0.5.1 born"
+    }
+  ]
+}
