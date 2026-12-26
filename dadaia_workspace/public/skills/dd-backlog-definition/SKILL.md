@@ -43,6 +43,7 @@ description: >
 ## Done when
 
 - `python3 .agents/skills/dd-backlog-definition/scripts/backlog.py check --specs <specs-dir>` exits 0 and `.dadaia/.venv/bin/dadaia doctor` prints no `BL-` finding.
+- Each `new` and `exit` is committed in its tree under commit shape 2 (`dd-gitflow-default` §3a), with no separate order; an uncommitted entry is not recorded.
 - Every entry added this session names its intake item or operator words in `provenance`.
 - Every pair of active entries was compared by domain subject: no semantic
   duplicate remains active, and each absorbed duplicate has a `rejected` history record naming the retained slug.

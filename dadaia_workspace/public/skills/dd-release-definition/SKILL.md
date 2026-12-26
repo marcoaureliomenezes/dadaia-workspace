@@ -56,8 +56,6 @@ description: >
 
 Before the SPEC or any ADR, the main thread runs `dd-grill-me` on the picked set with its `references/release.md`; an ADR also takes `references/adr.md`. Never skipped.
 
-The grill closes by listing the operator acts the candidate will need, one question each, in the same sitting.
-
 ## 4. Author the SPEC, PLAN and job files
 
 1. Author the SPEC (Draft) after the grill: the picked set, its acceptance, every `superseded_by` link.

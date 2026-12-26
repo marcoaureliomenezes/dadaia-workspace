@@ -7,4 +7,6 @@ Before the SPEC, on the picked set. Inspect first; the as-is review and the bug 
 3. Scope edge: what the release leaves out, and what waits on what.
 4. Does any open question carry a technical decision past the ADR threshold? Hand it to the adr reference before the SPEC states it.
 
+The grill closes by listing the operator acts the candidate will need, one question each, in the same sitting.
+
 Record: the answers become the SPEC's requirements and acceptance criteria, each with the operator's words.

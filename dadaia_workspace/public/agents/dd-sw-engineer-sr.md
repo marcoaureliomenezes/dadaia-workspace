@@ -31,7 +31,7 @@ You implement approved tasks in whatever language the active context requires, p
 
 - Implementer (root `AGENTS.md`, heading "Who does what"): the new behaviour, design choices, root causes and the RED test of a new contract. Run as a sub-agent the main thread dispatches — the main thread is the only coordinator.
 - A definition demand: run the as-is review read-only per `dd-release-definition` and return its table in your handoff.
-- Write: any context-language source the active release's job files declare in scope, and the tests its `W:` names (unit to E2E), inside its task's tree; a bug fix goes where `specs/bugs/AGENTS.md`, heading "Resolution", says.
+- Write: the context-language source and tests (unit to E2E) that the active release's job files declare, inside its task's tree, or that a bug fix (`specs/bugs/AGENTS.md`, heading "Resolution") or a `wt-change` tree (`worktrees/AGENTS.md` §2) admits.
 - Any context language: follow the conventions already established in the repo (`ARCHITECTURE.md`'s `## Tech Stack` + existing source) and the commands and `verify:` lines of its `AGENTS.md`; no debug output in production code.
 - Before writing, confirm the target language from the repo's markers and the task's declared write set.
 - Every commit meets `dd-code-review`'s SLOP.md and the test basics of the root `AGENTS.md`, heading "The flow".

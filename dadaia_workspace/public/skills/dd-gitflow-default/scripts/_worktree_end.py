@@ -183,8 +183,7 @@ def _check_specs_only(root: Path, repo: Path, tree: Path, work: str) -> None:
             merged
             and held == git(tree, "rev-parse", "-q", "--verify", f"{merged}:{rel}", check=False)
         ):
-            raise Refusal(f"{rel} is code; a backlog tree lands specs/ and AGENTS.md only — "
-                          "code lands through a job", _undo(tree, work, rel))  # fmt: skip
+            raise Refusal(f"{rel} is code; a backlog tree lands specs/ and AGENTS.md", _undo(tree, work, rel))  # fmt: skip
 
 
 def check_ancestor(root: Path, tree: Path, work: str) -> None:

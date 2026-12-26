@@ -180,7 +180,11 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
 
 A bug is registered once the operator confirms it; a bug in code the work branch holds is fixed in
 a `wt-hotfix-<bug-id>` lane — lineage, a RED new case, root-cause fix, GREEN, then `resolve`, which reads the
-fix from its id line. A change that needs no SPEC (a refactor, a dependency bump, a text fix), no larger than
+fix from its id line.
+
+A change that needs no SPEC (a refactor, a dependency bump, a text fix), no larger than
 one task and touching no public contract, takes a `wt-change-<slug>` lane: tests and code in separate commits,
-one review, one `verify:`. Any other bug becomes explicit candidate scope; ship refuses it while
+one review, one `verify:`.
+
+Any other bug becomes explicit candidate scope; ship refuses it while
 open unless the operator authorizes that exact id and the authorization is recorded.

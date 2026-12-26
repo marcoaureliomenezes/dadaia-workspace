@@ -61,7 +61,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 | 3 | a `wt-task-<kkk>` or `wt-hotfix` tree, `wt-rc (closure)` | A fix that is itself a test change: the test files | `test(<id>): …`; body: the record's fix line, as `specs/bugs/AGENTS.md` §2 decides |
 | 4 | a `wt-main`, `wt-hotfix`, `wt-backlog-<slug>` tree or `wt-rc (closure)` | Terminal transition without code (`resolve` after its named shape-3 fix commit, `supersede`, `reject`): `specs/bugs/BUGS.jsonl` | `chore(bugs): <verb> <id> — <reason, by task-id, or fix sha>`; per class `chore(bugs): <verb> class <class> — <reason>`, one id per body line |
 | 4 | a `wt-main`, `wt-hotfix`, `wt-backlog-<slug>` tree or `wt-rc (closure)` | Governance update without a status change (`bugs.py update`): `specs/bugs/BUGS.jsonl` | `chore(bugs): update <id> — <field>: <reason>` |
-| 4 | any lane, a `wt-main` job tree or `wt-rc` (reconcile) | Archive terminal bugs: `specs/bugs/BUGS.jsonl`, `specs/bugs/_archive/bugs_histo.jsonl` | `chore(bugs): archive <ids>` |
+| 4 | a `wt-hotfix` or `wt-backlog-<slug>` lane, a `wt-main` job tree or `wt-rc` (reconcile) | Archive terminal bugs: `specs/bugs/BUGS.jsonl`, `specs/bugs/_archive/bugs_histo.jsonl` | `chore(bugs): archive <ids>` |
 | 5 | `wt-rc` (define) | Release definition, and a candidate's birth (`release.py new` writes `_RELEASE.json` and the SPEC stub in one transaction): `specs/releases/<v>/rc-<N>/*`, `specs/releases/<v>/_RELEASE.json` | `feat(specs): define candidate …` |
 | 6 | a task tree, a `wt-change-<slug>` tree, or a `wt-backlog-<slug>` lane (the repo's `AGENTS.md` alone) | Task: its `W:` | `conventional-commit(<id>): description`, a REBUILD `refactor(<id>): REBUILD <unit> — …` |
 | 7 | `wt-hotfix-<bug-id>` | Specs revert, no code: the `specs/` paths of the culprit commit, put back | `Revert "<subject>"`; body `This reverts commit <sha>.` |
@@ -71,8 +71,8 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 | 9 | a `wt-backlog-<slug>` lane | Canonical-memory rewrite: `specs/memory/ARCHITECTURE.md`, `specs/memory/QUALITY.md` | `docs(memory): …` |
 | 10 | `wt-rc` (define, reconcile), a `wt-backlog-<slug>` lane on the next work branch (§2 step 11, `ship`) | Release state: `specs/releases/<v>/_RELEASE.json` and `specs/releases/_archive/**`, only when [`RELEASE-EVENTS.md`](../dd-release-implementation/RELEASE-EVENTS.md) requires a current entry | `chore(release): …` |
 | 11 | the job tree that found the defect (`wt-main`), or a `wt-change-<slug>` tree | Pure law or doc text that no program prints (a fix line, `--help` or a schema stays Arm B, shape 3): the file it corrects; no `BUGS.jsonl` record | `docs(law): <what>`; the body cites the finding; one review |
-| 12 | a `wt-task-<kkk>`, `wt-hotfix` or `wt-change-<slug>` tree | Code revert: the culprit commit's paths, put back | `Revert "<subject>"`; body `This reverts commit <sha>.` |
-| 13 | a `wt-task-<kkk>`, `wt-hotfix` or `wt-change-<slug>` tree | Format-only commit: shape 6's `style(<id>): …`, never a `fix(bugs)` or `refactor(bugs)` line (`specs/bugs/AGENTS.md` §2) | `style(<id>): …` |
+| 12 | a `wt-task-<kkk>`, `wt-hotfix` or `wt-change-<slug>` tree | Code revert: the culprit commit's paths, put back; in a task or change tree, source paths only, test paths under `test(<id>)` | `Revert "<subject>"`; body `This reverts commit <sha>.` |
+| 13 | a `wt-task-<kkk>`, `wt-hotfix` or `wt-change-<slug>` tree | Format-only commit: shape 6's `style(<id>): …`, never a `fix(bugs)` or `refactor(bugs)` line (`specs/bugs/AGENTS.md` §2); in a task or change tree, source paths only, test paths under `test(<id>)` | `style(<id>): …` |
 | 14 | a `wt-backlog-<slug>` lane | The principal merged into the work line (§2 step 11): the paths that merge yields | `chore(git): merge <principal> (<what it carries>) into the work line` |
 
 ## 3b. The merge gate

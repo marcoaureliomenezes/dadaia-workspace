@@ -15,7 +15,7 @@
   "packages": {
     ".": {
       "release-type": "python",
-      "release-as": "0.5.0",
+      "release-as": "0.5.1",
       "changelog-path": "CHANGELOG.md"
     }
   }
