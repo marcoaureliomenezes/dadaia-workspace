@@ -345,16 +345,21 @@ def follow(root: Path, tree: Path, verb: str = "merge") -> list[str]:
                 git(tree, "add", "-A")
                 git(tree, "commit", "-q", "--no-edit")
         if _TO_COMMIT in fix:
-            if (tree / "tests").is_dir():
-                git(tree, "add", "tests")
-                git(tree, "commit", "-q", "--allow-empty", "-m", "test(J1.T1): redone")
-            git(tree, "add", "-A")
-            git(tree, "commit", "-q", "--allow-empty", "-m", "feat(J1.T1): redone")
+            redo_commits(tree)
     raise AssertionError(printed)
 
 
+def redo_commits(tree: Path) -> None:
+    """The two commits the redo asks for, made as an agent would: the tests, then `add -A`."""
+    if (tree / "tests").is_dir():
+        git(tree, "add", "tests")
+        git(tree, "commit", "-q", "--allow-empty", "-m", "test(J1.T1): redone")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "--allow-empty", "-m", "feat(J1.T1): redone")
+
+
 def redo_act(tree: Path, base: str, held: bool) -> str:
-    """The redo a refusal prints for *tree* over *base*, *held* when the tree already holds it."""
+    """The redo a refusal prints for *tree* over the *base* sha, *held* when the tree holds it."""
     merge = "" if held else f"{base_merge_act(tree, base)} and "
     return (
         f"run {merge}`{inline('git', '-C', str(tree), 'reset', base)}`, then commit the test paths "

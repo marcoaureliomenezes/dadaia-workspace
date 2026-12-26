@@ -254,7 +254,8 @@ def test_sync_stops_before_any_tree_moves_when_a_rebase_would_drop_a_merge(
     assert stopped.returncode == 1 and _heads(root) == before
     rerun = f"then rerun `{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', path)}`"
     if stays:  # its base is rebased later in this run, so a merge of it would not keep it
-        act = f"{redo_act(tree, base, held=True)}, {rerun}"
+        tip = git(tree, "rev-parse", base).strip()
+        act = f"{redo_act(tree, tip, held=True)}, {rerun}"
     else:
         act = f"run {base_merge_act(tree, base)}, {rerun}"
     assert fixes(stopped) == [f"fix: Agent action: {act}"]
@@ -284,10 +285,9 @@ def test_a_redo_below_a_moving_parent_keeps_out_what_the_parent_reverted_since(
 
     stopped = run(root, "sync", path)
 
+    tip = git(job, "rev-parse", "HEAD").strip()
     rerun = f"then rerun `{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', path)}`"
-    assert fixes(stopped) == [
-        f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=False)}, {rerun}"
-    ]
+    assert fixes(stopped) == [f"fix: Agent action: {redo_act(task, tip, held=False)}, {rerun}"]
     for line in re.findall(r"`(git [^`]+)`", fixes(stopped)[0]):
         run_bash(line, cwd=root, check=True)
     git(task, "add", "-A")

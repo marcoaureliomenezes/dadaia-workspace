@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -50,6 +51,7 @@ from tests.helpers.worktree_ws import (
     open_tree,
     patch_cli,
     redo_act,
+    redo_commits,
     run,
 )
 from tests.helpers.worktree_ws import run_fix as _fix
@@ -1119,7 +1121,8 @@ def test_a_merge_authoring_a_test_and_source_is_refused_until_its_printed_redo(
     refused = run(root, "merge", str(task))
 
     assert refused.returncode == 1 and git(job, "rev-parse", "HEAD") == before
-    assert fixes(refused) == [f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=True)}"]
+    tip = before.strip()
+    assert fixes(refused) == [f"fix: Agent action: {redo_act(task, tip, held=True)}"]
     follow(root, task)
     assert read_text(job / "tests/test_a.py") == read_text(job / "src/a.py") == "x = 3\n"
 
@@ -1129,15 +1132,52 @@ def test_a_redone_base_merge_keeps_out_what_the_base_reverted_since(root: Path) 
     task = open_tree(root, NEW_TASK)
     _base_merge_of_both(task, job)
     _revert(job)
+    tip = git(job, "rev-parse", "HEAD").strip()
 
     printed = follow(root, task)
 
     assert printed[1:] == [
         f"fix: Agent action: run {base_merge_act(task, f'wt/{NEW_JOB}')}, then rerun "
         f"`{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', str(task))}`",
-        f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=True)}",
+        f"fix: Agent action: {redo_act(task, tip, held=True)}",
     ]
     assert read_text(job / "src/a.py") == "x = 3\n" and not (job / "src/reverted.py").exists()
+
+
+def _sibling_lands(root: Path) -> None:
+    """A second task of the job adds `src/sibling.py` and lands it."""
+    sibling = open_tree(root, f"{NEW_TASK[:-1]}2")
+    _step(sibling, "feat(J1.T2): sibling", {"src/sibling.py": "x = 1\n"})
+    landed = run(root, "merge", str(sibling))
+    assert landed.returncode == 0, landed.stderr
+
+
+@pytest.mark.parametrize(
+    ("behind", "before"),
+    [(False, "reset"), (True, "merge"), (True, "reset")],
+    ids=["held-before-the-reset", "behind-before-the-merge", "behind-between-merge-and-reset"],
+)
+def test_a_sibling_landing_before_the_redo_runs_keeps_its_file(
+    root: Path, behind: bool, before: str
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _added_by_hand(task, job)
+    verb, target = "merge", task
+    if behind:  # the job moved past the task, and the work branch past the release tree
+        _step(job, "feat(J1.T2): later", {"src/later.py": "x = 1\n"})
+        commit(root / "repos/r", "src/w.py")
+        verb, target = "sync", root / RC_TREE
+
+    [fix] = fixes(run(root, verb, str(target)))
+
+    for line in re.findall(r"`(git [^`]+)`", fix):
+        if f" {before} " in line:
+            _sibling_lands(root)
+        run_bash(line, cwd=root, check=True)
+    redo_commits(task)
+    follow(root, task)
+    assert (job / "src/sibling.py").is_file() and read_text(job / "src/a.py") == "x = 3\n"
 
 
 def test_a_source_only_merge_whose_base_merge_conflicts_in_both_kinds_still_lands(
@@ -1230,13 +1270,14 @@ def test_a_merge_is_refused_with_a_redo_that_works_on_a_git_without_remerge_diff
     _step(job, "feat(J1.T2): theirs", {"src/reverted.py": "x = 1\n"})
     git(task, "merge", "-q", "--no-edit", git(job, "rev-parse", "HEAD").strip())
     _revert(job)
+    tip = git(job, "rev-parse", "HEAD").strip()
 
     printed = follow(root, task, verb)
 
     assert printed[-2:] == [
         f"fix: Agent action: run {base_merge_act(task, f'wt/{NEW_JOB}')}, then rerun "
         f"`{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', str(task))}`",
-        f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=True)}",
+        f"fix: Agent action: {redo_act(task, tip, held=True)}",
     ]
     assert (job / "src/own.py").is_file() and not (job / "src/reverted.py").exists()
 
