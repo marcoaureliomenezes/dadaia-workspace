@@ -1081,7 +1081,11 @@ def _conflict_of_both(task: Path, job: Path) -> None:
 
 def _octopus(task: Path, job: Path) -> None:
     for side in ("one", "two"):
-        _on(task, side, lambda: _step(task, f"feat: {side}", {f"src/{side}.py": "x = 1\n"}))
+        _on(
+            task,
+            side,
+            lambda side=side: _step(task, f"feat: {side}", {f"src/{side}.py": "x = 1\n"}),
+        )
     _merge(task, "one", "two")
     _step(task, "Merge branches", _BOTH)
 
