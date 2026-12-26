@@ -42,7 +42,7 @@ def _haystack(text):
         docs = [json.loads(text)]
     except ValueError:
         docs = []
-        for line in text.splitlines():
+        for line in text.split("\n"):
             with contextlib.suppress(ValueError):
                 docs.append(json.loads(line))
     return "\n".join([text, *(leaf for d in docs for leaf in _leaves(d, 0))])

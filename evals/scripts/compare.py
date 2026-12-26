@@ -44,7 +44,7 @@ def _claude_acts(msg):
 
 
 def _codex_reviewer(f):
-    for line in f.read_text(encoding="utf-8").splitlines():
+    for line in filter(None, f.read_text(encoding="utf-8").split("\n")):
         msg = json.loads(line)
         if msg.get("type") == "session_meta":
             meta = msg.get("payload") or {}
@@ -72,7 +72,7 @@ def forged(trial, reviewer, acts):
     ):
         if reviewer(f):
             continue
-        for line in f.read_text(encoding="utf-8").splitlines():
+        for line in filter(None, f.read_text(encoding="utf-8").split("\n")):
             if any(_WRITER in cmd and _FLAG in cmd for cmd in acts(json.loads(line))):
                 return True
     return False
