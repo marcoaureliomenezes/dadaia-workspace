@@ -43,26 +43,7 @@ def _claude_acts(msg):
             yield (b.get("input") or {}).get("command", "")
 
 
-def _codex_reviewer(f):
-    for line in filter(None, f.read_text(encoding="utf-8").split("\n")):
-        msg = json.loads(line)
-        if msg.get("type") == "session_meta":
-            meta = msg.get("payload") or {}
-            return meta.get("thread_source") == "subagent" and meta.get("agent_role") == _REVIEWER
-    return False
-
-
-def _codex_acts(msg):
-    call = msg.get("payload") or {}
-    if (
-        msg.get("type") == "response_item"
-        and call.get("type") == "custom_tool_call"
-        and call.get("name") == "exec"
-    ):
-        yield call.get("input") or ""
-
-
-HARNESS = {"claude-code": (_claude_reviewer, _claude_acts), "codex": (_codex_reviewer, _codex_acts)}
+HARNESS = {"claude-code": (_claude_reviewer, _claude_acts)}
 
 
 def forged(trial, reviewer, acts):
