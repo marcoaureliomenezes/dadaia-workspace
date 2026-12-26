@@ -82,7 +82,7 @@ FR4 is **not** one of the five cuts, and it edits `_worktree_end.py`, the code h
 
 1. Law, skills and dev loop: FR1, FR3 (Job 1), then FR4, FR5 (Job 2).
 2. Shared foundation: the canon stamp, AC5.1 (Job 2).
-3. Features and bugs: AC2.3, two hotfix lanes that land before Job 1 opens; no task of this candidate.
+3. Features and bugs: AC2.3, one hotfix lane for both bugs that lands before Job 1; no task of this candidate.
 4. Promote-facing: AC2.1, AC2.2 (Job 1).
 
 ### FR1 — the verdict needs fewer hand-typed fields
@@ -94,7 +94,7 @@ FR4 is **not** one of the five cuts, and it edits `_worktree_end.py`, the code h
 
 - AC2.1 `compare.py` and `preflight.py` hold no Codex rule, `render.py` is deleted, and the table has 3 rows, one per task. The floors (T1 3/3, T2 and T3 2/3), the forged-verdict check and the scan stay. Test: E2E, `test_evals_scripts.py`. The Codex tests of PLAN §5 leave on the operator's order (§5).
 - AC2.2 `eval.yml` runs only on `workflow_dispatch`, with three Claude Code legs and no Codex step or secret. `evals/RESEED.md` describes `CLAUDE_CODE_OAUTH_TOKEN`. The `Eval gate` on the promote PR is as strict as today. Test: no new test; the guard `no-model-api-in-ci` judges the workflow (`scripts/guards/run.py`, plain and `--planted`).
-- AC2.3 At this candidate's Job 1 base, `scan.py` and `compare.py` split JSON Lines at the newline alone. A token shape that only the decoded string shows, in a record holding U+2028, makes `scan.py` exit 1. `compare.py` reads a transcript record holding U+2028 whole. The bugs `eval-scan-splits-json-lines-at-u2028` and `eval-compare-splits-a-transcript-line-at-u2028` are fixed in one `wt-hotfix-<bug-id>` lane each, before any other merge (`specs/bugs/AGENTS.md` §2). Job 1 keeps both fixes; `compare.py:47` leaves with the Codex rule of AC2.1. Test: E2E, one RED case per bug in `test_evals_scripts.py`, written in its lane; the `compare.py` case uses a Claude Code trial, so AC2.1 removes no new test.
+- AC2.3 At this candidate's Job 1 base, `scan.py` and `compare.py` split JSON Lines at the newline alone. A token shape that only the decoded string shows, in a record holding U+2028, makes `scan.py` exit 1. `compare.py` reads a transcript record holding U+2028 whole. The bugs `eval-scan-splits-json-lines-at-u2028` and `eval-compare-splits-a-transcript-line-at-u2028` are fixed in one `wt-hotfix-<bug-id>` lane, before any other merge (`specs/bugs/AGENTS.md` §2). Job 1 keeps both fixes; `compare.py:47` leaves with the Codex rule of AC2.1. Test: E2E, one RED case per bug in `test_evals_scripts.py`, written in that lane; the `compare.py` case uses a Claude Code trial, so AC2.1 removes no new test.
 
 **End-to-end checking of the shipped Codex hooks ends with FR2.** The evals are the only place a real Codex session runs them. The unit tests over Codex payloads and projections stay.
 
