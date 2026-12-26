@@ -62,6 +62,12 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
         (f'GITHUB_TOKEN="{_VALUE}"', "env.txt", None, 1),
         (f"API_KEY='{_VALUE}'", "env.txt", None, 1),
         ('X_TOKEN="<token>"', "env.txt", None, 0),
+        (
+            json.dumps({"t": "a\u2028b\n" + _TOKEN}, ensure_ascii=False) + "\n{}\n",
+            "t.jsonl",
+            None,
+            1,
+        ),
     ],
     ids=[
         "token-in-json",
@@ -78,6 +84,7 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
         "double-quoted-assignment",
         "single-quoted-assignment",
         "quoted-placeholder",
+        "jsonl-record-holding-a-raw-line-separator",
     ],
 )
 def test_scan_exit_code(
@@ -265,6 +272,15 @@ def test_compare_never_passes_an_errored_trial(tmp_path: Path) -> None:
     leg = json.loads((tmp_path / "leg.json").read_text(encoding="utf-8"))
     row = next(r for r in leg if r["task"] == _T1)
     assert (code, row["passes"], row["errored"]) == (1, 2, 1)
+
+
+def test_compare_reads_a_transcript_record_holding_a_raw_line_separator(tmp_path: Path) -> None:
+    _job(tmp_path, _T3, [1, 1, 1])
+    agent = tmp_path / f"{_T3}__0" / "agent"
+    agent.mkdir()
+    record = json.dumps({"type": "user", "t": "a\u2028b"}, ensure_ascii=False)
+    write_text(agent / "s.jsonl", record + "\n")
+    assert _compare_named(tmp_path, _T3) == 0
 
 
 _HARNESSES = ("claude-code", "codex")
