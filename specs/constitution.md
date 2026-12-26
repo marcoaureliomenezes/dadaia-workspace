@@ -1,6 +1,6 @@
 ---
 specs_pattern_version: 13
-constitution_version: 7.1.0
+constitution_version: 8.0.0
 gitflow: {"principal": "main", "integration": "develop", "work": "feature/"}
 ---
 
@@ -31,15 +31,22 @@ this constitution never enumerates it.
 
 ## 2. The Operational-Change Lane
 
-The only sanctioned lane with no live release: version-metadata bumps, documentation-only
-changes, CI-infrastructure fixes and dependency bumps — each on explicit operator order,
-through the sha-keyed security-APPROVE push gate, with green CI.
+Besides the lanes ADR 0264 opened, two lanes are sanctioned with no live release:
+
+- **Operational change:** version-metadata bumps, documentation-only changes, CI-infrastructure
+  fixes and dependency bumps — each on explicit operator order, through the sha-keyed
+  security-APPROVE push gate, with green CI.
+- **Small change:** a `wt-change-<slug>` tree, for a code change that needs no SPEC and stays
+  inside the bar of `worktrees/AGENTS.md` §2 (ADR 0286); a dependency bump on the work branch may
+  take it.
 
 **The memory-bearing test:** any change that alters agent or product behavior, or that would
-require a `specs/memory/**` edit for memory to stay true, requires a release; an ungated span
-that creates memory drift obligates the next release to carry a memory-truth pass.
+require a `specs/memory/**` edit for memory to stay true, requires a release, a small change inside
+its bar alone excepted; an ungated span that creates memory drift, a small change included,
+obligates the next release to carry a memory-truth pass.
 
-This lane is judgment-enforced, at human PR review.
+Both lanes are judgment-enforced: the operational change at human PR review, the small change by
+the reviewer, who rejects one outside its bar.
 
 ## 3. Dispatcher Purity
 

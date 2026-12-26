@@ -285,6 +285,8 @@ flowchart TB
 - 0282 — Codex is judged by its session record: its hooks leave the record under the id its commands resolve, and its registry row names a subagent key
 - 0283 — The principal and integration branches are ordinary pushable refs: the pre-push gate stops refusing their direct push, and the bootstrap birth is deleted
 - 0284 — The per-job CI wall-clock budget of ADR 0262 is re-frozen at the per-job maximum of the green feature/0.5.0 runs read on 2026-10-28; the Integration and Contract coverage timeouts are about 1.5x their budget
+- 0285 — The deploy eval gates on Claude Code alone, run by dispatch
+- 0286 — A small code change that needs no SPEC lands through a wt-change-<slug> lane
 <!-- /dadaia:fixed adr-list -->
 
 <!-- dadaia:fixed slop-code -->
