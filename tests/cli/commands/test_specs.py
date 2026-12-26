@@ -135,7 +135,7 @@ def test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is
     result = _runner.invoke(app, ["specs", "init", "--specs-dir", str(tree / "specs")])
 
     assert result.exit_code == 0, result.output
-    assert "already at pattern version 13 \u2014 no-op." in result.output
+    assert "already at pattern version 14 \u2014 no-op." in result.output
     assert _git(tree, "rev-parse", "--abbrev-ref", "HEAD") == "wt/x"
     assert _git(tree, "rev-parse", "HEAD") == head
 

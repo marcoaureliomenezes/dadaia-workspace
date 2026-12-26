@@ -1,4 +1,4 @@
-"""A job or hotfix tree whose HEAD tracks files under `tests/tmp/<job>/` is refused by
+"""A job, hotfix or change tree whose HEAD tracks files under `tests/tmp/<job>/` is refused by
 `worktree.py merge`, one `[error]` line and one `fix:` line; only tracked
 paths count, and every other tree kind is unaffected.
 Size: MEDIUM (real git, a tmp workspace, a stub CLI).
@@ -28,6 +28,7 @@ BRANCH = "feature/0.5.0"
 RC = "0.5.0/rc-1/wt-rc"
 BACKLOG = "0.5.0/wt-backlog-j1"
 HOTFIX = "0.5.0/wt-hotfix-bug1"
+CHANGE = "0.5.0/wt-change-chg1"
 TEST = "def test_x():\n    pass\n"
 
 
@@ -96,6 +97,12 @@ def test_a_hotfix_tree_names_the_folder_by_the_bug_id_of_its_name(root: Path) ->
     tree = _tree(root, HOTFIX)
     _scaffold(tree, "bug1")
     _refused(root, tree, "bug1")
+
+
+def test_a_change_tree_names_the_folder_by_the_slug_of_its_name(root: Path) -> None:
+    tree = _tree(root, CHANGE)
+    _scaffold(tree, "chg1")
+    _refused(root, tree, "chg1")
 
 
 def test_a_scaffold_collected_then_removed_leaves_untracked_bytecode_that_blocks_nothing(

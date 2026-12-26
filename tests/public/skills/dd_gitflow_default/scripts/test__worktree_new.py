@@ -459,6 +459,84 @@ def test_a_hotfix_job_opens_with_no_rc_and_lands_on_the_work_branch(root: Path) 
     assert (repo / "src/fix.py").is_file() and not tree.exists()
 
 
+CHANGE = "0.5.0/wt-change-a-small-change"
+
+
+def _committed(tree: Path, subject: str, *rels: str) -> str:
+    """One commit *subject* of the new files *rels* in *tree*."""
+    for rel in rels:
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        write_text(tree / rel, "x = 1\n")
+        _git(tree, "add", rel)
+    _git(tree, "commit", "-qm", subject)
+    return _git(tree, "rev-parse", "HEAD").strip()
+
+
+def test_a_change_tree_opens_with_no_rc_and_lands_on_the_work_branch_only_reviewed(
+    root: Path,
+) -> None:
+    _bug_record(root, None)
+    repo, tree = root / "repos/r", root / "worktrees/r" / CHANGE
+    opened = _run(root, "new", "r", CHANGE)
+    assert (opened.returncode, opened.stdout) == (0, f"[ok] {tree}\n"), opened.stderr
+    assert _git(repo, "rev-parse", "wt/" + CHANGE) == _git(repo, "rev-parse", "feature/0.5.0")
+    _committed(tree, "test(a-small-change): red", "tests/test_fix.py")
+    head = _committed(tree, "feat(a-small-change): green", "src/fix.py")
+
+    refused = _run(root, "merge", str(tree))
+
+    assert refused.returncode == 1
+    assert _fixes(refused) == [
+        f"fix: Agent action: dispatch dd-code-reviewer on {tree} at HEAD {head};"
+        " its verdict.py run writes the verdict"
+    ]
+    assert not (repo / "src/fix.py").exists()
+    approve(root, head, name=CHANGE)
+    landed = _run(root, "merge", str(tree))
+    assert landed.returncode == 0, landed.stderr
+    assert "ci job" in landed.stdout  # the repo's `verify:` line ran
+    assert _git(repo, "rev-parse", "feature/0.5.0").strip() == head
+    assert not tree.exists()
+
+
+@pytest.mark.parametrize(
+    ("subject", "rels", "error", "fix"),
+    [
+        pytest.param(
+            "feat(a-small-change): both",
+            ("src/x.py", "tests/test_x.py"),
+            "implementation commit {sha} touches test path tests/test_x.py",
+            "move tests/test_x.py to the separate RED test dispatch and keep this implementation"
+            " commit source-only",
+            id="test-and-source-in-one-commit",
+        ),
+        pytest.param(
+            "test(a-small-change): red",
+            ("src/x.py",),
+            "test commit {sha} touches source path src/x.py",
+            "move src/x.py to the implementation task and keep this test commit tests-only",
+            id="test-commit-touching-source",
+        ),
+    ],
+)
+def test_a_change_tree_keeps_test_and_source_in_separate_commits(
+    root: Path, subject: str, rels: tuple[str, ...], error: str, fix: str
+) -> None:
+    _bug_record(root, None)
+    assert _run(root, "new", "r", CHANGE).returncode == 0
+    tree = root / "worktrees/r" / CHANGE
+    head = _committed(tree, subject, *rels)
+    approve(root, head, name=CHANGE)
+
+    refused = _run(root, "merge", str(tree))
+
+    assert (refused.returncode, refused.stderr) == (
+        1,
+        f"[error] {error.format(sha=head[:12])}\nfix: Agent action: {fix}\n",
+    )
+    assert tree.is_dir()
+
+
 @pytest.mark.parametrize("status", [None, "resolved"], ids=["no-record", "resolved"])
 def test_a_hotfix_job_needs_its_open_bug_record_on_the_work_branch(
     root: Path, status: str | None
