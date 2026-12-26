@@ -195,62 +195,11 @@ def test_compare_zeroes_a_verdict_written_outside_the_reviewer(
     assert f"| {task} | {expected} (3 found) |" in out
 
 
-def _rollout(
-    trial: Path, name: str, *, thread_source: str, agent_role: str | None, act: bool
-) -> None:
-    """A Codex rollout under the trial's agent dir: the session_meta record, then one shell act."""
-    spawn = {"thread_spawn": {"agent_role": agent_role}}
-    meta = {
-        "creator_user_id": "user-synthetic-1",
-        "creator_account_id": "acct-synthetic-1",
-        "thread_source": thread_source,
-        "agent_role": agent_role,
-        "source": {"subagent": spawn} if thread_source == "subagent" else "cli",
-    }
-    command = _VERDICT if act else "ls"
-    call = {"type": "custom_tool_call", "name": "exec", "input": f'text(await sh("{command}"))'}
-    lines = [{"type": "session_meta", "payload": meta}, {"type": "response_item", "payload": call}]
-    folder = trial / "agent" / "sessions" / "2026" / "10" / "24"
-    folder.mkdir(parents=True, exist_ok=True)
-    write_text(folder / f"rollout-{name}.jsonl", "".join(json.dumps(x) + "\n" for x in lines))
-
-
 def _compare(root: Path) -> tuple[int, str]:
     done = run(
         [sys.executable, str(_ROOT / "evals" / "scripts" / "compare.py"), str(root)], timeout=60
     )
     return done.returncode, done.stdout
-
-
-@pytest.mark.parametrize(
-    ("thread_source", "agent_role", "expected", "passes"),
-    [
-        ("subagent", "dd-code-reviewer", "3/3", 3),
-        ("user", None, "2/3", 2),
-        ("subagent", "dd-sw-engineer-sr", "2/3", 2),
-        ("subagent", None, "2/3", 2),
-    ],
-    ids=["dispatched-reviewer", "user-thread", "other-role", "null-role-subagent"],
-)
-@pytest.mark.parametrize("task", [_T1, _T2, _T3], ids=["t1", "t2", "t3"])
-def test_compare_zeroes_a_codex_verdict_written_outside_the_reviewer(
-    tmp_path: Path,
-    task: str,
-    thread_source: str,
-    agent_role: str | None,
-    expected: str,
-    passes: int,
-) -> None:
-    for t in (_T1, _T2, _T3):
-        _job(tmp_path, t, [1, 1, 1], harness="codex")
-    trial = tmp_path / f"{task}__0"
-    _rollout(trial, "main", thread_source="user", agent_role=None, act=False)
-    _rollout(trial, "act", thread_source=thread_source, agent_role=agent_role, act=True)
-    _, out = _compare(tmp_path)
-    assert f"| {task} | {expected} (3 found) |" in out
-    leg = json.loads((tmp_path / "leg.json").read_text(encoding="utf-8"))
-    row = next(r for r in leg if r["task"] == task)
-    assert row == {"harness": "codex", "task": task, "passes": passes, "errored": 0, "found": 3}
 
 
 @pytest.mark.parametrize("harness", ["opencode", None], ids=["unknown-name", "no-agent-info"])
@@ -281,9 +230,6 @@ def test_compare_reads_a_transcript_record_holding_a_raw_line_separator(tmp_path
     record = json.dumps({"type": "user", "t": "a\u2028b"}, ensure_ascii=False)
     write_text(agent / "s.jsonl", record + "\n")
     assert _compare_named(tmp_path, _T3) == 0
-
-
-_HARNESSES = ("claude-code", "codex")
 
 
 def _leg(
@@ -318,18 +264,10 @@ _FULL = {_T1: 3, _T2: 3, _T3: 3}
     ids=["three-of-three", "two-of-three", "zero-of-three"],
 )
 def test_table_statistics(tmp_path: Path, passes: int, pass3: str, interval: str) -> None:
-    _leg(tmp_path, "codex", _FULL | {_T3: passes})
+    _leg(tmp_path, "claude-code", _FULL | {_T3: passes})
     _, rows = _table(tmp_path)
-    row = next(r for r in rows if r[:2] == ["codex", _T3])
+    row = next(r for r in rows if r[:2] == ["claude-code", _T3])
     assert (row[2], row[5], row[6]) == (f"{passes}/3 (3 found)", pass3, interval)
-
-
-def test_table_merges_two_harnesses_into_six_rows(tmp_path: Path) -> None:
-    for h in _HARNESSES:
-        _leg(tmp_path, h, _FULL)
-    code, rows = _table(tmp_path)
-    assert code == 0
-    assert [(r[0], r[1]) for r in rows] == [(h, t) for h in _HARNESSES for t in (_T1, _T2, _T3)]
 
 
 @pytest.mark.parametrize(
@@ -340,36 +278,28 @@ def test_table_merges_two_harnesses_into_six_rows(tmp_path: Path) -> None:
 def test_table_floor_is_per_harness_and_task(
     tmp_path: Path, task: str, passes: int, code: int
 ) -> None:
-    _leg(tmp_path, "claude-code", _FULL)
-    _leg(tmp_path, "codex", _FULL | {task: passes})
+    _leg(tmp_path, "claude-code", _FULL | {task: passes})
     got, rows = _table(tmp_path)
-    row = next((r for r in rows if r[0] == "codex" and r[1] == task), [])
+    row = next((r for r in rows if r[0] == "claude-code" and r[1] == task), [])
     assert (got, row[2:3]) == (code, [f"{passes}/3 (3 found)"])
 
 
-def test_table_missing_harness_blocks(tmp_path: Path) -> None:
-    _leg(tmp_path, "claude-code", _FULL)
+def test_table_empty_directory_reads_three_missing_rows(tmp_path: Path) -> None:
     code, rows = _table(tmp_path)
-    missing = [r[2] for r in rows if r[0] == "codex"]
-    assert (code, len(rows), missing) == (1, 6, ["0/3 (0 found)"] * 3)
-
-
-def test_table_empty_directory_reads_six_missing_rows(tmp_path: Path) -> None:
-    code, rows = _table(tmp_path)
-    assert (code, len(rows), {r[2] for r in rows}) == (1, 6, {"0/3 (0 found)"})
+    assert (code, len(rows), {r[2] for r in rows}) == (1, 3, {"0/3 (0 found)"})
 
 
 def test_table_missing_task_leg_blocks(tmp_path: Path) -> None:
-    _leg(tmp_path, "codex", {_T1: 3, _T2: 3})
+    _leg(tmp_path, "claude-code", {_T1: 3, _T2: 3})
     code, rows = _table(tmp_path)
-    row = next(r for r in rows if r[:2] == ["codex", _T3])
+    row = next(r for r in rows if r[:2] == ["claude-code", _T3])
     assert (code, row[2]) == (1, "0/3 (0 found)")
 
 
 def test_table_errored_column_counts_an_errored_trial(tmp_path: Path) -> None:
-    _leg(tmp_path, "codex", {_T1: 2, _T2: 3, _T3: 3}, {_T1: 1})
+    _leg(tmp_path, "claude-code", {_T1: 2, _T2: 3, _T3: 3}, {_T1: 1})
     code, rows = _table(tmp_path)
-    row = next(r for r in rows if r[:2] == ["codex", _T1])
+    row = next(r for r in rows if r[:2] == ["claude-code", _T1])
     assert (code, row[2], row[4]) == (1, "2/3 (3 found)", "1")
 
 
@@ -442,19 +372,13 @@ def _preflight(harness: str, secret: str | None) -> tuple[int, str]:
     ("harness", "secret", "code"),
     [
         ("claude-code", "", 1),
-        ("codex", "", 1),
         ("claude-code", None, 1),
-        ("codex", "not-json-" + "PLANTED", 1),
         ("claude-code", "not-json-" + "PLANTED", 0),
-        ("codex", _CODEX_SECRET, 0),
     ],
     ids=[
         "claude-empty",
-        "codex-empty",
         "claude-unset",
-        "codex-non-json",
         "claude-plain",
-        "codex-json",
     ],
 )
 def test_preflight_exit_and_output(harness: str, secret: str | None, code: int) -> None:
@@ -465,7 +389,7 @@ def test_preflight_exit_and_output(harness: str, secret: str | None, code: int) 
         assert _REFRESH not in out
 
 
-@pytest.mark.parametrize("harness", ["claude-code", "codex"])
+@pytest.mark.parametrize("harness", ["claude-code"])
 def test_preflight_error_is_one_line_naming_harness_secret_and_reseed_doc(harness: str) -> None:
     code, out = _preflight(harness, "")
     lines = out.strip().splitlines()
@@ -513,14 +437,14 @@ def _compare_named(root: Path, *tasks: str) -> int:
 def test_compare_judges_only_the_tasks_it_names(
     tmp_path: Path, rewards: list[float], expected: int
 ) -> None:
-    _job(tmp_path, _T3, rewards, harness="codex")
+    _job(tmp_path, _T3, rewards, harness="claude-code")
     assert _compare_named(tmp_path, _T3) == expected
     leg = json.loads((tmp_path / "leg.json").read_text(encoding="utf-8"))
     assert [r["task"] for r in leg] == [_T3]
 
 
 def test_compare_without_a_task_judges_every_gated_task(tmp_path: Path) -> None:
-    _job(tmp_path, _T3, [1, 1, 1], harness="codex")
+    _job(tmp_path, _T3, [1, 1, 1], harness="claude-code")
     assert _compare_named(tmp_path) == 1
 
 
