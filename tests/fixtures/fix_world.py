@@ -39,6 +39,7 @@ from dadaia_workspace.features.spec_context.service import git_hooks_dir, instal
 from dadaia_workspace.hooks import pre_gate, sdd_gate
 from dadaia_workspace.infrastructure.json_context_store import JsonContextStore
 from tests.conftest import GIT_QUIET_INCLUDE
+from tests.fixtures.harness_env import run_bash
 from tests.helpers import worktree_ws as wt
 from tests.helpers.oslib import (
     Caps,
@@ -1000,6 +1001,46 @@ def _wt_task_unopened(root: Path) -> list[str]:
     return ["merge", _TASK]
 
 
+def _wt_merge_by_hand(tree: Path) -> None:
+    """A side branch merged into *tree* by a merge that adds a test and a source of its own."""
+    wt.git(tree, "branch", "side")
+    wt.commit(tree, "src/own.py")
+    wt.git(tree, "checkout", "-q", "side")
+    wt.commit(tree, "src/side.py")
+    wt.git(tree, "checkout", "-q", "-")
+    wt.git(tree, "merge", "-q", "--no-ff", "--no-commit", "side")
+    for rel in ("tests/test_a.py", "src/hand.py"):
+        (tree / rel).parent.mkdir(exist_ok=True)
+        write_text(tree / rel, "x = 1\n")
+        wt.git(tree, "add", rel)
+    wt.git(tree, "commit", "-qm", "Merge branch 'side'")
+
+
+def _wt_mixed_merge(root: Path) -> list[str]:
+    _wt_merge_by_hand(_wt_task(root))
+    return ["merge", _TASK]
+
+
+def _wt_dropped_merge(root: Path) -> list[str]:
+    """The task's merge sits below a job that the sync of the rc rebases, and behind it."""
+    _wt_merge_by_hand(_wt_task(root))
+    wt.commit(root / "worktrees/r" / wt.NEW_JOB, "src/job.py")
+    wt.commit(root / "worktrees/r" / _RC, "src/rc.py")
+    return ["sync", f"worktrees/r/{_RC}"]
+
+
+def _wt_redo(argv: list[str]) -> Callable[[Path], None]:
+    """Play the redo: the git commands the refusal of *argv* prints, then its two commits."""
+
+    def play(root: Path) -> None:
+        printed = the_fix(wt.run(root, *argv), root)
+        for line in re.findall(r"`(git [^`]+)`", printed):
+            run_bash(line, cwd=root, check=True)
+        wt.redo_commits(root / "worktrees/r" / wt.NEW_TASK)
+
+    return play
+
+
 def _wt_dirty(root: Path) -> list[str]:
     tree = _wt_task(root)
     (tree / "src").mkdir()
@@ -1186,6 +1227,9 @@ _WORKTREE: dict[str, tuple[WtCase | Skip, ...]] = {
         Skip("the conflict fix assigned for the refusal below it; the next entry names it"),
         Skip("needs a rebase conflict; " + _SUITE),
     ),
+    "_worktree_sync._refuse_dropped": (
+        WtCase(_wt_dropped_merge, _wt_redo(["sync", f"worktrees/r/{_RC}"])),
+    ),
     "_worktree_end.target": (
         _wt_agent_reruns(_wt_outside_path, _wt_on_rc("clean")),
         _wt_agent_reruns(_wt_unnamed_tree, _wt_on_rc("clean")),
@@ -1213,7 +1257,10 @@ _WORKTREE: dict[str, tuple[WtCase | Skip, ...]] = {
     "_worktree_end._land_line": _skips(1, "a tree to land through a lane; " + _SUITE),
     "_worktree_end._declared_argv": _skips(1, "an unclosed quote in verify:; " + _SUITE),
     "_worktree_end._gate": _skips(3, "the declared gate failing or not starting; " + _SUITE),
-    "_worktree_end._refuse_implementation_tests": _skips(2, "test paths in code; " + _SUITE),
+    "_worktree_end._refuse_implementation_tests": (
+        WtCase(_wt_mixed_merge, _wt_redo(["merge", _TASK])),
+        *_skips(2, "test paths in code; " + _SUITE),
+    ),
     "_worktree_end.open_children": _skips(1, "a tree with an open child; " + _SUITE),
     "_worktree_end._scaffold": _skips(1, "a level folder holding other files; " + _SUITE),
     "_worktree_end._parent": _skips(1, "a parent tree removed by hand; " + _SUITE),
