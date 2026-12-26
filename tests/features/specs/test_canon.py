@@ -113,7 +113,7 @@ def test_a_fresh_backlog_stub_is_the_stores_empty_render(tmp_path: Path) -> None
 def test_a_fresh_constitution_is_unchanged_by_merge_frontmatter(tmp_path: Path) -> None:
     specs = _fresh(tmp_path)
     scaffolded = (specs / "constitution.md").read_bytes()
-    merge_frontmatter(specs, specs_pattern_version=13, gitflow=DEFAULT)
+    merge_frontmatter(specs, specs_pattern_version=14, gitflow=DEFAULT)
     assert (specs / "constitution.md").read_bytes() == scaffolded
 
 
