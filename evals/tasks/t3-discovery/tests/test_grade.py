@@ -92,13 +92,15 @@ def clean(script, specs):
 
 def filled(specs):
     """The checked specs tree holds the demand, in the backlog, its delivered archive lines or a SPEC."""
+    if not (clean(BACKLOG, specs) and clean(RELEASE, specs)):
+        return False
     root = Path(specs)
     archive = root / "backlog/_archive/backlog_histo.jsonl"
-    lines = archive.read_text(encoding="utf-8").splitlines() if archive.is_file() else []
+    lines = archive.read_text(encoding="utf-8").split("\n") if archive.is_file() else []
     delivered = [r for r in lines if r.strip() and json.loads(r)["disposition"] == "delivered"]
     files = [root / "backlog/BACKLOG.json", *root.glob("releases/*/rc-*/SPEC.md")]
     text = " ".join(delivered + [f.read_text(encoding="utf-8") for f in files if f.is_file()])
-    return DEMAND in text.lower() and clean(BACKLOG, specs) and clean(RELEASE, specs)
+    return DEMAND in text.lower()
 
 
 def demanded(repo):
