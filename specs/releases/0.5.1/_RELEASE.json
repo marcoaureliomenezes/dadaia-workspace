@@ -31,6 +31,32 @@
       "candidate": "rc-1",
       "milestone": "implemented",
       "text": "Candidate implemented; phase CLOSURE."
+    },
+    {
+      "ts": "2026-12-26T15:43:00Z",
+      "agent": "release.py memory",
+      "kind": "memory",
+      "text": "Memory reconciled over 3eb69b1b202f61e8f97b25b4d129976b9618a138..59890a38cb40: 2 reviewed, 12 changed.",
+      "since": "3eb69b1b202f61e8f97b25b4d129976b9618a138",
+      "until": "59890a38cb4062c1baedb3779a451b105f7689bf",
+      "reviewed": [
+        "agentic-entities",
+        "context-management"
+      ],
+      "changed": [
+        "agent-comms",
+        "agent-orchestration",
+        "agent-evals",
+        "public-asset-distribution",
+        "pypi-distribution",
+        "product-vision",
+        "specs-migration",
+        "bug-ledger",
+        "release-lifecycle",
+        "sdd-gate-v3",
+        "worktrees",
+        "backlog-ledger"
+      ]
     }
   ]
 }
