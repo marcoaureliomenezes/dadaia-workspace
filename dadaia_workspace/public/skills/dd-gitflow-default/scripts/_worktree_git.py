@@ -86,7 +86,9 @@ def base_merge(tree: Path, base: str) -> str:
 
 def flatten(tree: Path, base: str) -> str:
     """The act replacing *tree*'s commits over *base* with ordinary ones, its content kept. *base*
-    is merged first when the tree does not hold it, so nothing it reverted returns as the tree's."""
+    is merged first when the tree does not hold it, so nothing it reverted returns as the tree's. Both
+    name its sha as of now: *base* may move before the act runs."""
+    base = git(tree, "rev-parse", base).strip()
     held = not git(tree, "rev-list", "-n1", f"HEAD..{base}")
     merge = "" if held else f"{base_merge(tree, base)} and "
     return f"run {merge}`{git_inline(tree, 'reset', base)}`, then commit the test paths it leaves under a test( subject apart from the source paths, each commit carrying the id lines of the commits it replaces"  # fmt: skip
