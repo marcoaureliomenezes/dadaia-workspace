@@ -11,7 +11,7 @@ Scope: this file governs only `specs/bugs/`.
 - A bug is a merged change that reproducibly breaks a documented contract — `--help`, the workspace law, a schema, a promised exit code.
 - The agent proposes and the operator confirms (`dd-bug-registration` §2).
 - `bugs.py append` runs only after that confirmation; with no operator, the proposal is a handoff finding whose `message` starts `bug-proposal:` — never a record.
-- NOT a bug: a failure inside an unmerged worktree (rework), your own mistake, wrong usage, an environment limit, a designed validation whose `fix:` line runs, a law ambiguity, a missing feature.
+- NOT a bug: a failure inside an unmerged worktree (rework), your own mistake, wrong usage, an environment limit, a designed validation whose `fix:` line runs, a law ambiguity, a missing feature. Unprinted law or doc text is fixed under commit shape 11, without a record.
 - A law ambiguity goes to `dd-grill-me`; a missing feature goes to the backlog intake.
 - Redact local paths, IPs, hostnames, private names and secrets from every field, and from every command, output and artifact of the arc.
 
@@ -23,7 +23,7 @@ Scope: this file governs only `specs/bugs/`.
 - After `release.py phase CLOSURE --specs <specs-dir>`, a fix to code that exists only on the `wt-rc` lands in that rc only for a block-list bug; any other confirmed bug there, REBUILD or operator demand is a job of the next rc, which opens at once. A block-list bug in that code takes the `wt-rc`: its registration, any `test(` commit, fix, `bugs.py update` and `resolve` are commits there, under its merge's `verify:` and `APPROVED` verdict; its `test(` and fix commits name `block: <item>`, the only path that requires it; no SPEC amendment.
 - Every other confirmed bug becomes explicit candidate scope. Ship refuses an open bug unless
   the operator authorizes that exact id; the authorization is recorded verbatim and the bug remains open for the next candidate.
-- A fix whose `caused_by` names a culprit, a bug's fix or a feature task, or that lands on a unit already fixed in the window, is the REBUILD of that unit in the same lane, keeping its tests, under `refactor(bugs): <id> — REBUILD <unit>`; review refuses a `fix(bugs)` label there.
+- A fix whose `caused_by` names a culprit, a bug's fix or a feature task, or that lands on a unit already fixed in the window, is the REBUILD of that unit in the same lane, keeping its tests, under `refactor(bugs): <id> — REBUILD <unit>`; review refuses a `fix(bugs)` label there. A culprit that landed through a `wt-change` tree has no id: the record keeps `caused_by: none`, names the commit in `cause`, and the fix is still the REBUILD.
 - Close with the fix: `bugs.py resolve`, with the flags `dd-bug-resolution` Phase 6 names; a record's fix is the newest commit HEAD reaches and does not revert, whose message holds a line `fix(bugs): <id> — …` (a group lists its ids) or `refactor(bugs): <id> — …`, and `fix_sha` is its write-once hint.
 - Lineage before any fix: `dd-bug-resolution/LINEAGE.md`.
 - Commit exactly what the fix touched, never a blanket `-A`; a net-positive diff is judged by `dd-code-review` §6's Architecture lens at review.
