@@ -57,6 +57,7 @@ from tests.helpers.worktree_ws import (
 from tests.helpers.worktree_ws import run_fix as _fix
 
 RC, HOTFIX, BACKLOG = "0.5.0/rc-1/wt-rc", "0.5.0/wt-hotfix-some-bug", "0.5.0/wt-backlog-x"
+CHANGE = "0.5.0/wt-change-x"
 WORK = f"wt/{RC}"  # the branch a job's main tree lands on
 TREE, RC_TREE = f"worktrees/r/{NEW_JOB}", f"worktrees/r/{RC}"
 
@@ -426,6 +427,30 @@ def test_failed_fast_forward_tells_a_stray_from_a_moved_work_branch(root: Path) 
     assert _line(moved) == _sync_line(root, tree) and tree.exists()
 
 
+def test_a_change_tree_behind_the_work_branch_is_refused_before_any_review(root: Path) -> None:
+    tree = open_tree(root, CHANGE)
+    commit(tree, "src/a.py")
+    commit(root / "repos/r", "src/z.py")
+
+    refused = run(root, "merge", str(tree))
+
+    assert refused.returncode == 1
+    assert _line(refused) == _sync_line(root, tree)
+
+
+def test_a_change_tree_is_judged_by_the_bases_tests_line_never_its_own(root: Path) -> None:
+    verify = "verify: python scripts/ci.py job\n"
+    commit(root / "repos/r", "AGENTS.md", verify + "tests: checks/**\n")
+    tree = open_tree(root, CHANGE)
+    _step(tree, "feat(x): both", {"AGENTS.md": verify, "checks/check_x.py": "x = 1\n"})
+    approve(root, git(tree, "rev-parse", "HEAD").strip(), name=CHANGE)
+
+    refused = run(root, "merge", str(tree))
+
+    assert refused.returncode == 1
+    assert "touches test path checks/check_x.py" in refused.stderr
+
+
 def test_merge_lists_ignored_files_and_keeps_them_by_its_fix(root: Path) -> None:
     rc, tree = root / RC_TREE, root / TREE
     approve(root, land(root, "src/a.py"))
@@ -456,7 +481,7 @@ def _kind(root: Path, kind: str) -> tuple[Path, Path]:
     else:
         if kind == "hotfix":
             commit(repo, "specs/bugs/BUGS.jsonl", '{"id": "some-bug", "status": "open"}\n')
-        names = {"job-b": JOB2, "backlog": BACKLOG, "hotfix": HOTFIX}
+        names = {"job-b": JOB2, "backlog": BACKLOG, "hotfix": HOTFIX, "change": CHANGE}
         if kind == "rc":  # the release tree lands on the repo, with no open job under it
             git(repo, "worktree", "remove", "-f", "-f", str(root / TREE))
         tree = rc if kind == "rc" else open_tree(root, names[kind])
@@ -467,7 +492,9 @@ def _kind(root: Path, kind: str) -> tuple[Path, Path]:
         sha,
         name=NEW_JOB
         if kind == "job"
-        else {"job-b": JOB2, "rc": RC, "backlog": BACKLOG, "hotfix": HOTFIX}.get(kind),
+        else {"job-b": JOB2, "rc": RC, "backlog": BACKLOG, "hotfix": HOTFIX, "change": CHANGE}.get(
+            kind
+        ),
     )
     return tree, into
 
@@ -476,7 +503,7 @@ def _error_lines(done: subprocess.CompletedProcess[str]) -> list[str]:
     return [ln for ln in done.stderr.splitlines() if ln.startswith("[error] ")]
 
 
-@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix"])
+@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix", "change"])
 def test_merge_refuses_an_ignored_file_neither_kept_nor_dropped(root: Path, kind: str) -> None:
     tree, _ = _kind(root, kind)
     write_text(tree / "keep.scratch", "x")
@@ -488,7 +515,7 @@ def test_merge_refuses_an_ignored_file_neither_kept_nor_dropped(root: Path, kind
     assert "--keep" in fix and "--drop" in fix
 
 
-@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix"])
+@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix", "change"])
 def test_merge_refuses_a_target_checkout_off_the_target_branch(root: Path, kind: str) -> None:
     tree, into = _kind(root, kind)
     git(into, "switch", "-q", "-c", "elsewhere")
@@ -1516,13 +1543,14 @@ def test_main_and_rc_merges_run_no_denylist_scan(root: Path, kind: str) -> None:
     assert landed.returncode == 0, landed.stderr
 
 
-@pytest.mark.parametrize("kind", ["hotfix", "backlog"])
+@pytest.mark.parametrize("kind", ["hotfix", "backlog", "change"])
 def test_every_tree_kind_is_refused_for_a_denylisted_literal(root: Path, kind: str) -> None:
     address = ".".join(["8"] * 4)
     _real_denylist_gate(root)
     tree = {
         "hotfix": lambda: _hotfix(root),
         "backlog": lambda: open_tree(root, BACKLOG),
+        "change": lambda: open_tree(root, CHANGE),
     }[kind]()
     rel = "specs/a.md" if kind == "backlog" else "src/a.py"
     commit(tree, rel, f"HOST {address}\n")
