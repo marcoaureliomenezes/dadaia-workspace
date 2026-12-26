@@ -314,6 +314,32 @@
         "opencode-harness-support",
         "opencode-eval-transcripts-grading"
       ]
+    },
+    {
+      "id": "eval-workflow-dispatch-only",
+      "title": "eval.yml runs only on workflow_dispatch; the weekly schedule goes",
+      "opened": "2026-12-26",
+      "status": "idea",
+      "description": "Destination: the next release (agent default, unruled). Measured 2026-12-25 (gh run list and run logs of eval.yml): all 8 scheduled runs, 2026-11-02 to 2026-12-21, concluded failure, and all 8 evaluated the same commit, fe3517b87 (main at release 0.5.0). The three Codex legs failed in every one; the T1 and T2 Codex logs show AgentAuthenticationError on 3 of 3 trials each time, the T3 log names no error type. The Claude Code legs passed except T3 in the 2026-12-21 run. Outcome (agent proposal): eval.yml keeps workflow_dispatch and drops schedule; the Eval gate required before a promote stays as strict as it is. Trade-off: a dead login or a model drift is then seen at the next dispatch, not weekly. Precondition: an ADR accepted by the operator that amends 0217 (item 3 prescribes 'workflow_dispatch plus a weekly schedule', item 2 allows both triggers) and 0281 (item 2, 'on dispatch or schedule'); it is not written yet. Places naming the schedule at 7afa3278f: .github/workflows/eval.yml:2,7-8,34; scripts/guards/repo.py:51,165,184,326; evals/scripts/gate.py:4,48 (it accepts a scheduled run as evidence; dropping that dead branch is for the definition to decide); specs/memory/QUALITY.md P-33; specs/memory/product/distribution/agent-evals.md:21,28 and pypi-distribution.md:27 (memory changes at closure). Out of scope: the Codex login still needs the operator's re-seed (evals/RESEED.md) before the next promote.",
+      "provenance": "Operator, 2026-12-25, verbatim: 'A', answering the main thread's question after it presented the weight audit: 'Posso executar s\u00f3 o pacote A agora: mudar as regras e o gate de despacho em ~/.claude e abrir na biblioteca a mudan\u00e7a da agenda dos evals e do formato do veredito?'. Nothing else here is the operator's words; the design is the agent's proposal.",
+      "relates": [
+        "evals-benchmark-lanes",
+        "opencode-eval-auth-isolation",
+        "opencode-deploy-gate-051"
+      ]
+    },
+    {
+      "id": "verdict-fills-known-fields",
+      "title": "verdict.py supplies artifact and metrics, and a finding with no fix needs no fix_recommendation",
+      "opened": "2026-12-26",
+      "status": "idea",
+      "description": "Destination: the next release (agent default, unruled). Measured by the main thread over the retained transcripts (November and December 2026), approximate because it is a text match: 121 refusals in 1,056 commands naming verdict.py or another ledger script counted under it; at least 70 were a missing artifact (26), a finding's fix_recommendation (25) or metrics (19). Read 2026-12-25 over the 1,066 verdicts on disk (.dadaia/states/verdicts): artifact never carries a path, only a type ('other' in 934); 1,082 of 3,170 INFO findings hold a placeholder such as 'none' as the fix, against 1 of 2,957 findings of the other severities. Readers at 7afa3278f: no code reads metrics; artifact is read only by reports validate, for path and content_hash (core/handoff_index.py); verdict.py stats and worktree merge read neither, and no code reads fix_recommendation, which the schema requires. Outcome (agent proposal): verdict.py supplies artifact and metrics when the stdin body omits them, and an INFO finding may omit fix_recommendation; findings of the other severities keep it, since the fix direction is what the implementer acts on. Unchanged: reviewer-only authorship, reviewed_sha, diff_sha256 and self_pull validation. For the definition: handoff-v1.schema.json is shared by every handoff, so it decides between relaxing the schema and filling the field in verdict.py; tests/public/skills/dd_handoff_emitter/scripts/test_verdict.py:1000 pins the refusal on a LOW finding and stays; the severity split of the 25 fix_recommendation refusals is unmeasured, so the INFO share of the gain is unknown.",
+      "provenance": "Operator, 2026-12-25, verbatim: 'A', answering the main thread's question after it presented the weight audit: 'Posso executar s\u00f3 o pacote A agora: mudar as regras e o gate de despacho em ~/.claude e abrir na biblioteca a mudan\u00e7a da agenda dos evals e do formato do veredito?'. Nothing else here is the operator's words; the design is the agent's proposal.",
+      "relates": [
+        "rc18-review-loose-ends",
+        "keep-verdict-across-sync",
+        "opencode-reviewer-provenance"
+      ]
     }
   ]
 }
