@@ -1044,9 +1044,10 @@ def test_a_body_the_schema_rejects_is_refused_by_field_and_leaves_no_handoff(
 def test_an_omitted_artifact_or_metrics_takes_the_default_and_a_body_value_wins(
     tmp_path: Path, given: dict[str, object], artifact: object, metrics: object
 ) -> None:
-    root, tree, head = _workspace(tmp_path)
+    root, tree, _ = _workspace(tmp_path)
+    head = commit(tree, "specs/only-here.md", "x\n")
     _real_validator(root, tmp_path)
-    body = {"self_pull": BODY["self_pull"], **given}
+    body = {"self_pull": {"refs": ["specs/only-here.md"]}, **given}
     done = _verdict(root, tree, sha=head, stdin=json.dumps(body))
     assert done.returncode == 0, done.stderr
     (path,) = _written(root)
@@ -1055,10 +1056,12 @@ def test_an_omitted_artifact_or_metrics_takes_the_default_and_a_body_value_wins(
 
 
 def test_an_info_finding_without_a_fix_recommendation_is_accepted(tmp_path: Path) -> None:
-    root, tree, head = _workspace(tmp_path)
+    root, tree, _ = _workspace(tmp_path)
+    head = commit(tree, "specs/only-here.md", "x\n")
     _real_validator(root, tmp_path)
     findings = [{"severity": "INFO", "message": "m", "detail_md": "d"}]
-    done = _verdict(root, tree, sha=head, stdin=json.dumps({**BODY, "findings": findings}))
+    body = {**BODY, "self_pull": {"refs": ["specs/only-here.md"]}, "findings": findings}
+    done = _verdict(root, tree, sha=head, stdin=json.dumps(body))
     assert done.returncode == 0, done.stderr
     (path,) = _written(root)
     assert json.loads(read_text(path))["findings"] == findings
