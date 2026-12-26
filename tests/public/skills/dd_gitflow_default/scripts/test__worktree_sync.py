@@ -23,11 +23,13 @@ from tests.helpers.worktree_ws import (
     NEW_JOB,
     NEW_TASK,
     approve,
+    base_merge_act,
     commit,
     fixes,
     git,
     make_workspace,
     open_tree,
+    redo_act,
     run,
 )
 
@@ -244,7 +246,7 @@ def test_sync_stops_before_any_tree_moves_when_a_rebase_would_drop_a_merge(
     else:
         _move_work(root)
     tree, path = root / "worktrees/r" / merged, str(root / "worktrees/r" / synced)
-    merge, before = git(tree, "rev-parse", "HEAD").strip(), _heads(root)
+    before = _heads(root)
     base = WORK if merged == RC else f"wt/{NEW_JOB}"
 
     stopped = run(root, "sync", path)
@@ -252,15 +254,9 @@ def test_sync_stops_before_any_tree_moves_when_a_rebase_would_drop_a_merge(
     assert stopped.returncode == 1 and _heads(root) == before
     rerun = f"then rerun `{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', path)}`"
     if stays:  # its base is rebased later in this run, so a merge of it would not keep it
-        act = (
-            f"run `{inline('git', '-C', str(tree), 'reset', f'{merge}^1')}`, then commit the test "
-            f"paths it leaves under a test( subject apart from the source paths, {rerun}"
-        )
+        act = f"{redo_act(tree, base, held=True)}, {rerun}"
     else:
-        act = (
-            f"run `{inline('git', '-C', str(tree), 'merge', '--no-edit', base)}` (a ledger conflict "
-            f"is redone by the ledger's own writer, never hand-merged), {rerun}"
-        )
+        act = f"run {base_merge_act(tree, base)}, {rerun}"
     assert fixes(stopped) == [f"fix: Agent action: {act}"]
     printed = re.findall(r"`([^`]+)`", fixes(stopped)[0])
     run_bash(printed[0], cwd=root, check=True)
@@ -270,6 +266,35 @@ def test_sync_stops_before_any_tree_moves_when_a_rebase_would_drop_a_merge(
     run_bash(printed[1], cwd=root, check=True)
     assert (tree / "src/hand.py").is_file() and (tree / "src/side.py").is_file()
     assert _holds(root, base, merged)
+
+
+def test_a_redo_below_a_moving_parent_keeps_out_what_the_parent_reverted_since(
+    root: Path,
+) -> None:
+    job, task = root / "worktrees/r" / NEW_JOB, root / "worktrees/r" / NEW_TASK
+    commit(job, "src/reverted.py")
+    git(task, "merge", "-q", "--no-ff", "--no-commit", f"wt/{NEW_JOB}")
+    write_text(task / "src/hand.py", "x = 1\n")
+    git(task, "add", "src/hand.py")
+    git(task, "commit", "-qm", "Merge the job")
+    git(job, "rm", "-q", "src/reverted.py")
+    git(job, "commit", "-qm", "reverted")
+    _move_work(root)
+    path = str(root / "worktrees/r" / RC)
+
+    stopped = run(root, "sync", path)
+
+    rerun = f"then rerun `{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', path)}`"
+    assert fixes(stopped) == [
+        f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=False)}, {rerun}"
+    ]
+    for line in re.findall(r"`(git [^`]+)`", fixes(stopped)[0]):
+        run_bash(line, cwd=root, check=True)
+    git(task, "add", "-A")
+    git(task, "commit", "-qm", "feat: redone")
+    again = run(root, "sync", path)
+    assert again.returncode == 0, again.stderr
+    assert (task / "src/hand.py").is_file() and not (task / "src/reverted.py").exists()
 
 
 @pytest.mark.parametrize("authored", [False, True], ids=["authored-nothing", "base-unmoved"])

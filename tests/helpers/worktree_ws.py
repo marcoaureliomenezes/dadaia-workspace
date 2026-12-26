@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -23,8 +24,8 @@ from dadaia_workspace.features.spec_context.doctor import DoctorService
 from dadaia_workspace.infrastructure.git_subprocess import GitSubprocessClient
 from tests.fixtures.harness_env import CLAUDE_SESSION_ENV_VAR, run_bash, suite_env
 from tests.fixtures.stores import context_store, fake_venv
+from tests.helpers.oslib import inline, write_text
 from tests.helpers.oslib import run as run_text
-from tests.helpers.oslib import write_text
 
 SCRIPT = (
     Path(__file__).resolve().parents[2]
@@ -314,3 +315,57 @@ def land(root: Path, rel: str, text: str = "x = 1\n", task_id: str = "") -> str:
     sha, merged = attempt(root, {rel: text}, task_id)
     assert merged.returncode == 0, merged.stderr
     return sha
+
+
+_TO_COMMIT = "commit the test paths it leaves"
+
+
+def follow(root: Path, tree: Path, verb: str = "merge") -> list[str]:
+    """Land *tree* doing only what each refusal prints, a conflicted file resolved to `x = 3` and
+    the redo's two commits made by hand; the fix lines, in the order printed."""
+    printed: list[str] = []
+    for _ in range(8):
+        done = run(root, verb, str(tree))
+        if done.returncode == 0:
+            if verb == "merge":
+                return printed
+            verb = "merge"
+            continue
+        [fix] = fixes(done)
+        printed.append(fix)
+        if "Agent action" not in fix:  # the one command line: `worktree sync <tree>`
+            assert " worktree sync " in fix, fix
+            verb = "sync"
+            continue
+        for line in re.findall(r"`(git [^`]+)`", fix):
+            run_bash(line, cwd=root)
+            if unmerged := git(tree, "diff", "--name-only", "--diff-filter=U").split():
+                for rel in unmerged:
+                    write_text(tree / rel, "x = 3\n")
+                git(tree, "add", "-A")
+                git(tree, "commit", "-q", "--no-edit")
+        if _TO_COMMIT in fix:
+            if (tree / "tests").is_dir():
+                git(tree, "add", "tests")
+                git(tree, "commit", "-q", "--allow-empty", "-m", "test(J1.T1): redone")
+            git(tree, "add", "-A")
+            git(tree, "commit", "-q", "--allow-empty", "-m", "feat(J1.T1): redone")
+    raise AssertionError(printed)
+
+
+def redo_act(tree: Path, base: str, held: bool) -> str:
+    """The redo a refusal prints for *tree* over *base*, *held* when the tree already holds it."""
+    merge = "" if held else f"{base_merge_act(tree, base)} and "
+    return (
+        f"run {merge}`{inline('git', '-C', str(tree), 'reset', base)}`, then commit the test paths "
+        "it leaves under a test( subject apart from the source paths, each commit carrying the id "
+        "lines of the commits it replaces"
+    )
+
+
+def base_merge_act(tree: Path, base: str) -> str:
+    """The base merge a refusal prints, with its ledger clause."""
+    return (
+        f"`{inline('git', '-C', str(tree), 'merge', '--no-edit', base)}` (a ledger conflict is "
+        "redone by the ledger's own writer, never hand-merged)"
+    )

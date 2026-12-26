@@ -41,12 +41,15 @@ from tests.helpers.worktree_ws import (
     SCRIPT,
     approve,
     associate,
+    base_merge_act,
     commit,
     fixes,
+    follow,
     git,
     make_workspace,
     open_tree,
     patch_cli,
+    redo_act,
     run,
 )
 from tests.helpers.worktree_ws import run_fix as _fix
@@ -1090,6 +1093,20 @@ def _octopus(task: Path, job: Path) -> None:
     _step(task, "Merge branches", _BOTH)
 
 
+def _base_merge_of_both(task: Path, job: Path) -> None:
+    _kinds(task, "x = 1\n")
+    _step(job, "test(J1.T2): theirs", {"tests/test_a.py": "x = 2\n"})
+    _step(job, "feat(J1.T2): theirs", {"src/a.py": "x = 2\n", "src/reverted.py": "x = 1\n"})
+    _merge(task, git(job, "rev-parse", "HEAD").strip())
+    _step(task, "Merge the job", _BOTH)
+
+
+def _revert(job: Path) -> None:
+    """The base takes back `src/reverted.py` after the task merged it."""
+    git(job, "rm", "-q", "src/reverted.py")
+    git(job, "commit", "-qm", "fix(J1.T2): reverted")
+
+
 @pytest.mark.parametrize("mix", [_added_by_hand, _conflict_of_both, _octopus])
 def test_a_merge_authoring_a_test_and_source_is_refused_until_its_printed_redo(
     root: Path, mix: Callable[[Path, Path], None]
@@ -1097,24 +1114,48 @@ def test_a_merge_authoring_a_test_and_source_is_refused_until_its_printed_redo(
     job = root / TREE
     task = open_tree(root, NEW_TASK)
     mix(task, job)
-    merge, before = git(task, "rev-parse", "HEAD").strip(), git(job, "rev-parse", "HEAD")
+    before = git(job, "rev-parse", "HEAD")
 
     refused = run(root, "merge", str(task))
 
     assert refused.returncode == 1 and git(job, "rev-parse", "HEAD") == before
-    reset = inline("git", "-C", str(task), "reset", f"{merge}^1")
-    assert fixes(refused) == [
-        f"fix: Agent action: run `{reset}`, then commit the test paths it leaves under a test( "
-        "subject apart from the source paths"
-    ]
-    run_bash(reset, cwd=root, check=True)
-    git(task, "add", "tests")
-    git(task, "commit", "-qm", "test(J1.T1): redone")
-    git(task, "add", "-A")
-    git(task, "commit", "-qm", "feat(J1.T1): redone")
-    landed = run(root, "merge", str(task))
-    assert landed.returncode == 0, landed.stderr
+    assert fixes(refused) == [f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=True)}"]
+    follow(root, task)
     assert read_text(job / "tests/test_a.py") == read_text(job / "src/a.py") == "x = 3\n"
+
+
+def test_a_redone_base_merge_keeps_out_what_the_base_reverted_since(root: Path) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _base_merge_of_both(task, job)
+    _revert(job)
+
+    printed = follow(root, task)
+
+    assert printed[1:] == [
+        f"fix: Agent action: run {base_merge_act(task, f'wt/{NEW_JOB}')}, then rerun "
+        f"`{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', str(task))}`",
+        f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=True)}",
+    ]
+    assert read_text(job / "src/a.py") == "x = 3\n" and not (job / "src/reverted.py").exists()
+
+
+def test_a_source_only_merge_whose_base_merge_conflicts_in_both_kinds_still_lands(
+    root: Path,
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _kinds(task, "x = 1\n")
+    _on(task, "side", lambda: _step(task, "feat: side", {"src/side.py": "x = 1\n"}))
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _merge(task, "side")
+    _step(task, "Merge branch 'side'", {"src/hand.py": "x = 1\n"})
+    _step(job, "test(J1.T2): theirs", {"tests/test_a.py": "x = 2\n"})
+    _step(job, "feat(J1.T2): theirs", {"src/a.py": "x = 2\n"})
+
+    follow(root, task, "sync")
+
+    assert (job / "src/hand.py").is_file() and read_text(job / "src/a.py") == "x = 3\n"
 
 
 def _clean_base_merge(task: Path, job: Path) -> None:
@@ -1183,30 +1224,21 @@ def test_ordinary_commits_sync_and_merge_on_a_git_without_remerge_diff(root: Pat
 def test_a_merge_is_refused_with_a_redo_that_works_on_a_git_without_remerge_diff(
     root: Path, verb: str
 ) -> None:
+    job = root / TREE
     task = open_tree(root, NEW_TASK)
-    _clean_base_merge(task, root / TREE)
-    if verb == "sync":
-        _step(root / TREE, "feat: moves", {"src/moved.py": "x = 1\n"})
-    merge = git(task, "rev-parse", "HEAD").strip()
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _step(job, "feat(J1.T2): theirs", {"src/reverted.py": "x = 1\n"})
+    git(task, "merge", "-q", "--no-edit", git(job, "rev-parse", "HEAD").strip())
+    _revert(job)
 
-    refused = run(root, verb, str(task))
+    printed = follow(root, task, verb)
 
-    assert refused.returncode == 1 and "git 2.36" in refused.stderr
-    assert "Traceback" not in refused.stderr
-    reset = inline("git", "-C", str(task), "reset", f"{merge}^1")
-    assert fixes(refused) == [
-        f"fix: Agent action: run `{reset}`, then commit the test paths it leaves under a test( "
-        "subject apart from the source paths"
+    assert printed[-2:] == [
+        f"fix: Agent action: run {base_merge_act(task, f'wt/{NEW_JOB}')}, then rerun "
+        f"`{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', str(task))}`",
+        f"fix: Agent action: {redo_act(task, f'wt/{NEW_JOB}', held=True)}",
     ]
-    run_bash(reset, cwd=root, check=True)
-    git(task, "add", "tests")
-    git(task, "commit", "-qm", "test(J1.T1): redone")
-    git(task, "add", "-A")
-    git(task, "commit", "-qm", "feat(J1.T1): redone")
-    again = run(root, "sync", str(task))
-    assert again.returncode == 0, again.stderr
-    landed = run(root, "merge", str(task))
-    assert landed.returncode == 0, landed.stderr
+    assert (job / "src/own.py").is_file() and not (job / "src/reverted.py").exists()
 
 
 def test_a_repo_without_a_tests_declaration_lands_a_source_only_task(root: Path) -> None:
