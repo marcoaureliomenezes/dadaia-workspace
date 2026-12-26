@@ -79,24 +79,30 @@ def diff_sha256(tree: Path, work: str, tip: str) -> str:
     return hashlib.sha256(json.dumps([diff, _series(tree, f"{base}..{tip}")]).encode()).hexdigest()
 
 
-def flatten(tree: Path, merge: str) -> str:
-    """The act replacing the merge commit *merge* with ordinary commits, its content kept."""
-    reset = git_inline(tree, "reset", f"{merge}^1")
-    return f"run `{reset}`, then commit the test paths it leaves under a test( subject apart from the source paths"  # fmt: skip
+def base_merge(tree: Path, base: str) -> str:
+    """The act step merging *base* into *tree*, with the ledger-conflict clause."""
+    return f"`{git_inline(tree, 'merge', '--no-edit', base)}` (a ledger conflict is redone by the ledger's own writer, never hand-merged)"  # fmt: skip
 
 
-def authored(tree: Path, commit: str, parents: list[str]) -> list[str]:
+def flatten(tree: Path, base: str) -> str:
+    """The act replacing *tree*'s commits over *base* with ordinary ones, its content kept. *base*
+    is merged first when the tree does not hold it, so nothing it reverted returns as the tree's."""
+    held = not git(tree, "rev-list", "-n1", f"HEAD..{base}")
+    merge = "" if held else f"{base_merge(tree, base)} and "
+    return f"run {merge}`{git_inline(tree, 'reset', base)}`, then commit the test paths it leaves under a test( subject apart from the source paths, each commit carrying the id lines of the commits it replaces"  # fmt: skip
+
+
+def authored(tree: Path, commit: str, parents: list[str]) -> list[str] | None:
     """The paths *commit*, of *parents*, itself wrote: its diff; for a merge of two only where it
-    differs from git's automatic merge of them, of more from every parent. A merge of two on a git
-    without ``--remerge-diff`` is a Refusal."""
+    differs from git's automatic merge of them, of more from every parent. ``None`` for a merge of
+    two on a git without ``--remerge-diff``."""
     how = "--remerge-diff" if len(parents) == 2 else "--cc"
     try:
         shown = git(tree, "show", "--no-show-signature", "--format=", "--no-renames", "--ignore-submodules=none", how, "--name-only", "-z", commit)  # fmt: skip
     except GitError as failure:
         if "--remerge-diff" not in failure.stderr:
             raise
-        said = f"this git cannot read what merge commit {commit[:12]} authored (needs git 2.36)"
-        raise Refusal(said, act("agent", flatten(tree, commit))) from failure
+        return None
     return shown.split("\0")[:-1]
 
 

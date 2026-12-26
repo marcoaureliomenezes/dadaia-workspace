@@ -294,14 +294,12 @@ def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
         parents = git(tree, "show", "-s", "--format=%P", commit).split()
         subject = git(tree, "show", "-s", "--format=%s", commit).strip()
         paths = authored(tree, commit, parents)
-        test = next((path for path in paths if _is_test_path(path, declared)), None)
-        source = next((path for path in paths if not _is_test_path(path, declared)), None)
+        test = next((path for path in paths or () if _is_test_path(path, declared)), None)
+        source = next((path for path in paths or () if not _is_test_path(path, declared)), None)
         if len(parents) > 1:
-            if test and source:
-                raise Refusal(
-                    f"merge commit {commit[:12]} authored test path {test} and source path {source}",
-                    act("agent", flatten(tree, commit)),
-                )
+            if paths is None or (test and source):
+                said = f"authored test path {test} and source path {source}" if test else "cannot be read by this git (needs git 2.36)"  # fmt: skip
+                raise Refusal(f"merge commit {commit[:12]} {said}", act("agent", flatten(tree, onto)))  # fmt: skip
         elif subject.startswith("test("):
             if source:
                 raise Refusal(

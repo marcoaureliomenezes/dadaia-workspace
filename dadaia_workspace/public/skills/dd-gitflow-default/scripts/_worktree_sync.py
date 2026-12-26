@@ -10,7 +10,7 @@ from pathlib import Path
 
 from _platform import act, git_inline, inline
 from _worktree_end import check_ancestor, refuse_dirty, target
-from _worktree_git import authored, cli_words, flatten, flow_for, git, ours, require
+from _worktree_git import authored, base_merge, cli_words, flatten, flow_for, git, ours, require
 from _worktree_names import Refusal, base_of, branch
 
 
@@ -64,12 +64,14 @@ def _refuse_dropped(
             continue
         merges = git(tree, "rev-list", "--merges", "--parents", f"{forks[tree]}..HEAD")
         for merge, *parents in map(str.split, merges.splitlines()):
-            if not authored(tree, merge, parents):
+            paths = authored(tree, merge, parents)
+            if paths == []:
                 continue
             # a merge of a base that this run rebases would not keep that base: flatten instead
-            clear = flatten(tree, merge) if base in moving else f"run `{git_inline(tree, 'merge', '--no-edit', base)}` (a ledger conflict is redone by the ledger's own writer, never hand-merged)"  # fmt: skip
+            clear = flatten(tree, base) if base in moving else f"run {base_merge(tree, base)}"
+            said = "authored" if paths else "may have authored (needs git 2.36 to tell)"
             raise Refusal(
-                f"{tree}: rebasing onto {base} would drop what merge commit {merge[:12]} authored",
+                f"{tree}: rebasing onto {base} would drop what merge commit {merge[:12]} {said}",
                 act("agent", f"{clear}, then rerun `{inline(*cli_words(root, 'worktree', 'sync', path))}`"),
             )  # fmt: skip
         moving.add(keys[tree].removeprefix("branch."))
