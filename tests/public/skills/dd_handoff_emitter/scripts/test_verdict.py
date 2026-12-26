@@ -1031,6 +1031,39 @@ def test_a_body_the_schema_rejects_is_refused_by_field_and_leaves_no_handoff(
     assert _written(root) == []
 
 
+@pytest.mark.parametrize(
+    ("given", "artifact", "metrics"),
+    [
+        pytest.param({}, {"type": "other"}, {}, id="both-omitted"),
+        pytest.param(
+            {"artifact": {"type": "report"}}, {"type": "report"}, {}, id="body-artifact-wins"
+        ),
+        pytest.param({"metrics": {"n": 1}}, {"type": "other"}, {"n": 1}, id="body-metrics-win"),
+    ],
+)
+def test_an_omitted_artifact_or_metrics_takes_the_default_and_a_body_value_wins(
+    tmp_path: Path, given: dict[str, object], artifact: object, metrics: object
+) -> None:
+    root, tree, head = _workspace(tmp_path)
+    _real_validator(root, tmp_path)
+    body = {"self_pull": BODY["self_pull"], **given}
+    done = _verdict(root, tree, sha=head, stdin=json.dumps(body))
+    assert done.returncode == 0, done.stderr
+    (path,) = _written(root)
+    written = json.loads(read_text(path))
+    assert (written["artifact"], written["metrics"]) == (artifact, metrics)
+
+
+def test_an_info_finding_without_a_fix_recommendation_is_accepted(tmp_path: Path) -> None:
+    root, tree, head = _workspace(tmp_path)
+    _real_validator(root, tmp_path)
+    findings = [{"severity": "INFO", "message": "m", "detail_md": "d"}]
+    done = _verdict(root, tree, sha=head, stdin=json.dumps({**BODY, "findings": findings}))
+    assert done.returncode == 0, done.stderr
+    (path,) = _written(root)
+    assert json.loads(read_text(path))["findings"] == findings
+
+
 def test_an_unreadable_schema_passes_the_cli_fix_line_through(tmp_path: Path) -> None:
     root, tree, head = _workspace(tmp_path)
     log = _real_validator(root, tmp_path)
