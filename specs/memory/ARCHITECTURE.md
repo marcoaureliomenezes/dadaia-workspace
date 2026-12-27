@@ -287,6 +287,7 @@ flowchart TB
 - 0284 — The per-job CI wall-clock budget of ADR 0262 is re-frozen at the per-job maximum of the green feature/0.5.0 runs read on 2026-10-28; the Integration and Contract coverage timeouts are about 1.5x their budget
 - 0285 — The deploy eval gates on Claude Code alone, run by dispatch
 - 0286 — A small code change that needs no SPEC lands through a wt-change-<slug> lane
+- 0287 — Records on request, one tree per candidate, dispatch per job, memory once per release
 <!-- /dadaia:fixed adr-list -->
 
 <!-- dadaia:fixed slop-code -->
