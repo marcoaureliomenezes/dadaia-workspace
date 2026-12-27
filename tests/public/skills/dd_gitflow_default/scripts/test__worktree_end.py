@@ -1,6 +1,6 @@
 """`worktree.py merge` lands a task on its job's main tree after hygiene and test separation,
 a job's main tree on its release tree and a hotfix on the work branch after an APPROVED verdict
-and the job gate, a `backlog` tree after its verdict and the ledger checks alone — HEAD as it is,
+and the job gate, a `backlog` tree after the ledger checks alone, with a verdict unless its diff is ledger-only — HEAD as it is,
 by fast-forward in the parent's checkout, then removes and `branch -d`s the tree, re-runnable; an
 open child tree blocks its parent; every refusal (dirty, a moved parent, no verdict, a red gate,
 ignored files, wrong branch, a stray blocking the fast-forward, a git failure) carries one `fix:`
@@ -310,6 +310,37 @@ def test_a_backlog_tree_lands_the_paths_merging_the_principal_yields(root: Path)
     assert "ver is code" in run(root, "merge", str(tree)).stderr
 
 
+def test_a_ledger_only_backlog_tree_lands_with_no_verdict(root: Path) -> None:
+    repo, tree = root / "repos/r", open_tree(root, BACKLOG)
+    commit(tree, "specs/backlog/notes.md")
+    sha = commit(tree, "specs/bugs/notes.md")
+    landed = run(root, "merge", str(tree))
+    assert landed.returncode == 0, landed.stderr
+    assert git(repo, "rev-parse", "feature/0.5.0").strip() == sha and not tree.exists()
+
+
+@pytest.mark.parametrize(
+    "rel", ["specs/backlog/AGENTS.md", "specs/bugs/AGENTS.md", "specs/notes", "AGENTS.md"]
+)
+def test_a_backlog_diff_past_the_ledgers_needs_a_verdict(root: Path, rel: str) -> None:
+    tree = open_tree(root, BACKLOG)
+    commit(tree, "specs/bugs/notes.md")
+    commit(tree, rel, "verify: python scripts/ci.py job\n# x\n")
+    refused = run(root, "merge", str(tree))
+    assert refused.returncode == 1 and _line(refused) == _dispatch(tree)
+
+
+def test_a_path_moved_into_the_ledgers_needs_a_verdict(root: Path) -> None:
+    repo = root / "repos/r"
+    commit(repo, "specs/memory/x.md")
+    tree = open_tree(root, BACKLOG)
+    (tree / "specs/bugs").mkdir(parents=True, exist_ok=True)
+    git(tree, "mv", "specs/memory/x.md", "specs/bugs/x.md")
+    git(tree, "commit", "-qm", "move")
+    refused = run(root, "merge", str(tree))
+    assert refused.returncode == 1 and _line(refused) == _dispatch(tree)
+
+
 @pytest.mark.parametrize("name", [RC, BACKLOG])
 def test_an_associated_repo_tree_lands_with_no_ledger_check_of_its_own(
     tmp_path: Path, name: str
@@ -542,10 +573,7 @@ def test_clean_removes_only_an_empty_worktree_of_ours(root: Path) -> None:
     repo, tree = root / "repos/r", root / TREE
     commit(tree, "src/a.py")
     [fix] = fixes(run(root, "clean", TREE))
-    assert fix == (
-        f"fix: Agent action: dispatch dd-code-reviewer on {tree} at its HEAD; its verdict.py run"
-        f" writes the verdict, then run `{inline(sys.executable, str(SCRIPT), 'merge', str(tree))}`"
-    )
+    assert fix == f"fix: {command(sys.executable, str(SCRIPT), 'merge', str(tree))}"
     git(tree, "reset", "-q", "--hard", WORK)
     assert run(root, "clean", TREE).returncode == 0 and not tree.exists()
     # ours is the canonical wt/ branch, locked or not; a tree on another is not
