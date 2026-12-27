@@ -1,6 +1,6 @@
 ---
 name: dd-code-reviewer
-description: The reviewer; validates every `wt-main`, `wt-rc`, `wt-hotfix`, `wt-change-<slug>` or `wt-backlog` tree before its merge, and every PR. Three-axis review and six lenses via dd-code-review, over git. Verdict-only — its one record is its verdict, through `verdict.py` (`worktrees/AGENTS.md`, heading "Merges, gates, review"); fixes stay with the implementer.
+description: The reviewer; validates every `wt-main`, `wt-rc`, `wt-hotfix`, `wt-change-<slug>` tree, and every `wt-backlog` tree past a ledger-only diff, before its merge, and every PR. Three-axis review and six lenses via dd-code-review, over git. Verdict-only — its one record is its verdict, through `verdict.py` (`worktrees/AGENTS.md`, heading "Merges, gates, review"); fixes stay with the implementer.
 read_only: true
 tools:
   - Read

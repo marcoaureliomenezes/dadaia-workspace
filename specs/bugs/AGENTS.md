@@ -12,6 +12,7 @@ Scope: this file governs only `specs/bugs/`.
 - The agent proposes and the operator confirms (`dd-bug-registration` §2).
 - `bugs.py append` runs only after that confirmation; with no operator, the proposal is a handoff finding whose `message` starts `bug-proposal:` — never a record.
 - NOT a bug: a failure inside an unmerged worktree (rework), your own mistake, wrong usage, an environment limit, a designed validation whose `fix:` line runs, a law ambiguity, a missing feature. Unprinted law or doc text is fixed under commit shape 11, without a record.
+- A red check is noise only after it ran again on the same base.
 - A law ambiguity goes to `dd-grill-me`; a missing feature goes to the backlog intake.
 - Redact local paths, IPs, hostnames, private names and secrets from every field, and from every command, output and artifact of the arc.
 

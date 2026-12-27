@@ -5,6 +5,7 @@ Scope: this file governs only `specs/backlog/`.
 - `BACKLOG_PY` is `python3 .agents/skills/dd-backlog-definition/scripts/backlog.py`; its `--help` lists the verbs; live-entry curation is §2.
 - The backlog is the operator's demand queue: only the operator creates demand, `dd-product-engineer` curates `active[]`.
 - An entry materializes only through the main thread's operator-facing intake report; an operator-ratified in-release deferral already counts as intake.
+- A live bypass of a gate is a defect, never a backlog entry.
 - The backlog is a single JSON document: `specs/backlog/BACKLOG.json`, `{schema: "backlog-v1", active: [...]}`.
 - Full schema: `.agents/skills/dd-backlog-definition/scripts/schemas/backlog-v1.schema.json`.
 - A closed item's history lives beside the document, in `specs/backlog/_archive/backlog_histo.jsonl`.

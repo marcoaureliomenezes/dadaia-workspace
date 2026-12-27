@@ -2,9 +2,9 @@
 """`worktree.py merge|clean`: end one canonical worktree — land it on its parent's branch after
 its gate, or drop an empty one — never with `--force` or `-D`, re-runnable after a stop. A task
 lands after test separation, unreviewed; a main tree, a rc (plus, in the main repo, the ledger checks) and a hotfix
-after their review and the job gate; a backlog tree lands `specs/` after its review and the ledger
-checks alone (an associated repo holds no `specs/`, so those checks skip); a change tree lands after
-test separation, its review and the job gate. The job gate is the repo's declared `verify:` line, run as one argv list."""
+after their review and the job gate; a backlog tree lands `specs/` after the ledger checks (an
+associated repo holds no `specs/`, so those checks skip), reviewed unless its diff is ledger-only;
+a change tree lands after test separation, its review and the job gate. The job gate is the repo's declared `verify:` line, run as one argv list."""
 
 from __future__ import annotations
 
@@ -435,6 +435,15 @@ def _check_approved(root: Path, tree: Path, work: str, name: str) -> None:
         raise Refusal(f"no {REVIEWER} verdict binds the diff {head} lands", dispatch)
 
 
+def _check_past_ledgers(root: Path, tree: Path, work: str, name: str) -> None:
+    """`_check_approved`, skipped for a diff confined to `specs/backlog/` and `specs/bugs/` with
+    neither folder's `AGENTS.md` in it; a moved path counts at both ends."""
+    ledger = ("specs/backlog/", "specs/bugs/")
+    changed = git(tree, "diff", "--name-only", "--no-renames", f"{work}...HEAD").splitlines()
+    if any(not p.startswith(ledger) or p in {f"{d}AGENTS.md" for d in ledger} for p in changed):
+        _check_approved(root, tree, work, name)
+
+
 def digest(root: Path, path: str, sha: str) -> str:
     """The binding a verdict carries for *sha* of a worktree, as one JSON object."""
     repo, tree, name, onto = target(root, path)
@@ -475,7 +484,7 @@ def _kind_checks(root: Path, repo: Path, tree: Path, name: str, onto: str, into:
         "task": [ancestor, tests, denylist, partial(refuse_dirty, into)],
         "main": [children, scaffold, *gate],
         "hotfix": [scaffold, ancestor, denylist, verdict, job_gate],
-        "backlog": [specs, ancestor, denylist, verdict, ledgers],
+        "backlog": [specs, ancestor, denylist, partial(_check_past_ledgers, root, tree, onto, name), ledgers],
         "change": [scaffold, ancestor, partial(_refuse_implementation_tests, tree, onto, onto), denylist, verdict, job_gate],
         "rc": [children, *gate, ledgers],
     }  # fmt: skip
@@ -521,9 +530,8 @@ def clean(root: Path, path: str, keep: list[str], drop: bool) -> str:
         return f"cleaned {tree}"
     ahead = int(git(repo, "rev-list", "--count", f"{onto}..{branch(name)}"))
     if ahead:
-        land = inline(*LAUNCH, "merge", str(tree))
         raise Refusal(f"{branch(name)} holds {ahead} unmerged commit(s)",
-                      act("agent", f"{_dispatch(tree, 'its HEAD')}, then run `{land}`"))  # fmt: skip
+                      command(*LAUNCH, "merge", str(tree)))  # fmt: skip
     refuse_dirty(tree)
     _remove(repo, tree, onto, name, _kept(tree, "clean", keep, drop))
     return f"cleaned {tree}"
