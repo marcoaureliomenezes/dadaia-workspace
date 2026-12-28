@@ -156,6 +156,17 @@ def test_a_deletion_or_clean_tag_is_allowed(repo: PushRepo, line: str) -> None:
     assert _decide(repo, line, denylist_terms=_TERMS).allowed
 
 
+def test_a_push_allows_an_uncited_law_edit(repo: PushRepo) -> None:
+    remote = repo.commit({"AGENTS.md": "# law\n- keep\n- drop\n"})
+    repo.publish()
+    write_text(repo.path / "AGENTS.md", "# law\n- keep\n")
+    sha = repo.commit({}, "chore: simplify law")
+
+    decision = _decide(repo, _branch(sha, remote))
+
+    assert decision.allowed, decision.message
+
+
 # fmt: off
 @pytest.mark.parametrize(("files", "terms", "allowed", "in_message", "in_warn"), [
     pytest.param({"big.md": _BIG}, (), True, [], ["big.md", str(len(_BIG)), "NOT scanned"], id="A4.5-note-on-allow"),
