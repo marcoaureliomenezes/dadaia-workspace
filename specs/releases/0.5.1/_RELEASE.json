@@ -136,6 +136,50 @@
         "sdd-gate-v3",
         "worktrees"
       ]
+    },
+    {
+      "ts": "2026-12-28T23:26:08Z",
+      "agent": "release.py memory",
+      "kind": "memory",
+      "text": "Memory reconciled over 3eb69b1b202f61e8f97b25b4d129976b9618a138..eed5641a3452: 4 reviewed, 28 changed.",
+      "since": "3eb69b1b202f61e8f97b25b4d129976b9618a138",
+      "until": "eed5641a345207ac4afa3e41b020fbacac6671d5",
+      "reviewed": [
+        "agent-evals",
+        "capabilities",
+        "consumer-agent-support",
+        "server-registry"
+      ],
+      "changed": [
+        "ARCHITECTURE",
+        "QUALITY",
+        "agent-comms",
+        "agent-orchestration",
+        "agentic-entities",
+        "public-asset-distribution",
+        "pypi-distribution",
+        "harness-claude-code",
+        "harness-codex",
+        "harness-copilot",
+        "harness-cursor",
+        "harness-devin",
+        "harness-kimi-code",
+        "index",
+        "product-vision",
+        "spec-context-project",
+        "context-management",
+        "context-portability",
+        "cross-platform-portability",
+        "specs-migration",
+        "workspace-doctor",
+        "workspace-init",
+        "audits-canon",
+        "backlog-ledger",
+        "bug-ledger",
+        "release-lifecycle",
+        "sdd-gate-v3",
+        "worktrees"
+      ]
     }
   ]
 }
