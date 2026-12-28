@@ -46,18 +46,6 @@
       ]
     },
     {
-      "id": "audit-project-scorecard-cycle",
-      "title": "dd-audit-project is REBUILT as the scorecard cycle and closes the two 2026-09-30 audits",
-      "opened": "2026-10-08",
-      "status": "idea",
-      "description": "Audit verdict: 'REBUILD as the scorecard cycle'; the scorecard cycle closes the two 2026-09-30 audits (20260930-050-publish-gate-baseline, 20260930-structural-convergence with 29 open findings). Measured: PILLAR-SPECS.md:31 prescribes a 'final-rc QA close'; specs/audits/AGENTS.md:25 prescribes a 'remediation release', against ADR 0206 (no rc closes with an open bug); the skill says eight metrics where PILLAR-BUGS lists nine, 'three cheap measures' lists two, and PILLAR-BUGS relies on a refs field the schema lacks; 20260930-structural-convergence-F008's resolved disposition is false (22/70 closures <10 min after it) and reopens. PILLAR-BUGS.md:25 reading the retired governance_events is the registered bug pillar-bugs-metric-reads-retired-event-stream (rc-10 batch). Design: dd-audit-project becomes the scorecard cycle - run quality-scorecard-ruler's ruler, record the scores, disposition the findings - and the two 09-30 audits close through it; PILLAR-SPECS and audits/AGENTS.md lose the final-rc QA close and the remediation release. F001 (resolved: cause removed, PILLAR-BUGS metric 1 is now registrations per reporter) and F008 (reopened: 12 of 62 resolved rc-10 records closed <10 min after ts) are dispositioned by the rc-10 tail job (JT.S4.T3, K9), pending; at HEAD F001 is open and F008 resolved. The deferred ban (bug-status-deferred-banned, one rule) covers audit finding dispositions too (ADR 0227, proposed, amends 0081). Placement: rc-11. Placement and every design detail not quoted from a ruling are agent default, unruled. Corrected 2026-10-07 on operator confirmation of intake report review-of-reports-20261007 (successor of audit-scorecard-cycle; the F001/F008 dispositions belong to the rc-10 tail job, K9).\nReplaces audit-scorecard-cycle; still linked by adr-0122-zero-backlog-destined-to-this-release, re-pointed when picked.\n\nScope grill 2026-10-11 (operator, verbatim): 'Scorecard p\u00fablico gen\u00e9rico (Recommended)'. Earlier rulings kept: 2026-10-06 'REBUILD as the scorecard cycle (Recommended)'; 'Taxas viram tend\u00eancia; regex fixa; metas 1 e 3'; superseded by 2026-10-09 'nota 9 ... AUDITAREMOS DE 2 EM 2 DIAS' (ADR 0239). Destination: 0.6.0 (grill roadmap-050 Q2; was 0.5.0). Wave: 3 (a user feature: the scorecard cycle for the user's own project). Scope now: dd-audit-project gains a generic public scorecard cycle for the user's project (ruler in its QUALITY.md, independent judges, a score per cell, the loop); the three pillars stay; the library's own R/P/S/C cells stay in the private rule. The two 2026-09-30 audits close by disposition in Wave 4; an audit closing with no findings records resolved ('Fecha como resolved (Recommended)').\nThe closure of the two 2026-09-30 audits (findings homes, the gate 050 checks, the resolved close) is carried by promote-gate-050 (Wave 4).",
-      "provenance": "audit verification 2026-10-06 over feature/0.5.0 8e6448f13 (four read-only verifiers); main-thread registration after the operator grill of 2026-10-06; corrected on operator confirmation 2026-10-07 (intake report review-of-reports-20261007)\nDestination 0.6.0, operator 2026-10-18 (grill roadmap-050 Q2/Q8)",
-      "relates": [
-        "quality-scorecard-ruler",
-        "bug-status-deferred-banned"
-      ]
-    },
-    {
       "id": "repo-ci-sast-gates",
       "title": "This repo's CI runs SAST (poetry floor delivered): ruff S, pip-audit on poetry.lock, CodeQL",
       "opened": "2026-10-08",
@@ -301,18 +289,6 @@
         "opencode-harness-support",
         "opencode-sdd-feature-journeys",
         "opencode-eval-auth-isolation"
-      ]
-    },
-    {
-      "id": "opencode-deploy-gate-051",
-      "title": "From 0.5.1 no publication passes without a valid OpenCode eval of the candidate",
-      "opened": "2026-11-03",
-      "status": "idea",
-      "description": "Destination 0.5.1, priority P0; child of the umbrella opencode-harness-support. Findings: OC-F014, 20261102-opencode-readiness-F008 (OC-* from report 20261103-opencode-full-features; 20261102-* from the earlier readiness report). Evidence (umbrella opencode-harness-support evidence baseline): Operator ruling: 'ja nessa proxima, a 0.5.1 n\u00e3o conseguiremos fazer o deploy sem passar no eval do opencode'. The current gate accepts an overall success with no harness attestation; a probe with a synthetic API showed exit 0 with no OpenCode evidence. The Eval gate job runs only on pull_request to main, while the publish workflow calls CI by push or manual dispatch, paths where that condition does not run. Outcome: The existing gate requires OpenCode in addition to the harnesses it already requires, and its decision reaches every path able to publish the version, not only the PR. Acceptance: (1) Publication of 0.5.1 or later is refused when no valid OpenCode run of the candidate wheel/SHA exists or when any required task is missing, below floor, errored, skipped or cancelled. (2) An old Claude/Codex-only run, an overall success with no OpenCode attestation and an artifact of another SHA or wheel do not satisfy the gate, even when the tree difference is bookkeeping only. (3) The promote PR, release-please, the principal push, a tag workflow_dispatch and a publish retry all pass through the same decider before publish; no event condition skips the required proof. (4) The existing Claude/Codex checks and floors and the allowed bookkeeping-window validation are kept; the Eval gate status and its decider are reused, with no parallel pipeline that could answer differently. (5) Adversarial tests walk every publication edge and a failed requirement stops publish; the definition measures the cost against the previous gate. Definition-stage scope decision, not implemented and not chosen by the agent: release-please today creates the tag and the GitHub Release before the CI it calls runs; the definition rules whether those metadata publications fall under the operator's no-deploy mandate and, if they do, places the same eval decider before their creation. PyPI publication stays refused without a valid OpenCode evaluation either way; this adds no gate or floor. The 0.5.1 mandate is the operator's ruling, not an option the agent recommended. Depends on: opencode-eval-transcripts-grading. Anchors: evals/scripts/gate.py, .github/workflows/ci.yml, .github/workflows/release.yml, .github/required-checks.json. Idea stage: provider, auth and exact implementation are future definition (agent default, unruled where stated).",
-      "provenance": "Operator demand 2026-11-03 (main-thread intake/grill by inspection, report 20261103-opencode-full-features; intake .dadaia/reports/dadaia-workspace/opencode-full-audit-20261103/evidence/intake.json row opencode-deploy-gate-051): 'todos os findings virar\u00e3o backlog'; 'ja nessa proxima, a 0.5.1 n\u00e3o conseguiremos fazer o deploy sem passar no eval do opencode'; '100% orientado ao funcionamento do opencode como harness  e o dadaia-workspace'.",
-      "relates": [
-        "opencode-harness-support",
-        "opencode-eval-transcripts-grading"
       ]
     },
     {
