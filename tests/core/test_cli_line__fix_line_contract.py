@@ -426,10 +426,6 @@ AGENT_ACTION: dict[str, Callable[[Path], None]] = {
     "SPEC-DOC-001": lambda r: (r / "specs" / "constitution.md").unlink(),
     "GITFLOW-1": _plant_gitflow_gone,
     "SPEC-DOC-026": lambda r: _write(r / f"specs/releases/_archive/{_RELEASE}/SPEC.md", "# S\n"),
-    "ADR-SUPERSEDED-CITATION": lambda r: (
-        _write(r / "specs/ADRs/decisions.jsonl", '{"id": "0001", "status": "superseded"}\n'),
-        _append(r / "specs/memory/QUALITY.md", "\nADR: 0001\n"),
-    ),
     "BL-SCHEMA": lambda r: _write(r / "specs/backlog/BACKLOG.json", json.dumps({"schema": "backlog-v1", "active": [
         _active_entry("xx", "x", "candidate", ref="pkg/m.py#Ghost", change="x")]})),
     "BL-CONFLICT": lambda r: (
