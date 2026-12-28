@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T02:38:21Z",
+  "generated_at": "2026-12-28T02:54:00Z",
   "features": [
     {
       "rank": 1,
@@ -798,7 +798,7 @@
         "lineage",
         "resolution"
       ],
-      "token_estimate": 2279,
+      "token_estimate": 2282,
       "depends_on": [
         "cross-platform-portability",
         "public-asset-distribution",
