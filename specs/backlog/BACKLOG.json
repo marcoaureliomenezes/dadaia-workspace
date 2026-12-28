@@ -530,6 +530,14 @@
       "status": "idea",
       "description": "The return gives each claim line a code `path:line`, a finding, or \"unverified\" with the reason; `MEMORY-UPDATE.md` states the form, and a script checks that every claim line is answered and every cited line exists.\nThe `memory` record names every file and cannot tell a skim from a read. Measured 2026-12-28: a first full read (4 readers, 277,254 tokens) returned 1 finding in 32 files.\nA second (15 readers, 2,985,221 tokens), checked by a script, returned 105 findings over 906 claim lines (46 DELETE, 48 UPDATE, 11 ADD).",
       "provenance": "the main thread, 2026-12-28, from the closing memory pass of 0.5.1 (item 20)"
+    },
+    {
+      "id": "change-tree-delivery-has-a-disposition",
+      "title": "An entry delivered through a change tree has a disposition that records its release and its merge",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "An entry whose work landed through a `wt-change` tree, with no SPEC, cannot exit as `delivered` or `superseded`: `backlog.py exit` asks for a SPEC `Origin` line that picks it.\nIts fix line asks to name the slug in a SPEC of the release, which a closed candidate does not admit.\nEvidence, 2026-12-28, both dispositions on `audit-close-release-cap-and-lineage-window`: \"no \u2026/specs/releases/0.5.1/rc-<N>/SPEC.md first `**Origin:**` line picks 'audit-close-release-cap-and-lineage-window' \u2014 only a release that picked an item can exit it as 'delivered'\".",
+      "provenance": "the main thread, 2026-12-28, from the closing memory pass of 0.5.1 (item 20)"
     }
   ]
 }
