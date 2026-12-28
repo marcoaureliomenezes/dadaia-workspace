@@ -49,7 +49,7 @@ sources:
 - The privacy check scans the package's own `public/` assets, and a library checkout's root `AGENTS.md`, for the workspace's denylist terms and the packaged baseline patterns; a pattern skips only the paths it names, as in the push gate's scan ([[sdd-gate-v3]]). `[ok] public-privacy` appears only on a clean surface, and the test suite runs the check over the shipped assets, so a leak turns CI red.
 - `install` and `doctor` cover the harnesses in `.dadaia/states/harness_profile.json` plus the shared authored set; `dadaia harness add <name>` is the one way a harness joins ([[workspace-init]]).
 - A harness directory at the root whose harness is not in that profile is one `[warn]` line of `public doctor`; its files are not compared.
-- Any other file in a harness directory belongs to the harness or the operator: `dadaia doctor` never moves it, and reports only a Markdown file in `.codex/rules/` ([[workspace-doctor]], [[harness-codex]]).
+- Any other file in a harness directory belongs to the harness or the operator: `dadaia doctor` never moves it, and reports only a Markdown file in `.codex/rules/` and a `.codex/agents/*.toml` that cites a missing `dd-` skill or persona ([[workspace-doctor]], [[harness-codex]]).
 
 ## Scaffold and repo law
 

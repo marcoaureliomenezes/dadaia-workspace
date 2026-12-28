@@ -37,7 +37,7 @@ Rationale: a model call on a PR path fails closed without the paid key and expos
 - The guards read git-tracked files only, so a scratch file another process writes never turns one red.
 - Output naming a foreign Spec Context enters evidence only through `--redact` (`dadaia doctor`, `dadaia context list`, `dadaia context show`).
 - `flaky` marks a pass-and-fail on identical code and still gates.
-- Each Linux test, lint and typecheck job has a wall-clock budget; growth past it is a budget breach, judged by `dd-code-reviewer` from the CI job durations. The Windows and macOS legs carry no budget.
+- Each Linux test, lint and typecheck job has a wall-clock budget (decision 0284 in `specs/ADRs/decisions.jsonl`); growth past it is a budget breach, judged by `dd-code-reviewer` from the CI job durations. The Windows and macOS legs carry no budget.
 - In `tests/tmp/<job>/` (`tests/AGENTS.md`), `<job>` is a hotfix's `<bug-id>` and a change lane's `<slug>`.
 
 ## Gates
@@ -61,7 +61,7 @@ The slop guards of `scripts/guards/slop.py`, each named as `run.py` prints it:
 - `v38`: the package deletes files only in `features/spec_context/sweep.py`; each other deleter is a row keyed to the test that pins its delete, and outside the skill scripts no row is ever added.
 - `v40`: a JSONL ledger is read through the one reader, never line by line. `v41`: a text-mode subprocess call names its encoding.
 - `ignore-cap`: [[ARCHITECTURE]] P-10.
-- `no-size-pin`: no Python file compares a file's line or byte count with a constant.
+- `no-size-pin`: no Python file compares a file's line or byte count with a constant, the two `SKILL.md` line limits excepted.
 - `doctor-section-subset`: no package code selects a subset of the doctor's sections.
 
 The derived docs are held by `tests/contract/test_docs_derived_from_memory.py`:
