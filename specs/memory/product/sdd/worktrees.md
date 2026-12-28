@@ -22,11 +22,11 @@ sources:
 - A tree is `worktrees/<repo>/<name>` on branch `wt/<name>`; its name is its path, and its leaf fixes its kind. `new` opens `<v>/rc-<N>/wt-rc` (the candidate's integration branch), `<v>/rc-<N>/job-<n>/wt-main` (a parallel job) and the lanes `<v>/wt-backlog-<slug>` and `<v>/wt-change-<slug>`; a slug follows the backlog slug grammar.
 - `new` refuses two shapes the other verbs still read on a tree already open: a task, `<v>/rc-<N>/job-<n>/wt-task-<kkk>` (three digits), whose fix is a commit in the `wt-rc` or in the job's `wt-main` (the `new` of that `wt-rc` when it is absent), and `<v>/wt-hotfix-<bug-id>`, whose fix is the `new` of the change lane of the same slug.
 - Any other name or version is refused as `not a worktree name`; the message lists the four shapes, with the live version when the repo has one work branch.
-- A candidate's jobs run in sequence in its `wt-rc`, each task a commit; only a job the PLAN marks parallel takes a `wt-main`. One writer works a tree at a time and hands it back clean. Both are law: `new` checks neither.
+- Which job takes a `wt-main` and who writes in a tree: `worktrees/AGENTS.md` (The tree); `new` checks neither.
 - The base comes from the name alone: a task's is its `wt-main`, a `wt-main`'s its `wt-rc`, a `wt-rc`'s and a lane's the work branch `<work><v>`.
 - `<v>` is the version of the repo's one local work branch. `specs init`, `context baseline`, `context dead`, the doctor and the pre-push hook follow the same rule; `context alive` alone reads origin's branches and takes the highest version ([[context-management]]).
 - Several local work branches are refused with one `Agent action:` that loses no commit: switch to the highest, then delete the lowest when the highest holds it, else merge it in. The pre-push hook only warns, and goes by the highest.
-- With no work branch, the refusal of `new` creates one: named for the live release, else the next patch after the highest tag, else `0.1.0`; cut from its remote branch when one exists, else from the integration branch.
+- With no work branch, the fix of `new` creates one: named for the live release, else the next patch after the highest tag, else `0.1.0`; cut from its remote branch when one exists, else from the integration branch.
 - `new` cuts a tree from its parent's branch; while that branch is absent, the fix is the `new` of the parent.
 - A `wt-main` opens only while the release state in its `wt-rc` tree passes `release.py check` and reads `IMPLEMENTATION`; an associated repo's job reads the main repo's `wt-rc`. A state `check` refuses shows check's own finding and fix; at `CLOSURE` the fix is the `new` of the next candidate's `wt-rc`, and in any other phase the act that reaches `IMPLEMENTATION`.
 - A change lane opens with no candidate, SPEC or bug record.
@@ -60,7 +60,7 @@ sources:
 - A red `verify:` is fixed in the same tree. For a `wt-rc` whose work branch fails `verify:` too, the fix lands through a change lane, then `sync`.
 - Ledgers: `bugs.py`, `backlog.py` and `release.py` `check` and `dadaia doctor` on the tree's `specs/`, a red one showing its own fix line. The workspace's installed scripts run, never those the tree tracks. An associated repo holds no `specs/`, so its merges skip them.
 - A backlog lane lands only `specs/`, the repo's `AGENTS.md` and the paths that merging the principal into the work branch yields. It needs no review when its diff stays in `specs/backlog/` and `specs/bugs/` without either folder's `AGENTS.md`; a moved path counts at both ends. It runs no `verify:`.
-- A change lane carries a fix or a change that needs no SPEC, inside the bar of `worktrees/AGENTS.md` §2. The reviewer judges the bar; nothing mechanical checks it.
+- What a change lane may carry: `worktrees/AGENTS.md` (Merges, gates, review); nothing mechanical checks it.
 - Uncommitted files in the parent checkout that block the fast-forward refuse the merge; the fix commits or removes them there.
 
 ## Verbs and lifecycle
@@ -86,18 +86,18 @@ sources:
 - `merge` and `clean` refuse a tree whose ignored files would be lost: `--keep <files>` copies them into the parent checkout, `--drop` discards the rest. Caches and `*.pyc` never count.
 - `merge` runs again after a stop: with the tree gone, a merged branch is removed and an unmerged one refused with the line that re-attaches its tree. A removal that leaves files behind is refused with the `folder` act.
 - A git failure no check foresees is one refusal that names the git command and the call to run again, never a traceback.
-- `clean` removes a tree with no commit ahead of its base, and finishes a branch with no tree as `merge` does. A tree with commits is refused: get the review its diff needs, then `merge`.
+- `clean` removes a tree with no commit ahead of its base, and finishes a branch with no tree as `merge` does. A tree with commits is refused: get the review its diff needs, then `merge`; so is one with uncommitted changes, which the fix commits.
 - `pause <path>` sets a lane or a `wt-rc` aside: it bundles the commits origin lacks into `.dadaia/dist/<repo>/<name>.bundle`, verifies the bundle, then removes the tree and its local branch. It commits and pushes nothing.
 - `pause` refuses, touching nothing: a job or task tree, a dirty tree, ignored files other than caches and `*.pyc`, a `wt-rc` with an open tree below, a branch origin already holds whole (its `merge`), and an existing bundle with a commit the branch lacks (move it aside). A bundle that fails its verify leaves no file.
 - `resume <path>` recreates the branch and the locked tree from the bundle, then deletes the bundle and the folders it leaves empty. With no bundle, the fix is a path of one under `.dadaia/dist/<repo>/`. A pushed lane or `wt-rc` resumes too.
 - `sync <path>` rebases that tree and every open tree below it, parents first, each from the commit it was cut from, so a commit its parent later lost is kept. A tree that already holds its base is skipped. It never pushes.
 - `sync` stops before any tree moves on a dirty tree, or on a merge commit whose own changes the rebase would drop: the fix merges the base into that tree, or redoes its commits as ordinary ones when the base moves in the same run. Git older than 2.36 stops on any two-parent merge.
 - A `sync` conflict aborts that rebase and stops with one fix line, and a re-run finishes. A ledger conflict is redone by that ledger's own writer, never hand-merged.
-- `list` reads git and `.dadaia/dist/`; no worktree state file exists. `--json` gives one row per path: `ready` (commits ahead, clean), `open` (commits ahead, dirty), `empty` (nothing ahead), `paused`, `orphan`, `foreign` or `unregistered`, with its kind, its `fix` and, when a verb can end it, its `exit`.
+- `list` reads git and `.dadaia/dist/`; no worktree state file exists. `--json` gives one row per path: `ready` (commits ahead, clean), `open` (commits ahead, dirty), `empty` (nothing ahead), `paused`, `orphan`, `foreign` or `unregistered`, with its kind, its `fix` and its `exit`, the act that ends it; `foreign` and `unregistered` have no `exit`.
 - `orphan` is a `wt/*` branch with no tree, or a tree whose folder is gone; its line is its state's act. For a branch whose name is no tree's, the line deletes it when the work branch holds it, else asks to land or archive it.
-- `foreign` is a linked worktree of the repo that is not one of these trees; its fix lands its work, then removes it. `unregistered` is a stray folder at any depth under `worktrees/<repo>/`, whose fix moves it aside, never a delete (a level folder holding only its `AGENTS.md` is no stray), or, with `registered: false`, a linked tree of a repo no context owns.
+- `foreign` is a linked worktree off its lane's path or branch, whose fix is its state's act, or none of these trees, whose fix lands its work, then removes it. `unregistered` is a stray folder at any depth under `worktrees/<repo>/`, whose fix moves it aside, never a delete (a level folder holding only its `AGENTS.md` is no stray), or, with `registered: false`, a linked tree of a repo no context owns.
 - Closure of a candidate waits for every row of the repo but a `wt-rc` and the tree it runs from, a paused tree included ([[release-lifecycle]]). `context dead` waits for every row with an `exit` but a paused one, and for any other linked worktree; `context delete` waits for a paused one ([[context-management]]).
-- Only the main thread opens and merges, and a leaf agent works only in the path it receives. This is law: the verbs check the session, not the role.
+- Who opens and merges a tree: `worktrees/AGENTS.md`; the verbs check the session, not the role.
 
 ## Dependencies
 
