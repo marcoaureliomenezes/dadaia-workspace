@@ -29,7 +29,7 @@ description: >
 9. A ruling carries its reproduction and a consumer sweep across every repo of the context.
 10. A rework brief names the finding's contract class, requires its RED test first and a sweep of every other site of the class, and carries the bug history to read, the seams with evidence and the merge hazards with sibling jobs.
 11. Check commits, files and test runs yourself; a handoff reported but not written does not count.
-12. At each job hand-back, before the reviewer is dispatched, run `.dadaia/.venv/bin/dadaia ci push-gate-check --onto <base>` in the tree (`<base>`: the last reviewed sha, else the branch the tree was cut from) and clear what it refuses.
+12. A product-code job gets one reviewer, a fresh agent, and the next job starts while it reads. At each job hand-back, before the reviewer is dispatched, run `.dadaia/.venv/bin/dadaia ci push-gate-check --onto <base>` in the tree (`<base>`: the last reviewed sha, else the branch the tree was cut from) and clear what it refuses.
 13. The fix of a security or secret defect gets a second, independent read: a second `dd-code-reviewer` dispatch over the same range, not shown the first one's result; it merges only when both approve.
 14. When a job's hand-back is checked, stop every agent of that job still running; a finished agent is never left running.
 

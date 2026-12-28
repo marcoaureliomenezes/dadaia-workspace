@@ -26,7 +26,7 @@ Scope: this file governs only the `specs/` tree of one Spec Context Project.
 
 | Path | Writer |
 |---|---|
-| `constitution.md` | operator, or `dd-product-engineer` under approved governance work |
+| `constitution.md` | operator, or `dd-product-engineer` under approved governance work; amended in one commit that quotes the operator's words, in the turn he rules; no ADR |
 | `releases/<id>/_RELEASE.json` | `python3 .agents/skills/dd-release-implementation/scripts/release.py`; `log` entries per `dd-release-implementation`'s `RELEASE-EVENTS.md` table |
 | `releases/<id>/rc-<N>/{SPEC,PLAN}.md` (read-only after its closure; archived whole at promote) | `dd-product-engineer` (SPEC), `dd-sw-engineer-sr` (PLAN) |
 | `memory/**` | `dd-product-engineer`; phases and tiers: `memory/AGENTS.md` §1 |

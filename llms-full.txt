@@ -109,7 +109,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 # dadaia-workspace — the map
 
 - Simplicity and lightness are the first law, never above an operator order, the test rule, or security and privacy. The lightest solution that works wins: every gate, step, file and line must earn its place, and a heavier option is chosen only when a lighter one was tried and failed.
-- One workspace folder; the agent session launches at its root, always. A session launched elsewhere loads no persona and no hook, so it stands in for no role; on a harness that names its subagent, every write verb of `verdict.py`, `backlog.py`, `release.py` and `worktree.py` refuses it (What is enforced).
+- One workspace folder; the agent session launches at its root, always. A session launched elsewhere loads no persona and no hook, so it stands in for no role; on a harness that names its subagent, every write verb of `verdict.py` and `worktree.py` refuses it (What is enforced).
 - Projects live in `repos/<slug>/`; governance (`AGENTS.md`, `.agents/`, `.dadaia/`) lives outside every repo.
 - A project is a **context**: one **main repo** (where `specs/` lives) plus **associated repos**; never a monorepo.
 - Two rule-file kinds exist: this map and the scoped `AGENTS.md` per governed area (Scoped law); nothing else is law.
@@ -151,7 +151,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 
 - One PreToolUse gate blocks: a file-tool write (`WRITE_TOOLS`) creating a new entry at the root, `.dadaia/`, a closed-canon zone or the first level of `repos/`, `worktrees/`, `NotebookEdit` excepted (root_whitelist); a file-tool write (`WRITE_TOOLS`) to a path of the PROTECTED class below (PROTECTED); a file-tool write (`WRITE_TOOLS`) out of the bound scope (out-of-scope); a file-tool write under `repos/<slug>/` outside `specs/audits/`, since `repos/` is merge-only: `specs/audits/` is written directly, the rest by worktree merge, and only `context create` and a repo's first `specs init` write `specs/` directly (_MERGE_ONLY_MESSAGE); and a Bash call whose text holds `verdict.py` or `-m verdict` together with `--verdict`, once quotes and backslashes are removed, outside the dispatched `dd-code-reviewer`, on a harness whose pre-gate matcher carries the shell tool (`HOOK_DIALECTS`) and whose registry row names a subagent key, the only Bash act it judges (verdict_act).
 - The verdict-act test reads text only: a read-only mention of the writer with `--verdict` is refused too. Where the pre-gate matcher lacks the shell tool, a shell call inside a governed session, the main thread's included, can still write a verdict.
-- `context bind` and every write verb of `verdict.py`, `backlog.py`, `release.py` and `worktree.py` also refuse a call whose env carries the session id of a harness whose registry row names a subagent when that session has no live record, with the fix `doctor --fix` when that session's record does not read, else `Operator action: relaunch the session at the workspace root`; a caller controls its own environment and files, so a call without such an id is not judged, and a record its caller wrote itself, or a hook module it ran itself, passes.
+- `context bind` and every write verb of `verdict.py` and `worktree.py` also refuse a call whose env carries the session id of a harness whose registry row names a subagent when that session has no live record, with the fix `doctor --fix` when that session's record does not read, else `Operator action: relaunch the session at the workspace root`; a caller controls its own environment and files, so a call without such an id is not judged, and a record its caller wrote itself, or a hook module it ran itself, passes.
 - The gate fails open on: a pre-gate past 10 s (TOOL_TIMEOUT_S); an id-less unbound session under `worktrees/<r>/` (gate_policy); a policy that raises (`pre_gate`); an unreadable payload (`read_stdin_json`); an unreadable registry, judging nothing below `repos/`, `worktrees/`, so only the merge-only block holds there (registered_slugs).
 - The Bash hook wrapper accepts the workspace venv's POSIX or Windows Python; when neither is executable, it warns and exits 0, and each context-injection lane prints the reinstall `fix: Agent action:` line.
 - Path classes: ADDITIVE (`.dadaia/AGENTS.md`'s output and ephemeral zones) writable; PROTECTED (every projected path the install ledger records, the hook wiring, `CORE_FLOOR`, and the `.dadaiaignore` `[protected]` globs, as `gate_policy._protection` decides) blocked; the rest MUTATING; no agent writes an out-of-scope path by any tool, Bash included, nor a PROTECTED path but through the owner its refusal names; Bash is outside `WRITE_TOOLS` and unjudged but for the act of the first bullet.
@@ -220,16 +220,15 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 
 ## dadaia certify — Certify assembled public features in a disposable local workspace.
 
-## dadaia ci — Git-hook chokepoints: the pre-push and ref gates and their installer.
-- ci install-hook — Install the pre-push and reference-transaction gates.
+## dadaia ci — Git-hook chokepoints: the pre-push gate and its installer.
+- ci install-hook — Install the pre-push gate and remove a retired hook the library shipped.
 - ci push-gate-check — Pre-push gate: branch policy by the project gitflow + the range-scoped denylist scan.
-- ci ref-gate-check — Reference-transaction gate: a work-branch update must land on origin's sha.
 
 ## dadaia context — Manage Spec Context Projects.
 - context alive — Transition a context to ALIVE; clone repo if absent. Idempotent if already ALIVE.
 - context baseline — Publish the project's main repo, append-only: adopt what origin holds, or give an
 - context bind — Bind this shell session to a context.
-- context create — Clone (or adopt) every repo, install the pre-push and reference-transaction hooks, make the context ALIVE —
+- context create — Clone (or adopt) every repo, install the pre-push hook, make the context ALIVE —
 - context dead — Transition a context to DEAD: push what is committed, hold each repo in reaped/.
 - context delete — Delete a context. Context must be dead.
 - context list — List all Spec Context Projects.
@@ -449,7 +448,7 @@ die with it. Specs, bind, memory, releases and backlog resolve only from the mai
 .dadaia/.venv/bin/dadaia context show <ctx> --json   # the repo set
 ```
 
-`context create` clones (or adopts) every repo, installs the pre-push and reference-transaction hooks and makes
+`context create` clones (or adopts) every repo, installs the pre-push hook and makes
 the context ALIVE — it never binds; on failure nothing is left behind. The name
 defaults to the main repo's slug. `bind` writes exactly one record,
 `.dadaia/sessions/<session-id>.json` (context, runtime, pid, `bound_at`, `bind_id`, `last_seen_at`), and acquires
@@ -625,7 +624,7 @@ open unless the operator authorizes that exact id and the authorization is recor
 | `backlog-ledger` | backlog-ledger | The operator's demand queue: BACKLOG.json active[] plus one histo record per exit; backlog.py writes and checks it. |
 | `bug-ledger` | bug-ledger | BUGS.jsonl stores one lean record per defect that stays open; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line. |
 | `release-lifecycle` | release-lifecycle | One live release grows through closed-scope candidates; _RELEASE.json holds current phase, milestones and a lean append-only narrative. |
-| `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch, canon and privacy checks at push; a ref gate on raw ref moves. |
+| `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch and privacy checks at push. |
 | `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, parallel job; backlog and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |
 
 # docs/index.md
@@ -708,7 +707,7 @@ python3 .agents/skills/dd-release-implementation/scripts/release.py new "$V" --s
   virtualenv; every later command runs through the workspace's CLI,
   `.dadaia/.venv/bin/dadaia`, which `init` prints by its absolute path.
 - **Level 2 — project.** `--repo` clones the repo into `repos/<slug>/`, installs the
-  pre-push and reference-transaction hooks and makes the context (named after the slug) ALIVE.
+  pre-push hook and makes the context (named after the slug) ALIVE.
 - **Level 3 — specs.** 3a `specs init` brings the repo's `specs/` to the canon and, on a
   repo with no work branch, cuts the local one and commits only the scaffold on it; a foreign
   `specs/` is refused until `--replace-foreign` moves it to `specs-bkp/` (to
@@ -741,7 +740,7 @@ is refused with one `fix:` line.
   `--skip-assets` leaves the workspace ungated until
   `.dadaia/.venv/bin/dadaia public install` runs, and the output says so.
 - with `--repo <url>` (and any repeatable `--associated-repo <url>`), the project
-  cloned and ALIVE, and the pre-push and reference-transaction hooks installed — never bound.
+  cloned and ALIVE, and the pre-push hook installed — never bound.
 
 Without `--repo`, a later project is one step:
 `.dadaia/.venv/bin/dadaia context create --main-repo <url> [--associated-repo <url>]`

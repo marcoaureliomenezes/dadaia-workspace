@@ -34,6 +34,7 @@ __all__ = [
     "MEMORY_TOPLEVEL_FILES",
     "REPO_LAW",
     "INSTALLED_GIT_HOOKS",
+    "RETIRED_GIT_HOOKS",
     "REPO_TREE_EXCLUDED",
     "REQUIRED_ROOT_DIRS",
     "ROOT_ALLOWED_DIRS",
@@ -395,8 +396,10 @@ def zone_table_rows() -> tuple[tuple[str, str, str, str, str], ...]:
 
 
 #: The git chokepoints: ``(.git/hooks/<target>, public/scripts/<source>)``.
-INSTALLED_GIT_HOOKS: tuple[tuple[str, str], ...] = (
-    ("pre-push", "pre-push-ci-gate.sh"),
+INSTALLED_GIT_HOOKS: tuple[tuple[str, str], ...] = (("pre-push", "pre-push-ci-gate.sh"),)
+#: Hooks the library shipped and no longer ships, same pairs: an installed shipped version of one
+#: is removed, an operator's own file under that name is kept.
+RETIRED_GIT_HOOKS: tuple[tuple[str, str], ...] = (
     ("reference-transaction", "reference-transaction.sh"),
 )
 

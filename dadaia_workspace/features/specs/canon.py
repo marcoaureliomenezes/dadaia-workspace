@@ -11,15 +11,8 @@ Its RENDERING half (:func:`scaffold`, :func:`scaffold_entry`) does
 real file I/O by design (that is the whole point of a scaffolder) but touches nothing
 outside the *specs_dir*/*public_dir* it is given.
 
-Two consumers share the checking predicate rather than each carrying its own member-set
-copy (the drift class this module closes):
-
-* ``doctor_structural.StructuralValidator.check_tree8_canon_root`` — the doctor's
-  full-tree conformance sweep.
-* ``features.chokepoints.push_gate.push_gate_decision`` — the pre-push specs-canon gate
-  every path a push would newly publish under ``specs/`` is checked
-  against the SAME predicate, through the injected git object reader
-  (``list_tree_paths``) — never a second, hand-kept member list.
+``doctor_structural.StructuralValidator.check_tree8_canon_root``, the doctor's full-tree
+conformance sweep, reads the same predicate, never a second, hand-kept member list.
 
 The canon — the ONLY members permitted under ``specs/``:
 

@@ -58,5 +58,5 @@
 | `backlog-ledger` | backlog-ledger | The operator's demand queue: BACKLOG.json active[] plus one histo record per exit; backlog.py writes and checks it. |
 | `bug-ledger` | bug-ledger | BUGS.jsonl stores one lean record per defect that stays open; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line. |
 | `release-lifecycle` | release-lifecycle | One live release grows through closed-scope candidates; _RELEASE.json holds current phase, milestones and a lean append-only narrative. |
-| `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch, canon and privacy checks at push; a ref gate on raw ref moves. |
+| `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch and privacy checks at push. |
 | `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, parallel job; backlog and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |

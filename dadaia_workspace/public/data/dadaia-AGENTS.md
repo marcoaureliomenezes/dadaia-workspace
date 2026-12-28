@@ -22,9 +22,8 @@
 
 ## 3. Git chokepoints
 
-- The pre-push hook admits its pushable branch shapes (`dd-gitflow-default`, The branch contract). It refuses a non-canon `specs/` path or a denylisted secret. It scans the pushed range only (published history is the baseline); the specs canon applies only to a tree at the canonical stamp, a tree whose `constitution.md` `specs_pattern_version` is lower passes the push, and `.dadaia/.venv/bin/dadaia doctor` prints its `specs init --context <ctx>` fix line.
-- The reference-transaction ref gate (create and move of `wt/*` and work branches) is specified in `worktrees/AGENTS.md` (top).
-- `HOOKS-DRIFT-1`: an ALIVE repo's installed `pre-push` or `reference-transaction` hook differing from the shipped script; run doctor's per-repo `fix:` line.
+- The pre-push hook admits its pushable branch shapes (`dd-gitflow-default`, The branch contract). It refuses a denylisted secret. It scans the pushed range only (published history is the baseline).
+- `HOOKS-DRIFT-1`: an ALIVE repo's installed `pre-push` hook differing from the shipped script, or a retired hook the library shipped still installed; run doctor's per-repo `fix:` line.
 
 ## 4. Projections and law files
 

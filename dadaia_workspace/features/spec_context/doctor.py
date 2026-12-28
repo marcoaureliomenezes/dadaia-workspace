@@ -196,15 +196,16 @@ class DoctorService:
 
     def check_installed_hooks(self, context: str | None = None) -> list[SectionFinding]:
         """HOOKS-DRIFT-1: an ALIVE repo's hook where git runs hooks is not byte-for-byte the
-        shipped one — differs, absent or unreadable, each said as observed — the one backstop
-        outside every harness hook. A non-git repo is never a finding; *context* scopes the
+        shipped one — differs, absent or unreadable, each said as observed — or a retired hook the
+        library shipped is still there; the one backstop outside every harness hook. A non-git repo is never a finding; *context* scopes the
         repos."""
         issues: list[SectionFinding] = []
+        retired = workspace_layout.RETIRED_GIT_HOOKS
         for top in self._alive_repo_tops(context):
             hooks_dir = git_hooks_dir(top)
             if hooks_dir is None:
                 continue
-            for target, source in workspace_layout.INSTALLED_GIT_HOOKS:
+            for target, source in (*workspace_layout.INSTALLED_GIT_HOOKS, *retired):
                 installed = hooks_dir / target
                 found, why = hook_state(installed, source)
                 state = {
@@ -212,6 +213,9 @@ class DoctorService:
                     HookState.ABSENT: "is absent",
                     HookState.UNREADABLE: f"is unreadable ({why})",
                 }.get(found, f"differs from the shipped {source}")
+                if (target, source) in retired:
+                    stale = found is HookState.STALE
+                    state = "is a retired hook the library shipped" if stale else None
                 if state:
                     rel = str(top)  # absolute: the fix runs from any cwd
                     issues.append(

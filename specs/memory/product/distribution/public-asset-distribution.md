@@ -55,7 +55,7 @@ sources:
 
 ## Shipped scripts
 
-- `pre-push-ci-gate.sh` and `reference-transaction.sh` ship in the package (`dadaia_workspace/public/scripts/`, never staged, each hashed in `shipped-hashes.json`) as shims that find the workspace venv walking up from the repo root's parent, never a repo-local `.venv`, with no poetry fallback and no bypass text: the pre-push shim runs that venv's `dadaia` (`bin/dadaia` or `Scripts/dadaia.exe`) and refuses, closed, with the reinstall act when none is found; the reference-transaction shim runs that venv's interpreter (`bin/python` or `Scripts/python.exe`) on `dadaia_workspace.hooks.ref_transaction`, and passes with a warning when none is found. The hook installer copies them into each repo's `pre-push` and `reference-transaction` hooks under `git rev-parse --git-path hooks` ([[context-management]], [[sdd-gate-v3]]).
+- `pre-push-ci-gate.sh` ships in the package (`dadaia_workspace/public/scripts/`, never staged, hashed in `shipped-hashes.json`) as a shim that finds the workspace venv walking up from the repo root's parent, never a repo-local `.venv`, with no poetry fallback and no bypass text: it runs that venv's `dadaia` (`bin/dadaia` or `Scripts/dadaia.exe`) and refuses, closed, with the reinstall act when none is found. The hook installer copies it into each repo's `pre-push` hook under `git rev-parse --git-path hooks` ([[context-management]], [[sdd-gate-v3]]).
 
 ## Dependencies
 

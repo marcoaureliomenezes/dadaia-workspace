@@ -679,27 +679,6 @@ class GitSubprocessObjectReader:
     """Subprocess-backed push-range object reader: the sole adapter, with no
     ``GitObjectReader`` port."""
 
-    def netted_specs(self, repo: Path, local_sha: str, remote_sha: str) -> list[str]:
-        """The ``specs/`` paths the push nets in. Netted in = present at the tip and
-        different from every publication boundary; an empty range nets nothing; a range
-        with no boundary (a first push) nets the tip's whole ``specs/``. A force-push
-        re-judges paths carried from the overwritten tip (it is no boundary)."""
-        if not SHA_SHAPE_RE.match(local_sha) or is_zero_sha(local_sha):
-            return []
-        exclusions = _base_exclusions(repo, remote_sha)
-        if not _range_commit_shas(repo, local_sha, exclusions):
-            return []
-        bases = _publication_boundaries(repo, local_sha, exclusions)
-        runs = [["diff", "--name-only", "--no-renames", "--diff-filter=AM", b] for b in bases]
-        netted: set[str] | None = None
-        for run in runs or [["ls-tree", "-r", "--name-only"]]:
-            result = git_run(repo, *run, local_sha, "--", "specs/")
-            if result.returncode != 0:
-                raise GitObjectReadError(f"git {run[0]} failed: {_decode(result.stderr).strip()}")
-            paths = set(_lines(result.stdout))
-            netted = paths if netted is None else netted & paths
-        return sorted(netted or ())
-
     def new_objects(self, repo: Path, local_sha: str, remote_sha: str) -> Iterator[ScannedObject]:
         if not local_sha or is_zero_sha(local_sha):
             return

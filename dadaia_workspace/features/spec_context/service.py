@@ -139,7 +139,8 @@ class HookState(StrEnum):
 
 def hook_state(installed: Path, source: str) -> tuple[HookState, str]:
     """The ONE decision about an installed hook, shared by the installer and HOOKS-DRIFT-1:
-    its :class:`HookState` against the shipped ``public/scripts/<source>``, with the OS's reason
+    its :class:`HookState` against the shipped ``public/scripts/<source>`` (a retired source is only
+    ever stale, never current), with the OS's reason
     when it is unreadable (``shipped-hashes.json`` tells an earlier shipped version, a CRLF
     checkout of it included, from the operator's own)."""
     scripts = workspace_layout.public_scripts_dir()
@@ -149,7 +150,8 @@ def hook_state(installed: Path, source: str) -> tuple[HookState, str]:
         return HookState.ABSENT, ""
     except OSError as exc:
         return HookState.UNREADABLE, exc.strerror or ""
-    if raw == (scripts / source).read_bytes():
+    shipped = scripts / source
+    if shipped.is_file() and raw == shipped.read_bytes():
         return HookState.CURRENT, ""
     text = platform.decode(raw)
     ours = was_shipped(text, f"scripts/{source}", scripts.parent / "templates")
@@ -160,8 +162,9 @@ def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
     """Copy every ``INSTALLED_GIT_HOOKS`` row into :func:`git_hooks_dir`; the ONE installer
     (`ci install-hook`, `context create`, `context alive`). A hook is written when absent or an
     earlier shipped version (:func:`hook_state`), or with *force*, which also sets what it
-    cannot read aside as ``<hook>.unreadable``; the operator's own hook is never overwritten (HOOKS-DRIFT-1 names it); raises
-    NotAGitRepositoryError off a git repo."""
+    cannot read aside as ``<hook>.unreadable``; a shipped version of a ``RETIRED_GIT_HOOKS`` row
+    is removed; the operator's own hook is never overwritten or removed (HOOKS-DRIFT-1 names it).
+    Returns the paths written or removed; raises NotAGitRepositoryError off a git repo."""
     hooks_dir = git_hooks_dir(repo_root)
     if hooks_dir is None:
         raise NotAGitRepositoryError(
@@ -181,6 +184,11 @@ def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
                 platform.replace(dest, dest.with_name(f"{dest.name}.unreadable"))
             shutil.copyfile(workspace_layout.public_scripts_dir() / source, dest)
             platform.make_executable(dest)
+            written.append(dest)
+    for target, source in workspace_layout.RETIRED_GIT_HOOKS:
+        dest = hooks_dir / target
+        if hook_state(dest, source)[0] is HookState.STALE:
+            dest.unlink()
             written.append(dest)
     return written
 

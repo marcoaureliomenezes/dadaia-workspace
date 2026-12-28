@@ -1,10 +1,10 @@
-"""Push-gate orchestration: branch policy, then the specs/ canon scan over the paths
-the push nets in and the denylist scan over ONE object walk — first refusal wins. Business logic only: the
-canon predicate and the :class:`ObjectSource` are injected by ``cli/commands/ci.py``."""
+"""Push-gate orchestration: branch policy, then the denylist scan over ONE object walk — first
+refusal wins. Business logic only: the :class:`ObjectSource` is injected by
+``cli/commands/ci.py``."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Protocol
@@ -45,8 +45,6 @@ class ObjectSource(Protocol):
     def new_objects(
         self, repo: Path, local_sha: str, remote_sha: str
     ) -> Iterable[ScannedObject]: ...
-
-    def netted_specs(self, repo: Path, local_sha: str, remote_sha: str) -> list[str]: ...
 
 
 def _refusal(
@@ -166,7 +164,6 @@ def push_gate_decision(
     *,
     object_source: ObjectSource,
     repo: Path,
-    canon_violations_fn: Callable[[Sequence[str]], Sequence[str]],
     gitflow: Gitflow,
     fixes: GateFixes,
     malformed_lines: int = 0,
@@ -190,7 +187,6 @@ def push_gate_decision(
         refs,
         object_source=object_source,
         repo=repo,
-        canon_violations_fn=canon_violations_fn,
         fixes=fixes,
         denylist_terms=denylist_terms,
         baseline_patterns=baseline_patterns,
@@ -202,15 +198,13 @@ def content_decision(
     *,
     object_source: ObjectSource,
     repo: Path,
-    canon_violations_fn: Callable[[Sequence[str]], Sequence[str]],
     fixes: GateFixes,
     denylist_terms: Iterable[tuple[str, str]] = (),
     baseline_patterns: Iterable[BaselinePatternLike] = (),
     tag: str = _PUSH,
 ) -> Decision:
     """The content half of a push, no branch policy: ONE walk over every non-deletion ref's
-    new objects (tags included) for the denylist scan, while the specs/ canon scan (refused
-    first) judges only the paths each ref nets in; an unreadable object store refuses."""
+    new objects (tags included) for the denylist scan; an unreadable object store refuses."""
     scan_refs = [r for r in refs if not r.is_deletion]
     terms, patterns = list(denylist_terms), list(baseline_patterns)  # one-shot iterables
     masker = PathMasker(terms, patterns)
@@ -218,32 +212,8 @@ def content_decision(
     if isinstance(scan, Decision):
         return scan
     hits, binaries, oversized = scan
-    try:
-        canon = [
-            (r, p)
-            for r in scan_refs
-            for p in canon_violations_fn(
-                [s[6:] for s in object_source.netted_specs(repo, r.local_sha, r.remote_sha)]
-            )
-        ]
-    except GitObjectReadError as exc:
-        return _read_failure(exc, masker, repo, tag)
     messages = frozenset[str]()
-    if canon:
-        message = _refusal(
-            f"the range carries {len(canon)} specs/ path(s) violating the v6 canon "
-            "(specs/AGENTS.md).",
-            [
-                f"  {r.local_ref} -> {r.remote_ref}: specs/{p} — delete the path; "
-                "canon: specs/AGENTS.md"
-                for r, p in canon
-            ],
-            "path(s)",
-            tag=tag,
-        )
-        listed = frozenset(f"specs/{p}" for _, p in canon)
-        fix = _refusal_fix(canon[0][0], fixes, sorted(masker.mask_path(p) for p in listed))
-    elif hits:
+    if hits:
         message = _refusal(
             f"the range carries {len(hits)} object(s) with a denylisted term ({_DENYLIST_LAW}).",
             [
@@ -271,7 +241,7 @@ def content_decision(
         listed = frozenset()
     decision = Decision(
         allowed=True,
-        message="[pre-push] branch policy + specs-canon scan + denylist scan passed; allow.",
+        message="[pre-push] branch policy + denylist scan passed; allow.",
     )
     if message:
         decision = Decision(

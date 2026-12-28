@@ -1,15 +1,14 @@
 ---
 slug: sdd-gate-v3
 title: sdd-gate-v3
-tldr: No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch, canon and privacy checks at push; a ref gate on raw ref moves.
-summary: The two-policy pre-tool gate, path classes and bind scope, fail-open boundaries, one-fix refusal shape, range-scoped git publication chokepoint, the verdict-writer act, and the reference-transaction ref gate.
+tldr: No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch and privacy checks at push.
+summary: The two-policy pre-tool gate, path classes and bind scope, fail-open boundaries, one-fix refusal shape, range-scoped git publication chokepoint, and the verdict-writer act.
 tags: [gate, hooks, scope, privacy, git]
 sources:
   - dadaia_workspace/hooks/pre_gate.py
   - dadaia_workspace/hooks/root_whitelist.py
   - dadaia_workspace/hooks/sdd_gate.py
   - dadaia_workspace/hooks/translate.py
-  - dadaia_workspace/hooks/ref_transaction.py
   - dadaia_workspace/cli/commands/ci.py
   - dadaia_workspace/features/chokepoints/**
   - dadaia_workspace/public/skills/dd-bug-resolution/scripts/privacy_baseline.json
@@ -35,14 +34,12 @@ sources:
 ## Push chokepoint
 
 - The installed pre-push hook invokes `dadaia ci push-gate-check` through the first workspace venv `dadaia` found walking up from the repo root's parent, never the repo's own `.venv`, refusing with the reinstall act when none is found, and reads git's ref lines before network I/O.
-- First refusal wins: malformed input; branch policy; specs canon over the net pushed tree; privacy scan over newly published objects.
+- First refusal wins: malformed input; branch policy; privacy scan over newly published objects.
 - Pushable branches are the principal and integration branches, the live work branch and the `wt-rc`, `wt-main` and backlog-lane branches ([[worktrees]]), each from its same-named local head: a refspec naming another local branch is refused with the `git branch -m` fix, and a non-head ref or a branch outside the gitflow with the outside-the-gitflow refusal, whose `Agent action:` lands the work by `worktree merge` on its tree. Nothing client-side refuses a push or force-push of the principal or integration branch; the rule against rewriting their history is law, and a host's branch protection is the project's own. With several local work branches the gate warns with that refusal's message and its fix as a hint, and judges the higher, kept one as the work branch; any other failure to read the work branch — a refusal, git that cannot read the repo, an unreadable path — blocks with `[pre-push] BLOCKED: <its message>` and its own fix. Git that cannot run is refused before that, at the repo-root read, with the owner's `git could not run in <repo>: …` and `fix: Operator action: make git runnable here`.
 - The privacy scan combines the operator denylist of the scanned repository's workspace (never the cwd's), less every term the scanned repo's own name equals or contains ([[bug-ledger]]), with the packaged structural baseline, checks paths and text after control-character normalization, scans tags, and never prints an unmasked secret. A baseline pattern may name file paths whose content it skips, never their path: the IPv4 pattern skips generated lock files, whose four-part versions read as addresses.
 - Already-published bytes can be amnestied only at the same path with a resolvable base. An unreadable range or git-object failure refuses rather than claiming coverage.
-- A denylist or canon refusal's fix is one `Agent action:` to remove the listed term or path from the named unpublished commits, rewording or splitting them by hand; a tag or detached HEAD gets the `Agent action:` to push a branch, and a branch not checked out its `git switch` first. The gate offers no history rewrite; origin's history is never rewritten.
-- `push-gate-check --onto <base>` is the merge gate's form ([[worktrees]]): the same content half — canon and the privacy scan over `<base>..HEAD` — with no branch policy, on a branch of any name, its refusal tagged `[merge]`.
-- The installed reference-transaction hook is a shell shim that judges raw ref moves when git prepares them: a move carrying `DADAIA_WT=1` passes at once; otherwise the first workspace venv interpreter found walking up from the repo root's parent runs `dadaia_workspace.hooks.ref_transaction` from the installed package, and only that module's refusal blocks; the repo's own `.venv` is never searched. The module resolves a zero old sha on a branch line to the ref's current value through one `git rev-parse`, since ref packing hands a zero old sha for refs that exist, so only a missing `wt/*` ref is a creation: it is refused with the `worktree new` fix of `dadaia worktree` (`worktree list` for a task or hotfix name, which `new` does not open), or the reinstall act when that venv holds no runnable `dadaia`; a `wt/*` update, forced or not, and `git pack-refs` pass, by design: `worktree merge` is the chokepoint for `wt/*` work; any other branch update to a sha other than origin's goes to `dadaia ci ref-gate-check` with its resolved old sha, and only its `[ref-gate] BLOCKED` line blocks. With no interpreter found or a faulting module the hook warns and lets every update through, an unmarked `wt/*` creation included; a missing or faulting CLI lets every update but a raw `wt/*` creation through; the pre-push gate stays the fail-closed chokepoint.
-- `dadaia ci ref-gate-check` reads `<old> <new> <ref>` lines on stdin and refuses moving a work-branch ref to a sha other than the one origin holds for it, with `[ref-gate] BLOCKED` and one `Agent action:` to open a tree with the `new` verb of `dadaia worktree` and land the change through its merge; creating a missing work-branch ref at any other sha is refused with the `git branch <work> origin/<work>` fix; a deletion, any other ref, a ref origin does not hold, and a move whose old sha is an ancestor of the new one with every changed path (renames off) under `specs/audits/**` pass; a failed or faulting ancestry or diff read refuses.
+- A denylist refusal's fix is one `Agent action:` to remove the listed term or path from the named unpublished commits, rewording or splitting them by hand; a tag or detached HEAD gets the `Agent action:` to push a branch, and a branch not checked out its `git switch` first. The gate offers no history rewrite; origin's history is never rewritten.
+- `push-gate-check --onto <base>` is the merge gate's form ([[worktrees]]): the same content half — the privacy scan over `<base>..HEAD` — with no branch policy, on a branch of any name, its refusal tagged `[merge]`.
 - Security review is the reviewer's security lens on the head each merge into the integration or principal branch lands, through a PR when the host has one ([[release-lifecycle]]); consumer repositories receive no library CI workflow.
 
 ## Dependencies
