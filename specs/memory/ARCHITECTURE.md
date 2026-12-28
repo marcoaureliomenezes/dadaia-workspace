@@ -65,7 +65,7 @@ Measured by: `pytest tests/infrastructure/test_entity_doctor.py`.
 Rationale: structural ownership and resolvable relationships keep agentic law reachable and enforceable without duplicating its content.
 
 ### P-30 · The version, the CHANGELOG section and the tag of a release come from release-please over Conventional Commits, and promote is merging its release PR.
-Measured by: `poetry run python scripts/guards/run.py` prints `PASS release-workflow-canon` (the release workflow, the release-please manifest and config, the `pyproject.toml` version equal to the CHANGELOG's top dated section).
+Measured by: `poetry run python scripts/guards/run.py` prints `PASS release-workflow-canon` (the release workflow, the release-please manifest and config, the CHANGELOG's top section equal to the manifest, and the `pyproject.toml` version equal to the label of the build under development, or to the manifest once the release ships).
 Rationale: a hand-minted version is one more writer of one fact; the commit history already holds it.
 
 ### P-31 · We hold every repo INSIDE the workspace under `repos/<slug>/`, each its own git repository with its own `specs/`; the workspace is never a monorepo, one repo is the degenerate case of many, and bootstrap is one command (`init <dir> --harness <name> [--repo <url>]`).
@@ -115,7 +115,7 @@ flowchart TB
 - `core/atomic_write.py`, `core/clock.py`, `core/frontmatter.py`, `core/platform.py` and `core/redaction.py` are typed doors over their kernel owners and import only `core.skill_owner` among the package's modules (ADR 0246).
 - `features/migrate` stamps `specs_pattern_version: 14` (`core/specs_version.CANONICAL_SPECS_VERSION`) or refuses; a tree below v6 is foreign, and `specs init --replace-foreign` moves it to `specs-bkp/` before the canon is scaffolded.
 
-### `dadaia_workspace/features` — package map (11 packages)
+### `dadaia_workspace/features` — package map (10 packages)
 
 ```mermaid
 flowchart TB
