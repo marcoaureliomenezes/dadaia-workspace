@@ -153,8 +153,9 @@ def _plan(*argv: str) -> list[str]:
 def test_job_verify_is_the_fast_check() -> None:
     assert _plan("job") == _plan() == [
         "lint: ruff format", "lint: ruff check", "lint: lint-imports", "typecheck: mypy",
-        "guards: guards", "guards: guards --planted", "unit-fast: unit-fast", "doctor: doctor",
+        "unit-fast: unit-fast", "doctor: doctor",
     ]  # fmt: skip
+    assert _plan("guards") == ["guards: guards", "guards: guards --planted"]
 
 
 @pytest.mark.parametrize("job", ["task", "stage"])
