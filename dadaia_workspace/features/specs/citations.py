@@ -110,7 +110,8 @@ def dead_path_citations(
     for idx, line in enumerate(lines):
         for m in _CITATION_BACKTICK_RE.finditer(line):
             words = m.group(1).split()
-            token = words[0] if words else ""  # a cited command is judged by its path
+            # a cited command is judged by its path, a test id by its file
+            token = words[0].partition("::")[0] if words else ""
             if not token or _is_placeholder_or_ellipsis(token):
                 continue
             if token.startswith(_WORKSPACE_RUNTIME_PREFIX):
@@ -222,7 +223,8 @@ def memory_citation_violations(
 ) -> list[tuple[Path, str]]:
     """`dead_citations` over every ``*.md`` under *memory_dir*, fixed sections blanked
     (line numbers kept) — the doctor's MEM-DRIFT-2 input, as ``(atom, violation)`` pairs.
-    A cited path is judged when it starts with a folder the repo root holds.
+    A cited path is judged when it starts with a ``CITABLE_PATH_PREFIXES`` entry or a folder the
+    repo root holds, so one whose top folder is no longer in the repo is not judged.
 
     Silent (``[]``) with no command tree, no *repo_root* or no memory tree: a consumer
     whose CLI tree could not be resolved is not a consumer with drift.
