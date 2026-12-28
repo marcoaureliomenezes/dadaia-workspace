@@ -1,4 +1,4 @@
-"""``canon`` — the ONE canon predicate shared by TREE-8 and the pre-push gate."""
+"""``canon`` — the ONE canon predicate read by TREE-8."""
 
 from __future__ import annotations
 
