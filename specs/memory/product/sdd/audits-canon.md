@@ -36,7 +36,7 @@ sources:
 
 ## Decision records
 
-- An accepted decision in `specs/ADRs/decisions.jsonl` changes only through a new record that carries the operator's ruling and names the earlier id in `supersedes` or `amends`; the superseded one keeps its line and id.
+- How an accepted decision in `specs/ADRs/decisions.jsonl` changes: `specs/ADRs/AGENTS.md`.
 - [[workspace-doctor]] reports a record that breaks its schema, a gap in the numbering, and a record that supersedes or amends an accepted one without a ruling. No check looks for text that still cites a superseded decision.
 
 ## Dependencies
