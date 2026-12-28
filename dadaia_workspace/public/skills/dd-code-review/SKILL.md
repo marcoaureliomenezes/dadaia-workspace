@@ -75,6 +75,7 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 
 - Findings carry: axis, severity (CRITICAL/HIGH/MEDIUM/LOW/INFO), `file:line`, what the code does, and a fix direction (never code) on every finding but INFO.
 - A verdict records the CRITICAL, HIGH and MEDIUM findings, a MEDIUM as one line; LOW and INFO are not recorded. Its reason opens with the range read.
+- For a finding below HIGH worth keeping, the hand-back names at most one line for the backlog (root `AGENTS.md`, heading "The flow").
 - The three axes appear side by side in the report; the verdict (`APPROVED`/`REJECTED` — the handoff schema's enum) follows the caller persona's rules.
 - Every verdict states the Bug-surface answer with ledger evidence, because a green suite says nothing about whether the feature grew.
 

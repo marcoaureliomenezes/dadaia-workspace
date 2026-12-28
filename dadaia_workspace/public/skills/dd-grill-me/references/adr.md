@@ -6,7 +6,7 @@ The operator asks for a record, or the decision is of a class `specs/ADRs/AGENTS
 
 ## Question bank
 
-What the options' trade-offs cover; ask only what inspection leaves open, one question at a time.
+What the options' trade-offs cover; ask only what inspection leaves open, in one batch.
 
 - Reversibility: what undoing this costs, and by when it stops being cheap.
 - Decision drivers: the forces that rank the options.

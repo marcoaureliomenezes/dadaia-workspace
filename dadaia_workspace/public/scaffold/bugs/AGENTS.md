@@ -13,7 +13,7 @@ Scope: this file governs only `specs/bugs/`.
 - A CRITICAL or HIGH audit finding of data loss or security, and a live bypass of a gate, are defects a change found and left open, never backlog entries.
 - NOT a bug: a failure inside an unmerged worktree (rework), your own mistake, wrong usage, an environment limit, a designed validation whose `fix:` line runs, a law ambiguity, a missing feature. Unprinted law or doc text is fixed under commit shape 11, without a record.
 - A red check is noise only after it ran again on the same base.
-- A law ambiguity goes to `dd-grill-me`; a missing feature goes to the backlog intake.
+- A law ambiguity goes to `dd-grill-me`; a missing feature goes to the backlog.
 - Redact local paths, IPs, hostnames, private names and secrets from every field, and from every command, output and artifact of the arc.
 
 ## 2. Resolution

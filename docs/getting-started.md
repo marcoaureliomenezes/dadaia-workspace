@@ -167,9 +167,9 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    closure `log` entries, the disposition sweep (`backlog.py exit`, `audit.py
    disposition`/`close`, `bugs.py archive`), artifact GC, and last the memory
    reconciliation with its derived docs; after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
-   the ledger checks; the work → integration merge is `dd-gitflow-default` step 8's, on the operator's order.
-7. **Continue or promote.** Continue: `release.py new` with the same id stacks the next
-   candidate, reopening `DEFINITION`. Promote: merge the integration branch into the
+   the ledger checks; the work → integration merge is publication's (`dd-gitflow-default` step 8).
+7. **Continue, then promote.** A candidate's merge asks nothing: `release.py new` with the
+   same id stacks the next candidate, reopening `DEFINITION`. Promote, at publication: merge the integration branch into the
    principal, through a PR when the host has one; when the project's own release pipeline then opens a PR into the
    principal, that PR's merge is the deploy, else this merge is. The old work tip is tagged
    `archive/<work-branch>` and the work branch is renamed to the next release id

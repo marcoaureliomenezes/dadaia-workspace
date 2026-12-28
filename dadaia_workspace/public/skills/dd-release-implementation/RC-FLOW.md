@@ -37,7 +37,7 @@ An rc is a DAG of jobs the PLAN draws, Job 1 first. Its `wt-rc` carries the defi
 - Done when: the reconcile commits are on `wt-rc`; `.dadaia/.venv/bin/dadaia doctor` is clean.
 
 **Step 5 — Merge the `wt-rc`.**
-- `WT merge` of the `wt-rc` into the work branch; the candidate merge is `dd-gitflow-default` step 8's, on the operator's order.
+- `WT merge` of the `wt-rc` into the work branch; the work → integration merge is publication's (`dd-gitflow-default` step 8).
 - Done when: the `wt-rc` is merged.
 
 The arc ends here. Promote and what follows it: `dd-gitflow-default` Steps, steps 9-12.

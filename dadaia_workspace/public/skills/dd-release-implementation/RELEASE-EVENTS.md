@@ -16,7 +16,7 @@ release state.
 
 | Kind | Writer | Completion criterion |
 |---|---|---|
-| `note` | `release.py new`, or the agent recording an operator authorization verbatim | The entry holds one fact that belongs to no typed entry. |
+| `note` | `release.py new`; the agent: an operator authorization or queue verbatim, the release's scope sentence, a `decided:` choice | The entry holds one fact that belongs to no typed entry. |
 | `milestone` | `release.py phase` | `{candidate, milestone}` matches the transition. |
 | `summary` | `dd-product-engineer`, Read-then-Edit | `release.py check` fullmatches its text, one line, against `delivered: …; carried: …; backlog exits: …`; each field is non-empty, `none` standing for an empty one. The last one at or after `defined.ts` is the closure summary. |
 | `memory` | `release.py memory` | The latest `memory` entry governs and carries `{since, until, reviewed, changed}`. |

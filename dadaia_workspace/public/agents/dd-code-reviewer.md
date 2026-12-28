@@ -51,7 +51,7 @@ Fixes and CI YAML -> dd-sw-engineer-sr; SPEC / memory -> dd-product-engineer.
 
 ## 4. Outputs
 
-- A verdict holds `APPROVED` or `REJECTED` (`dd-code-review`, heading "The root-cause and approval bars"), the reason, the CRITICAL, HIGH and MEDIUM findings and the diff binding; LOW and INFO are not recorded.
+- What a verdict records: `dd-code-review`, heading "Done when — the report carries"; `APPROVED` or `REJECTED`: its heading "The root-cause and approval bars".
 - For a worktree it is `verdict.py`: `--verdict`, `--reason`, and the findings in its stdin body; for a PR (`dd-gitflow-default` §3b) or a definition read, your returned text.
 - The reason, in order: the range read (`<from>..<head>`); the bug-surface answer (reduced, held or grew) with ledger evidence; the tests you ran yourself (the revert-RED check) and the platform proof; each step waiting for the operator.
 - Each finding is one `findings[]` item, its axis, category and `file:line` in `message`; a `slop` category carries the signal id of `dd-code-review`'s SLOP.md; a MEDIUM is that one line, its `detail_md` empty.

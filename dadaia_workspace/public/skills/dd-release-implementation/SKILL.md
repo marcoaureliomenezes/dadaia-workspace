@@ -13,7 +13,7 @@ description: >
 
 - `dd-sw-engineer-sr` or `dd-sw-engineer-jr` working a task inside an `Approved` candidate.
 - `dd-product-engineer` at each candidate's closure (memory, `_RELEASE.json`).
-- From the first task through candidate closure (`dd-gitflow-default` step 8); the gate after it: steps 9-12.
+- From the first task through candidate closure (`dd-gitflow-default` step 8); publication and after: steps 9-12.
 
 ## 2. Steps
 
@@ -28,7 +28,7 @@ description: >
 9. Before growing any module, run the deletion test (`dd-code-review` SLOP.md) — a diff that only adds justifies itself against replace-don't-layer.
 10. Implement each task inside its own `wt-task-<kkk>` tree (`worktrees/AGENTS.md` §The tree), cut from its job's `wt-main` (`dd-gitflow-default` §The branch contract).
 11. Before claiming a bug, unused code or done, cite file:line or a grep; reproduce from a clean state; done needs user-side evidence.
-12. After any tool error, re-read the real state; return a deferral to the main thread as an intake proposal carrying its design, never written into the backlog.
+12. After any tool error, re-read the real state; return a deferral to the main thread as one line for the backlog, never written into it yourself.
 13. A red not caused by the change is proven at the merge-base before it is called pre-existing; an env-sensitive change is reproduced in a clean environment first.
 
 ## 2a. Push green
@@ -46,7 +46,7 @@ description: >
 - Current step (`RC-FLOW.md`) identified before attempting its unlock action.
 - Self-check before every hand-back: run the repo's `verify:` line and the test directories the change reaches, then read your own `git diff <base>...HEAD` for removed assertions, newly skipped tests, hand-typed fix-line labels, platform literals in assertions and the sweep greps the job file names; a hit is fixed or reported, never handed back silently.
 - The hand-back carries evidence per item, extending the engineer's evidence line: the consumer sweep for a changed grammar, format, public name or fix line (other repos as a count, never by name) and evidence for each QA-lens item of `dd-code-review` §The six lenses; old asserts follow the root map §The flow test line; a bare PASS goes back unreviewed.
-- At candidate closure: the `wt-rc` carrying the reconcile merged (`RC-FLOW.md` step 4) -> the promote-or-continue gate (`dd-gitflow-default` steps 8-9); the main thread's closure report to the operator carries the batch of `dd-manager-orchestration` (Conflict resolution, step 4) and the readout table of `python3 .agents/skills/dd-handoff-emitter/scripts/verdict.py stats <M.m.p>-rc<N> --specs <specs-dir>`.
+- At candidate closure: the `wt-rc` carrying the reconcile merged (`RC-FLOW.md` step 4; `dd-gitflow-default` step 8); the main thread's closure report to the operator carries the status of `dd-manager-orchestration` (What reaches the operator) and the readout table of `python3 .agents/skills/dd-handoff-emitter/scripts/verdict.py stats <M.m.p>-rc<N> --specs <specs-dir>`.
 
 ## 4. References
 

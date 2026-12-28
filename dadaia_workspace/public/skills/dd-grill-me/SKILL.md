@@ -10,7 +10,7 @@ compatibility: Standalone Agent Skill; the full lifecycle lives in a dadaia-work
 
 # dd-grill-me — SDD Spec Refinement
 
-Reach shared understanding by mapping every open branch of the demand as a design tree, then asking one question at a time until the tree is fully visited.
+Reach shared understanding by mapping every open branch of the demand as a design tree, then asking the open questions in one batch until the tree is fully visited.
 
 ## 1. When
 
@@ -25,9 +25,9 @@ Each stage reads its reference before the first question:
 
 1. Search the repo (`Read`/`Glob`/`Grep`) and run the read verbs (`.dadaia/.venv/bin/dadaia context show --json`, `python3 .agents/skills/dd-bug-resolution/scripts/bugs.py status --specs <specs-dir>`) before framing a question — finding facts is your job; dispatch a subagent for deeper exploration.
 2. Read `PROBLEM-TAXONOMY.md` and classify each gap against it: inspect, or promote to the tree.
-3. Map every remaining open question as a node; a dependent question hangs beneath its prerequisite. Ask next a question whose prerequisites are settled.
-4. Ask one question per `AskUserQuestion` call: 3 closed options, each with its trade-off, one marked recommended; free text is the tool's open answer. Without that tool, ask in numbered text, still one at a time.
-5. Skip aesthetic preference, an already-working implementation choice, and anything answerable "whatever is reasonable." A contract break, a de-dup, dead code or lying text is decided in scope and stated in one line, never asked.
+3. Map every remaining open question as a node; a dependent question hangs beneath its prerequisite. A batch holds every question whose prerequisites are settled.
+4. Ask the batch in one sitting through `AskUserQuestion`, in as few calls as its limit allows: each question has 3 closed options, each with its trade-off, one marked recommended; free text is the tool's open answer. Without that tool, ask one numbered list.
+5. Ask only where no defensible default exists. Skip aesthetic preference, an already-working implementation choice, and anything answerable "whatever is reasonable." A contract break, a de-dup, dead code or lying text is decided in scope and stated in one line, never asked.
 6. Sharpen terminology as decisions land: resolve a fuzzy or colliding term to the one name the repo's specs already use.
 7. Land every answer in the handoff with the operator's words; the main thread writes the ADR `ruling.words`, and `dd-product-engineer` lands the rest in the backlog entry or the SPEC (`dd-backlog-definition`, `dd-release-definition`). A default you choose is labelled "agent default, unruled"; Recommended never marks a heavier gate or an option that reverses a ruling, and a permission denial is not a ruling.
 8. Stop when nothing is left to ask — every branch visited, nothing silently assumed — and state the shared understanding back in one summary.

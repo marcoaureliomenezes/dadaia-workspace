@@ -91,7 +91,7 @@ Before the SPEC or any ADR, the main thread runs `dd-grill-me` on the picked set
 - The As-is review gives every touched unit one verdict and every touched question one Authorities row; SPEC authored from the refined set, `Replaces` present, `**Origin:**` declared.
 - Every approved requirement maps into the PLAN's DAG and >=1 job-file task.
 - `python3 .agents/skills/dd-release-implementation/scripts/release.py check --specs <specs-dir>` exits 0.
-- Every unresolved gap rides the handoff to the main thread's operator-gated intake, the backlog's one entry path.
+- Every unresolved gap rides the handoff as one line for the backlog.
 
 ## 8. References
 

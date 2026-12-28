@@ -2,7 +2,7 @@
 
 Scope: this file governs only `specs/releases/`.
 
-- `RELEASE_PY` below is `python3 .agents/skills/dd-release-implementation/scripts/release.py` — the writer of every `_RELEASE.json` field; only `summary` and an authorization `note` are hand-written (`dd-release-implementation`'s `RELEASE-EVENTS.md`).
+- `RELEASE_PY` below is `python3 .agents/skills/dd-release-implementation/scripts/release.py` — the writer of every `_RELEASE.json` field; only `summary` and a `note` are hand-written (`dd-release-implementation`'s `RELEASE-EVENTS.md`).
 - `phase` and each milestone move only by a `RELEASE_PY` verb (`--help` lists them).
 
 - Exactly ONE live release directory, ever: a bare SemVer id, created only by `RELEASE_PY new <id> --specs <specs-dir>`,
@@ -21,11 +21,13 @@ Scope: this file governs only `specs/releases/`.
 ## 2. Authoring rules
 
 - One `**Origin:**` line per SPEC, the first counting: `operator-demand`, or `backlog:<ids>; bugs:<ids>; findings:<ids>`, each kind at most once, a finding id in full (`<audit-id>-F<nnn>`); `RELEASE_PY check --specs <specs-dir>` judges it and traces each id back.
-- SDD lifecycle order PER CANDIDATE: as-is review -> grill -> SPEC (Draft) -> PLAN -> job files -> operator approval of SPEC and PLAN -> implementation -> closure -> promote-or-continue gate (`dd-gitflow-default` steps 8-9).
+- SDD lifecycle order PER CANDIDATE: as-is review -> grill -> SPEC (Draft) -> PLAN -> job files -> operator approval of SPEC and PLAN -> implementation -> closure (`dd-gitflow-default` step 8) -> promote at publication (step 10).
 - Full arc, gate cadence, the step-by-step ladder: `dd-release-implementation`'s `RC-FLOW.md`.
 - A candidate is closed: created, implemented, or cancelled into the next; never amended (shape 8 records approval only); a new AC goes to the next rc.
 - A candidate is defined in its own `rc-<N>/`, authored in its `wt-rc` tree (`worktrees/AGENTS.md` §1): rc N+1 is drafted there while rc N implements and enters by `RELEASE_PY new <id> --specs <specs-dir>` at rc N's CLOSURE;
   one rc implements at a time.
+- A release names its scope in one sentence when it opens, a `note`; it has no size cap, and the main thread proposes closing it when that sentence is delivered.
+- The operator picks from the backlog and may leave an ordered queue at any approval, a `note`; when a candidate merges, the main thread defines the next of the queue up to his approval and lists it under what waits for him (`dd-manager-orchestration`, heading "What reaches the operator").
 - Recommended size, never a gate: SPEC.md within 24 KiB, each job file within 12 KiB.
 - Release ids are bare SemVer (`^\d+\.\d+\.\d+$`).
 

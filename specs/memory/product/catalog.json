@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T02:54:00Z",
+  "generated_at": "2026-12-28T03:37:44Z",
   "features": [
     {
       "rank": 1,
@@ -43,7 +43,7 @@
         "dispatch",
         "sdd"
       ],
-      "token_estimate": 1139,
+      "token_estimate": 1181,
       "depends_on": [
         "bug-ledger",
         "worktrees",
@@ -106,7 +106,7 @@
         "release-gate",
         "distribution"
       ],
-      "token_estimate": 1609,
+      "token_estimate": 1597,
       "depends_on": [
         "pypi-distribution",
         "QUALITY",
@@ -769,7 +769,7 @@
         "ledger",
         "governance"
       ],
-      "token_estimate": 1131,
+      "token_estimate": 1135,
       "depends_on": [
         "agent-orchestration",
         "worktrees",
@@ -828,7 +828,7 @@
         "state",
         "closure"
       ],
-      "token_estimate": 2151,
+      "token_estimate": 2113,
       "depends_on": [
         "context-management",
         "agent-orchestration",

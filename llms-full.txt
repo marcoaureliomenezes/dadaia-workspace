@@ -130,7 +130,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 - Inventory existing gates and tools first; a new gate, lock, repo, layer or review round states what it buys and names the heavier one it deletes.
 - A requirement applied to every task, job or deletion is a gate, states its measured cost per run, and that cost never exceeds one run of the job's `verify:` gate as it stood before the change, without the operator's ruling.
 - The `verify:` line and the merge checks are gates: a change to one states its measured cost against the line it replaces, never against itself, and needs the operator's ruling; no step after the implementer's hand-back reruns a check the merge runs; a heavier gate is never the recommended option.
-- Non-blocking findings go to the main thread's intake report (`dd-backlog-definition`).
+- A review finding below HIGH ends at the merge; the reviewer may name one line for the backlog, and nothing becomes scope until the operator picks it.
 - The SDD documents (`specs/releases/AGENTS.md`) are the record of progress; numbers, durations and dates are measured or read from a named source, and law text holds no dated snapshot value.
 
 ## 2. Who does what
@@ -545,9 +545,9 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    closure `log` entries, the disposition sweep (`backlog.py exit`, `audit.py
    disposition`/`close`, `bugs.py archive`), artifact GC, and last the memory
    reconciliation with its derived docs; after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
-   the ledger checks; the work → integration merge is `dd-gitflow-default` step 8's, on the operator's order.
-7. **Continue or promote.** Continue: `release.py new` with the same id stacks the next
-   candidate, reopening `DEFINITION`. Promote: merge the integration branch into the
+   the ledger checks; the work → integration merge is publication's (`dd-gitflow-default` step 8).
+7. **Continue, then promote.** A candidate's merge asks nothing: `release.py new` with the
+   same id stacks the next candidate, reopening `DEFINITION`. Promote, at publication: merge the integration branch into the
    principal, through a PR when the host has one; when the project's own release pipeline then opens a PR into the
    principal, that PR's merge is the deploy, else this merge is. The old work tip is tagged
    `archive/<work-branch>` and the work branch is renamed to the next release id

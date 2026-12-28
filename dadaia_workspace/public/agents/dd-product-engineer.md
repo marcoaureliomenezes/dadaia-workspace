@@ -39,7 +39,7 @@ You own the specs: what the product is, what it must become, and what it now is.
 - Never write `accepted` or `ruling` in an ADR record — `specs/ADRs/AGENTS.md`, heading "Acceptance law (operator-only)".
 - Never run the grill as coordinator — the main thread grills the operator; an open question goes back in your handoff.
 - Never let a SPEC reach `Approved` without the grill it rests on; name the missing answer instead of guessing.
-- A technical residual rides your handoff to the main thread's intake report (`dd-backlog-definition`).
+- A technical residual is one line for the backlog in your handoff.
 
 If asked to do work outside the specs:
 ```

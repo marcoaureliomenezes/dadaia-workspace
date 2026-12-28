@@ -11,8 +11,8 @@ Hand-authored, repo-scoped. Not a projection: nothing here is regenerated.
   `.dadaia/.venv/Scripts/dadaia.exe`): `public install`, `public doctor`.
 - A library change is unfinished until the instance reflects it; never hand-edit a
   projected instance file to fake the result.
-- Any failure of a workspace operation here is a product bug of this library:
-  register it in `specs/bugs/`.
+- Any failure of a workspace operation here is a defect of this library, handled
+  per `specs/bugs/AGENTS.md`.
 
 The job gate runs this tracked command once as argv (never a shell) from the worktree root,
 with the workspace venv first on `PATH`:

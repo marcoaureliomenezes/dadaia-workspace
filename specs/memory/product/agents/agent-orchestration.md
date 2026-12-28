@@ -41,9 +41,9 @@ The main thread is the operator's session and the only dispatcher. It owns intak
 
 ## Questions and decisions
 
-- Every open question goes to `dd-grill-me` before launch, one question at a time, with the stage reference that fits it: before a backlog entry, before a candidate SPEC, when a decision may be an ADR, and after the PLAN.
-- After launch the main thread asks the operator nothing: it decides by law, ADRs and rulings, logs an unruled choice with the grill's agent-default label, and keeps independent tasks running.
-- An act the law reserves to the operator waits for the closure report to the operator as one batch ([[release-lifecycle]]).
+- The grill asks its open questions in one batch, only where no defensible default exists, with the stage reference that fits: before a backlog entry, before a candidate SPEC, when a decision may be an ADR, and after the PLAN.
+- Seven kinds of stop reach the operator: the grill, a candidate's approval, a costly decision of the classes that open an ADR, publication, a production act, a test removal and a gate change. The main thread decides the rest and notes each as a `decided:` `note` in `_RELEASE.json`.
+- The three-line status (where we are, what waits for him, what was decided for him) is given at session start, at each stop that waits for him and when he asks ([[release-lifecycle]]).
 
 ## Models and privilege
 

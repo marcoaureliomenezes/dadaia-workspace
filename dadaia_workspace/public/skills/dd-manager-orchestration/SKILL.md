@@ -28,19 +28,27 @@ description: >
 10. A rework brief names the finding's contract class, requires its RED test first and a sweep of every other site of the class, and carries the bug history to read, the seams with evidence and the merge hazards with sibling jobs.
 11. One fresh agent per task, its full scope in its first prompt; a changed scope is a new dispatch, and an agent that stops early leaves the rest to a new dispatch against the same worktree.
 12. Check commits, files and test runs yourself; a handoff reported but not written does not count.
-13. A status answer counts each open class with its number.
-14. The fix of a security or secret defect gets a second, independent read: a second `dd-code-reviewer` dispatch over the same range, not shown the first one's result; it merges only when both approve.
-15. When a task's work merges or its hand-back is checked, stop every agent of that task still running; a finished agent is never left running.
+13. The fix of a security or secret defect gets a second, independent read: a second `dd-code-reviewer` dispatch over the same range, not shown the first one's result; it merges only when both approve.
+14. When a task's work merges or its hand-back is checked, stop every agent of that task still running; a finished agent is never left running.
 
 ## 2. Conflict resolution
 
 1. Resolve a decision by domain with the "Decision authority" table below; evidence
    means `file:line`, spec citation, command output, or handoff field.
 2. On a two-agent deadlock: each agent states its position with evidence in the `findings` of its handoff or verdict; the main thread writes a synthesis naming the exact decision point.
-3. Still unresolved: before launch, call `dd-grill-me` and reflect the operator's answer in SPEC, PLAN, job files, ADR, or memory per the phase; after launch, decide by law, ADRs and rulings (a failing old test: the root `AGENTS.md`, heading "The flow", test line) and log it with the label `dd-grill-me` gives an unruled default.
-4. Between launch and the closure report to the operator the main thread asks nothing: every question belongs to `dd-grill-me` before launch. An act the law reserves to the operator waits for the closure report as one batch while independent tasks continue.
+3. Still unresolved: call `dd-grill-me` where no defensible default exists and reflect the operator's answer in SPEC, PLAN, job files, ADR, or memory per the phase; else decide by law, ADRs and rulings (a failing old test: the root `AGENTS.md`, heading "The flow", test line) and note it.
 
-## 3. Reference tables
+## 3. What reaches the operator
+
+- Seven kinds of stop reach him: the grill (one batch, only where no defensible default exists); the approval of a candidate; a costly decision of the classes that open an ADR (`specs/ADRs/AGENTS.md`, heading "Shape"); publication; an act in production; the removal of a test; the change of a gate. Any other act the law reserves to him waits with them while independent tasks continue.
+- Everything else the main thread decides, noting it as it decides, a `note` in `_RELEASE.json`: `decided: <choice>, over <alternative>; undo: <how>`.
+- The status has three lines, given at the start of a session, at each stop that waits for him and when he asks:
+  1. where we are: each open class with its number, the candidates merged since the last memory pass and the worklist count of `release.py drift`;
+  2. what waits for him: the exact act and what it blocks;
+  3. what was decided for him.
+- It is read from the `note` entries of `_RELEASE.json`, the PLAN's lists, `.dadaia/.venv/bin/dadaia worktree list` and `release.py drift`.
+
+## 4. Reference tables
 
 ### Decision authority
 
@@ -69,7 +77,7 @@ description: >
 | Edit production files only inside the tree its task names; a bug fix, where `specs/bugs/AGENTS.md`, heading "Resolution", says | The edit then passes its tree's merge checks and review. |
 | Land an edit inside an open job as one of its tasks | Micro-dispatch: the ritual wait it adds outweighs the edit |
 
-## 4. Done when
+## 5. Done when
 
 - Every merge meets its gate (the "Merge only as" row above); every dispatch prompt carries the block of step 3.
 - Every conflict either resolved via evidence-based authority or reported.
