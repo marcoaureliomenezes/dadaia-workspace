@@ -1,16 +1,16 @@
 # ADR stage — dd-grill-me
 
-## Threshold
+## When
 
-The ADR threshold: `specs/ADRs/AGENTS.md`, heading "Shape".
+The operator asks for a record, or the decision is of a class `specs/ADRs/AGENTS.md`, heading "Shape", names. For a named class: research three options, each with a source, then ask one question carrying them; the operator's answer is the acceptance.
 
 ## Question bank
 
-Ask only what inspection leaves open, one question at a time.
+What the options' trade-offs cover; ask only what inspection leaves open, one question at a time.
 
 - Reversibility: what undoing this costs, and by when it stops being cheap.
 - Decision drivers: the forces that rank the options.
-- Quality-attribute scenario: stimulus, environment, response; the response measure becomes `measured_by`.
+- Quality-attribute scenario: stimulus, environment, response.
 - The surface's bug history: what prior fixes there say about the structure.
 - Ownership and coupling: who owns the fact, what now depends on it.
 - Reuse: the existing owner or pattern that already answers part of it.
