@@ -22,16 +22,17 @@ associated repos; a single-repo context is the minimal case. Eight pillars:
   stack, one-page product photo and open worktrees; everything else is read on demand.
 - **Documents are the lifecycle** — backlog, SPEC, PLAN, `_RELEASE.json` and
   `BUGS.jsonl` carry ordered work; no runtime drives agents through steps.
-- **Deterministic boundaries** — path class, bind scope, root hygiene, the verdict
-  writer and the push gate are mechanical, each refusal carrying one fix line; what cannot
-  be mechanical is written as law.
+- **Deterministic boundaries** — path class, bind scope, root hygiene and the push gate
+  are mechanical, each refusal carrying one fix line; the gate guards the verdict writer on
+  Claude Code alone; what cannot be mechanical is written as law.
 - **Visible concurrency** — sessions may race, git exposes the overlap, and nothing
   waits on a lock.
 - **Features preserve futures** — features and fixes spend options when coupling grows;
   delivery alternates with deletion, simplification or decoupling, and a capability
   exists only while it earns its maintenance cost.
-- **No slop** — runtime state, reports, handoffs, caches, projections and temporary
-  files have canonical homes and never leak into repositories.
+- **No slop** — runtime state, reports, handoffs, projections and temporary files have
+  canonical homes outside every repository; tool caches do too under Claude Code and Codex,
+  whose configuration carries an environment.
 - **Six entry harnesses** — Claude Code, Codex, Kimi Code, Cursor, Devin and GitHub
   Copilot, one registry record each; public assets originate once, and installation
   refreshes staging before native or projected consumption.
@@ -44,7 +45,7 @@ associated repos; a single-repo context is the minimal case. Eight pillars:
 uvx dadaia-workspace init demo --harness claude --repo <clone url>   # level 1 + 2
 cd demo
 .dadaia/.venv/bin/dadaia specs init --context <slug>                 # level 3
-.dadaia/.venv/bin/dadaia doctor --context <slug>   # findings, each with one fix line
+.dadaia/.venv/bin/dadaia doctor --context <slug>   # findings; an error prints its fix
 ```
 
 The three onboarding levels are: the workspace (`uvx dadaia-workspace init <dir> --harness <name>`,
@@ -62,7 +63,8 @@ its scope is the heading *Context, scope and races* of `dadaia_workspace/public/
 adds a harness later.
 
 **Move:** `.dadaia/.venv/bin/dadaia export` writes the contexts and harnesses to
-`.dadaia/dist/spec-contexts.json`; `uvx dadaia-workspace init <dir> --from <artifact>` replicates it.
+`.dadaia/dist/spec-contexts.json`; `uvx dadaia-workspace init <dir> --from <artifact>`
+installs those harnesses and registers the contexts DEAD; `context alive <ctx>` then clones each.
 
 ## An agent reads AGENTS.md and uses it
 
@@ -284,7 +286,8 @@ heading *Context, scope and races*.
 ## Release and candidate
 
 A *release* is one SemVer line under `specs/releases/<M.m.p>/`, and its *candidates*
-(`rc-<N>/`) are closed-scope steps through it; the highest candidate is live. The release
+(`rc-<N>/`) are closed-scope steps through it; the live one is the candidate the last milestone names, or the
+next one while the phase is `DEFINITION`. The release
 state is owned by
 `dadaia_workspace/public/skills/dd-release-implementation/RELEASE-EVENTS.md`; the SPEC `Origin` line
 and the release ids by `dadaia_workspace/public/scaffold/releases/AGENTS.md` (Authoring rules).
@@ -350,8 +353,8 @@ Every field PyPI renders has exactly one home:
   the floor release-please bumps from; `pyproject.toml`'s `version` labels the build under
   development, `<release>rc<N>` for the live release's newest candidate until that release
   ships; the number proposed next lives in the open release PR, the one
-  `release-please-config.json` pins with `release-as`, else the next bump; nothing else
-  states a version. Tests, evals and the release smoke install only the current build,
+  `release-please-config.json` pins with `release-as`, else the next bump. The
+  CHANGELOG's top section equals the manifest. Tests, evals and the release smoke install only the current build,
   never a published `dadaia-workspace`.
   A `v<version>` tag exists only for a number release-please released.
 - **The summary** — `pyproject.toml`'s `description`, the tagline, byte-equal to the
@@ -403,15 +406,15 @@ by its absolute path.
 it prints `upgraded A -> B`, `repaired -> B` when the venv's build could not be read, or
 `already at A` when the workspace is current. A venv whose python cannot start is refused
 with a fix that deletes `.dadaia/.venv` and reruns the init line. The upgrade
-never writes a project repo: `.dadaia/.venv/bin/dadaia specs init --context <ctx>` then
-refreshes each project's specs law.
+writes only the git hooks of an ALIVE project repo, never a tracked file:
+`.dadaia/.venv/bin/dadaia specs init --context <ctx>` then refreshes each project's specs law.
 
 ## Level 1 — the workspace
 
 `uvx dadaia-workspace init <dir> --harness claude|codex|kimi-code|cursor|devin|copilot
-[--repo <url>] [--associated-repo <url>]… [--skip-assets]` is the only verb that works
-on an empty directory. `<dir>` is created if absent, refused with one `fix:` line if it
-holds a foreign tree, never resolved from the cwd; the `fix:` line of a refused directory,
+[--repo <url>] [--associated-repo <url>]… [--skip-assets]` creates the workspace.
+`<dir>` is created if absent, a relative one under the current directory, and refused with
+one `fix:` line if it holds a foreign tree; the `fix:` line of a refused directory,
 harness or venv bootstrap repeats the invocation's `--repo` and `--associated-repo` flags.
 It lays down:
 
@@ -437,7 +440,7 @@ To move a workspace, `.dadaia/.venv/bin/dadaia export` writes
 and `export --hard` writes `.dadaia/dist/workspace-export.tar.gz`, that JSON plus a
 secret-scanned bundle of each open lane and `wt-rc` tree and each paused one; export only
 reads the registry. `uvx dadaia-workspace init <dir> --from <artifact>` (never with
-`--repo`) installs every harness the artifact names, registers its contexts DEAD, lists a
+`--repo`) installs every harness the artifact names, or the one `--harness` names instead, registers its contexts DEAD, lists a
 context with no remote as not replicated, places the bundles in `.dadaia/dist/` and prints
 `context alive <ctx>` for each context that was ALIVE; then `worktree resume` restores each
 bundled tree.
@@ -475,8 +478,8 @@ and the open worktrees once.
 
 `specs init` (3a) brings the main repo's `specs/` to the canon: an
 absent tree is scaffolded, a dadaia tree is upgraded and its missing files filled, and a
-foreign `specs/` is moved to `specs-bkp/` (`git mv`) after consent —
-`--replace-foreign` gives it without asking. On a repo with no work branch it first cuts the
+foreign `specs/` is refused until `--replace-foreign`, the consent, moves it to `specs-bkp/`
+(`git mv`). On a repo with no work branch it first cuts the
 local one (from `origin/<work>`, else the integration branch) and commits only the scaffold (the move included) on it; it never pushes. The
 `dd-audit-project` first pass (3b) fills memory in the `wt-backlog-first-pass` lane and is done when memory holds real content (`.dadaia/.venv/bin/dadaia doctor --context <ctx>` exit 0), never by a
 stamp. `context baseline <ctx>` (3c) publishes the principal, integration and work
@@ -489,7 +492,7 @@ branches; a re-run is a no-op.
 ```
 
 `doctor` is the one instance validator, and three sections run in fixed order:
-`workspace` (the root, the harness dirs, the `.dadaia/` zones, every ALIVE repo tree —
+`workspace` (the root, the projections, the `.dadaia/` zones, every ALIVE repo tree —
 only the scoped context's when the run is scoped — the installed git hook), `specs` (the rules over one `specs/` tree) and `ledgers` (the
 ADR ledger and the own `check` of the bug, backlog, release and audit scripts).
 
@@ -500,7 +503,7 @@ runs the two tree sections; any other run outside a workspace exits 1 with the o
 workspace-not-found error.
 
 Every printed finding is one `<CODE> <verdict> <message>` line, every error-class
-finding carries one fix line (its forms are the root `AGENTS.md` map's *What is enforced*
+finding but an invalid `.dadaiaignore` line, the operator's to edit, carries one fix line (its forms are the root `AGENTS.md` map's *What is enforced*
 section), and any error-class finding exits 1. There
 is no score: the findings and the exit code are the run. `--json` mirrors it,
 `--redact` masks every foreign context name and repo slug, and `--fix` is the reaper —
@@ -576,12 +579,10 @@ open unless the operator authorizes that exact id and the authorization is recor
 
 ---
 slug: index
-title: Product photo
-tldr: What dadaia-workspace is now, on one page every session loads.
-summary: The photo page of the product, hand-written by the memory pass.
-tags:
-  - product
-  - index
+title: dadaia-workspace
+tldr: A Python library that installs and governs one workspace folder where AI coding agents build software in many repositories under one law.
+summary: What the product is, each capability with its entry point and its atom, the tech, the known limits and the product decisions in force.
+tags: [product, index]
 ---
 
 # dadaia-workspace
@@ -589,9 +590,9 @@ tags:
 ## What it is
 
 - A Python library that installs and governs one folder, the workspace, where AI coding agents build software in many repositories under one law.
-- Repositories live in `repos/<slug>/`; the law, the skills, the personas, the hooks and the runtime state live outside them, so a product repository carries no agent wiring.
-- The unit of work is the context: one main repository, where `specs/` lives, plus associated repositories. A session binds to one context and writes only its repositories, inside git worktrees.
-- Documents carry the work: backlog, SPEC, PLAN, release state, bug ledger and memory are files in `specs/`. No engine advances them, and no lock guards them.
+- Repositories live in `repos/<slug>/`; the law, the skills, the personas, the harness hooks and the runtime state live outside them. A product repository carries its `specs/`, its own `AGENTS.md` and a git `pre-push` hook, never agent wiring.
+- The unit of work is the context: one main repository, where `specs/` lives, plus associated repositories. A session binds to one context; its file-tool writes reach only that context's repositories, inside git worktrees, and `specs/audits/` alone is written directly.
+- Documents carry the work: backlog, SPEC, PLAN, release state, bug ledger and memory are files in `specs/`. An agent advances them by hand or by a skill script's verb; nothing advances them by itself, and no lock guards them.
 - Its users are an operator, who demands, approves and publishes, and the agents the operator's session dispatches.
 
 ## Capabilities
@@ -600,26 +601,26 @@ tags:
 
 ### The paradigm
 
-- Product vision: principles, the human and the agent path. Entry: the root `AGENTS.md` map. Atom: [product-vision](philosophy/product-vision.md)
+- Product vision: the paradigm and the product principles. Entry: the root `AGENTS.md` map. Atom: [product-vision](philosophy/product-vision.md)
 - The context as the unit: one `specs/` tree, one main repository, many associated ones. Entry: `dadaia context show <ctx> --json`. Atom: [spec-context-project](philosophy/spec-context-project.md)
 
 ### The workspace
 
-- Create, upgrade and guide a workspace to its next onboarding step. Entry: `uvx dadaia-workspace init <dir> --harness <name>`. Atom: [workspace-init](platform/workspace-init.md)
+- Create or upgrade a workspace, and name its next onboarding step. Entry: `uvx dadaia-workspace init <dir> --harness <name>`. Atom: [workspace-init](platform/workspace-init.md)
 - Register, clone, bind, publish and retire contexts; inject the bound context into the session. Entry: `dadaia context <verb>`. Atom: [context-management](platform/context-management.md)
 - Bring a repository's `specs/` to the canon, or an older tree and registry up to date. Entry: `dadaia specs init`, `dadaia specs upgrade`, `dadaia migrate`. Atom: [specs-migration](platform/specs-migration.md)
-- Check the workspace, one `specs/` tree and its ledgers; hold slop and expire old files. Entry: `dadaia doctor [--fix]`. Atom: [workspace-doctor](platform/workspace-doctor.md)
-- Move a workspace to another folder or machine, unpushed work included. Entry: `dadaia export [--hard]`, `init --from <artifact>`. Atom: [context-portability](platform/context-portability.md)
+- Check the workspace, one `specs/` tree and its ledgers; hold slop, expire old files and repair what is safe. Entry: `dadaia doctor [--fix]`. Atom: [workspace-doctor](platform/workspace-doctor.md)
+- Carry contexts and harnesses to another folder or machine; `--hard` adds the unpushed commits of the paused trees and of the open lanes and candidate tree. Entry: `dadaia export [--hard]`, `init --from <artifact>`. Atom: [context-portability](platform/context-portability.md)
 - Say what this installation supports, for an agent to read first. Entry: `dadaia capabilities --json`. Atom: [capabilities](platform/capabilities.md)
-- Reserve dev-server ports so sessions do not collide. Entry: `dd-cli-library`, `registry.py`. Atom: [server-registry](platform/server-registry.md)
+- Reserve dev-server ports, so sessions that register them do not collide. Entry: `dd-cli-library`, `registry.py`. Atom: [server-registry](platform/server-registry.md)
 - Run alike on Linux, macOS and Windows through one module that decides every host fact. Entry: `dd-bug-resolution`, `_platform.py`. Atom: [cross-platform-portability](platform/cross-platform-portability.md)
 - Validate a candidate wheel as a consumer would. Entry: `dadaia certify`, `scripts/CONSUMER_VALIDATION_RECIPE.md`. Atom: [consumer-agent-support](platform/consumer-agent-support.md)
 
 ### The development flow
 
 - Backlog: a stack of short entries the operator picks from. Entry: `dd-backlog-definition`, `backlog.py`. Atom: [backlog-ledger](sdd/backlog-ledger.md)
-- Release: closed-scope candidates, their phases, the closure and the ship record. Entry: `dd-release-implementation`, `release.py`. Atom: [release-lifecycle](sdd/release-lifecycle.md)
-- Worktrees: one tree per candidate, lanes for backlog, fixes and small changes, each merged after its gate. Entry: `dadaia worktree <verb>`. Atom: [worktrees](sdd/worktrees.md)
+- Release: closed-scope candidates, their phases, the closure, the memory record and the ship. Entry: `dd-release-implementation`, `release.py`. Atom: [release-lifecycle](sdd/release-lifecycle.md)
+- Worktrees: one tree per candidate, one per parallel job, lanes for the backlog and for fixes and small changes, each merged after its checks. Entry: `dadaia worktree <verb>`. Atom: [worktrees](sdd/worktrees.md)
 - Bugs: one record per defect that stays open; every other defect lives in its fix commit. Entry: `dd-bug-resolution`, `bugs.py`. Atom: [bug-ledger](sdd/bug-ledger.md)
 - Gates: the write policy before a tool runs, and the branch and secret checks at push. Entry: the harness hooks, `dadaia ci push-gate-check`. Atom: [sdd-gate-v3](sdd/sdd-gate-v3.md)
 - Audits of bugs, specs and memory on request, and the decision records. Entry: `dd-audit-project`, `audit.py`; `specs/ADRs/decisions.jsonl`. Atom: [audits-canon](sdd/audits-canon.md)
@@ -632,12 +633,12 @@ tags:
 
 ### The harnesses
 
-One harness is chosen at `init`; `dadaia harness add <name>` adds another.
+`init` takes one harness, and `init --from` those of the artifact; `dadaia harness add <name>` adds another. All read the root map and `.agents/skills/`.
 
-- `claude`: sub-agent dispatch, all hooks, the verdict act judged. Atom: [harness-claude-code](harness/harness-claude-code.md)
-- `codex`: hooks, command policy, persona TOML. Atom: [harness-codex](harness/harness-codex.md)
-- `kimi-code`: nothing projected into the workspace; hooks in the user's Kimi home. Atom: [harness-kimi-code](harness/harness-kimi-code.md)
-- `cursor`: gate on every tool, injection at session start. Atom: [harness-cursor](harness/harness-cursor.md)
+- `claude`: sub-agent dispatch; the gate on file edits and on the shell act that writes a verdict. Atom: [harness-claude-code](harness/harness-claude-code.md)
+- `codex`: the gate on file edits, a command policy, persona TOML. Atom: [harness-codex](harness/harness-codex.md)
+- `kimi-code`: no file of its own in the workspace; its hooks sit in the user's Kimi home. Atom: [harness-kimi-code](harness/harness-kimi-code.md)
+- `cursor`: the gate on every tool, injection at session start. Atom: [harness-cursor](harness/harness-cursor.md)
 - `devin`: one hooks file; the rest is read natively. Atom: [harness-devin](harness/harness-devin.md)
 - `copilot`: persona files and two hook files under `.github/`. Atom: [harness-copilot](harness/harness-copilot.md)
 
@@ -649,24 +650,24 @@ One harness is chosen at `init`; `dadaia harness add <name>` adds another.
 
 ## Tech
 
-- Python 3.12, Poetry Core, Typer, Rich, jsonschema, packaging; everything else is the standard library.
+- Python 3.12, Typer, Rich, jsonschema, packaging; everything else is the standard library, the skill scripts whole.
 - State is JSON and JSONL files plus git; there is no database and no server.
-- Skill scripts are standard-library Python; hooks are Python modules behind shell wrappers.
-- Development: pytest, Hypothesis, Ruff, mypy, import-linter, gitleaks, GitHub Actions, release-please. Stack and layers: `specs/memory/ARCHITECTURE.md`; tests and gates: `specs/memory/QUALITY.md`.
+- Stack, layers and development tools: `specs/memory/ARCHITECTURE.md`; tests and gates: `specs/memory/QUALITY.md`.
 
 ## Known limits
 
 - The gate judges file-tool writes and one shell act. A file written by a shell command is not judged, and a commit, merge or branch move made with raw git meets no gate before the push or `dadaia worktree merge`.
-- The gate fails open: a missing workspace venv, a timeout or an unreadable payload lets the write through.
+- The gate fails open: a missing workspace venv, a timeout, an unreadable payload or an error inside a check lets the write through.
 - Only the gate of Claude Code refuses a review verdict written by anyone but the reviewer; on every other harness that rule is law, not a check.
 - Races between sessions show in git; nothing prevents them.
 - Claude Code and Codex give a session id by themselves. In the others the operator exports `DADAIA_SESSION_ID` or `DADAIA_CONTEXT` before launch, and Cursor and Copilot receive the context only at session start.
 - No check proves that the Codex hooks fire in a real session, and Codex runs none in a project it does not trust.
+- Under Kimi Code, Cursor, Devin and Copilot a tool's cache can land inside a repository, and the doctor does not report it.
 - The evals measure Claude Code alone.
 - Law that no program checks: the size bar of a change lane, one writer per tree, test commits kept apart from code inside a candidate, the publication question.
 - The doctor finds a dead command or path in memory, never a false sentence; only the memory pass and the reviewer do.
 - `init` and an upgrade need the network, to resolve dependencies from PyPI.
-- An export does not carry a repository that has no remote; the soft artifact carries no unpushed work.
+- An export never carries a repository that has no remote. The soft artifact carries no unpushed work; the hard one leaves out job and task trees, `wt/*` branches with no tree and the unpushed commits of a repository's own checkout.
 - Six harnesses are registered; any other, OpenCode included, gets no projection and no hook.
 - The package is classified Alpha until a released wheel passes the consumer validation recipe.
 
@@ -674,22 +675,22 @@ One harness is chosen at `init`; `dadaia harness add <name>` adds another.
 
 Each is in force until the operator rules otherwise; the number is its record in `specs/ADRs/decisions.jsonl`.
 
-- The lightest solution that works wins, and a new gate names the heavier one it deletes: several gates cost every task and had no recorded catch (0287).
+- The lightest solution that works wins, and a new gate names the heavier one it deletes: every task pays for every gate (0287).
 - One workspace holds the repositories; it is never a monorepo: one law then governs many projects (0015).
 - A user's repository owes the library its own declared lines and local git, never a remote, a CI, a pull-request host or a toolchain: the library must work where none exists (0214, 0283).
-- Records are written on request: a bug record only for a defect that stays open, a decision record only when the operator asks or for five costly classes, an audit only when he asks (0287).
-- A candidate is worked in one tree, a task is a commit, and one fresh agent takes a whole job: a task of a few minutes paid its own tree, dispatch, merge and gate run (0287).
-- Memory is reconciled once per release, and a change corrects the sentence it makes false: a pass at every closure had no recorded catch (0287).
-- No test and no existing assert leaves a suite without the operator's order: deleted tests left blind spots that no guard covered (0249).
+- Records are written on request: a bug record only for a defect that stays open, a decision record only when the operator asks or for five costly classes, an audit only when he asks; the fix commit already tells the rest (0287).
+- A candidate is worked in one tree, a task is a commit, and one fresh agent takes a whole job: a tree, a dispatch and a gate run cost more than a small task (0287).
+- Memory is reconciled once per concluded release, and a change corrects the sentence it makes false: memory stays true without a pass at every closure (0287).
+- No test and no existing assert leaves a suite without the operator's order: a deleted test leaves a blind spot no guard covers (0249).
 - Only the operator accepts a decision and authorizes a publication: an agent that could accept one could undo his ruling (0151).
 - An open bug ships only when the operator authorizes that exact record: the risk is his to take (0233).
 - Development, tests and evals run only the build under development, never a published one: testing the last version proves nothing about this one (0274).
 - Only `.github/workflows/eval.yml` calls a model, by dispatch and on Claude Code; one run is read before a publication: a model call on a pull request exposes a paid key (0217, 0285, 0287).
-- A host fact is decided in one module and nowhere else: Windows bugs shipped while such facts were scattered (0220, 0265).
-- The CLI touches the workspace's runtime state; what touches only `specs/` is a small script inside the skill that owns it (0018).
+- A host fact is decided in one module and nowhere else: a fact decided in two places breaks on the host nobody tried (0220, 0265).
+- The CLI touches the workspace's runtime state; what touches only `specs/` is a small script inside the skill that owns it: a contract then has one home (0018).
 - No line or byte count gates a change: size is a signal the reviewer reads (0142, 0143).
 - `init` and `context create` bind no session; only `context bind` does, so a session never works in a context it did not name (0038).
-- A foreign `specs/` tree is moved to `specs-bkp/` after consent, never overwritten (0029).
+- A foreign `specs/` tree is moved to `specs-bkp/` only with `--replace-foreign`, never overwritten: it is the user's work (0029).
 - The doctor moves slop into a held folder and deletes only at its expiry, so a wrong move can be undone (0074).
 - `context dead` refuses a dirty checkout instead of committing for the operator: unfinished work is his to place (0172, 0247).
 
@@ -716,7 +717,8 @@ The unit is the context: one main repo where `specs/` lives, plus its associated
 
 A human reaches a bound project with `uvx dadaia-workspace init <dir> --harness <name> --repo <url>`
 and the [quickstart](quickstart.md); `uvx dadaia-workspace init --from <artifact> <dir>`
-restores a workspace that `.dadaia/.venv/bin/dadaia export` wrote.
+takes the contexts and harnesses that `.dadaia/.venv/bin/dadaia export` wrote to another
+folder or machine, where `context alive` clones each project.
 
 An agent starts at the root map, `dadaia_workspace/public/data/AGENTS.md`, then opens the
 scoped law of its area. `llms.txt` at the repository root is its index.
@@ -974,8 +976,8 @@ readable history; new writes use the lean schema.
 
 # What the bug ledger taught
 
-Every recorded bug is one record in `specs/bugs/BUGS.jsonl`, appended once and keyed by id. The
-record keeps product facts: where the defect appeared, what contract failed and, after
+Every recorded bug is one record keyed by id, appended once to `specs/bugs/BUGS.jsonl` and, once
+terminal, movable to `specs/bugs/_archive/bugs_histo.jsonl`. The record keeps product facts: where the defect appeared, what contract failed and, after
 resolution, its `cause`, `solution`, `caused_by` and `fix_sha`. Git remains the history
 of that line and the authority for the implementation diff.
 

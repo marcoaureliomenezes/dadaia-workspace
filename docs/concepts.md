@@ -14,7 +14,8 @@ heading *Context, scope and races*.
 ## Release and candidate
 
 A *release* is one SemVer line under `specs/releases/<M.m.p>/`, and its *candidates*
-(`rc-<N>/`) are closed-scope steps through it; the highest candidate is live. The release
+(`rc-<N>/`) are closed-scope steps through it; the live one is the candidate the last milestone names, or the
+next one while the phase is `DEFINITION`. The release
 state is owned by
 `dadaia_workspace/public/skills/dd-release-implementation/RELEASE-EVENTS.md`; the SPEC `Origin` line
 and the release ids by `dadaia_workspace/public/scaffold/releases/AGENTS.md` (Authoring rules).

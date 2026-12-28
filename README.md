@@ -20,16 +20,17 @@ associated repos; a single-repo context is the minimal case. Eight pillars:
   stack, one-page product photo and open worktrees; everything else is read on demand.
 - **Documents are the lifecycle** — backlog, SPEC, PLAN, `_RELEASE.json` and
   `BUGS.jsonl` carry ordered work; no runtime drives agents through steps.
-- **Deterministic boundaries** — path class, bind scope, root hygiene, the verdict
-  writer and the push gate are mechanical, each refusal carrying one fix line; what cannot
-  be mechanical is written as law.
+- **Deterministic boundaries** — path class, bind scope, root hygiene and the push gate
+  are mechanical, each refusal carrying one fix line; the gate guards the verdict writer on
+  Claude Code alone; what cannot be mechanical is written as law.
 - **Visible concurrency** — sessions may race, git exposes the overlap, and nothing
   waits on a lock.
 - **Features preserve futures** — features and fixes spend options when coupling grows;
   delivery alternates with deletion, simplification or decoupling, and a capability
   exists only while it earns its maintenance cost.
-- **No slop** — runtime state, reports, handoffs, caches, projections and temporary
-  files have canonical homes and never leak into repositories.
+- **No slop** — runtime state, reports, handoffs, projections and temporary files have
+  canonical homes outside every repository; tool caches do too under Claude Code and Codex,
+  whose configuration carries an environment.
 - **Six entry harnesses** — Claude Code, Codex, Kimi Code, Cursor, Devin and GitHub
   Copilot, one registry record each; public assets originate once, and installation
   refreshes staging before native or projected consumption.
@@ -42,7 +43,7 @@ associated repos; a single-repo context is the minimal case. Eight pillars:
 uvx dadaia-workspace init demo --harness claude --repo <clone url>   # level 1 + 2
 cd demo
 .dadaia/.venv/bin/dadaia specs init --context <slug>                 # level 3
-.dadaia/.venv/bin/dadaia doctor --context <slug>   # findings, each with one fix line
+.dadaia/.venv/bin/dadaia doctor --context <slug>   # findings; an error prints its fix
 ```
 
 The three onboarding levels are: the workspace (`uvx dadaia-workspace init <dir> --harness <name>`,
@@ -60,7 +61,8 @@ its scope is the heading *Context, scope and races* of `dadaia_workspace/public/
 adds a harness later.
 
 **Move:** `.dadaia/.venv/bin/dadaia export` writes the contexts and harnesses to
-`.dadaia/dist/spec-contexts.json`; `uvx dadaia-workspace init <dir> --from <artifact>` replicates it.
+`.dadaia/dist/spec-contexts.json`; `uvx dadaia-workspace init <dir> --from <artifact>`
+installs those harnesses and registers the contexts DEAD; `context alive <ctx>` then clones each.
 
 ## An agent reads AGENTS.md and uses it
 

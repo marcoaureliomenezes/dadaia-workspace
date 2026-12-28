@@ -17,9 +17,10 @@ sources:
 
 ## Hooks
 
-- The hook behaviours ([[agentic-entities]]) arrive through three wrappers under `.dadaia/hooks/cursor-*`: `preToolUse` -> the merged pre-gate, and `sessionStart` -> ctx-inject, then the reaper.
+- `.cursor/hooks.json` runs the hook behaviours ([[agentic-entities]]): the gate before every tool, and at session start the context injection and then the reaper.
 - ctx-inject answers in Cursor's `additional_context` JSON: the bound context's bootstrap, `constitution.md` included ([[context-management]]); there is no prompt-time injection, so a bind shows at the next session start.
-- Cursor exposes no native session id: a session binds by exporting `DADAIA_SESSION_ID` (then `context bind`) or `DADAIA_CONTEXT` into its launching environment.
+- The library reads no session id from Cursor: a session binds by exporting `DADAIA_SESSION_ID` (then `context bind`), or `DADAIA_CONTEXT` alone, into its launching environment.
+- No hook runs after a tool or on a prompt, so a bind made by `context bind` lapses one day after the bind or the last session start, whichever is later ([[context-management]]).
 - Cursor decides by stdout JSON, so the wrapper answers only a deny, remapped to `{"permission": "deny", "agent_message": <reason>}`; an allow emits nothing and Cursor's own approval stays in force ([[sdd-gate-v3]]).
 - `dadaia certify`'s `cursor-live-probe` checks that `cursor-agent` answers `--version`, reporting SKIP `UNVERIFIED` when it is absent from PATH; no version floor.
 

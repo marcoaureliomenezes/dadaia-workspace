@@ -2,15 +2,21 @@
 slug: sdd-gate-v3
 title: sdd-gate-v3
 tldr: No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch and privacy checks at push.
-summary: The two-policy pre-tool gate, path classes and bind scope, fail-open boundaries, one-fix refusal shape, range-scoped git publication chokepoint, and the verdict-writer act.
+summary: The gate before a tool call and the gate before a push — what each judges, what it refuses and with which fix, and where it lets a call through.
 tags: [gate, hooks, scope, privacy, git]
 sources:
   - dadaia_workspace/hooks/pre_gate.py
   - dadaia_workspace/hooks/root_whitelist.py
   - dadaia_workspace/hooks/sdd_gate.py
   - dadaia_workspace/hooks/translate.py
+  - dadaia_workspace/hooks/_common.py
+  - dadaia_workspace/features/spec_context/gate_policy.py
+  - dadaia_workspace/core/invocation.py
+  - dadaia_workspace/core/linked_tree.py
+  - dadaia_workspace/infrastructure/runtime_transforms/hook_wrappers.py
   - dadaia_workspace/cli/commands/ci.py
   - dadaia_workspace/features/chokepoints/**
+  - dadaia_workspace/public/scripts/pre-push-ci-gate.sh
   - dadaia_workspace/public/skills/dd-bug-resolution/scripts/privacy_baseline.json
   - dadaia_workspace/infrastructure/git_objects.py
   - dadaia_workspace/core/models/git_scan.py
@@ -18,30 +24,37 @@ sources:
 
 ## Pre-tool gate
 
-- One entrypoint reads a payload once and evaluates root-whitelist then SDD gate; first block wins. An `apply_patch` payload is judged on every file its headers name, a move's destination included. A policy exception or unreadable payload fails open.
-- Root-whitelist blocks only a file-tool write that creates a new path the workspace layout classifies as slop. Editing an existing path is not a root-entry creation.
-- The SDD gate classifies writes as ADDITIVE, PROTECTED or MUTATING. ADDITIVE zones accept their declared outputs; PROTECTED paths refuse; MUTATING repository writes are scope-checked and repository checkouts accept only the audit exception.
-- A bind's scope is its context's main and associated repositories. The gate finds the session by the one session-id rule, the hook payload's id included ([[context-management]]); an identified but unbound session owns none. A write inside a worktree git linked from a repo of this workspace is in scope for any session, since opening the tree is the authorization; a folder under `worktrees/` holding no such tree inherits the owning repository's scope.
-- The gate reads no release phase or SDD artifact and acquires no lock. A permitted write records advisory presence only where the harness has a post-tool lane.
-- The gate judges file-tool writes and one shell act. Its matchers are `hook_wrappers.HOOK_DIALECTS`' rows: Claude Code registers it on its file-editing tools and `Bash`, Codex and Kimi Code on their file-editing tools only. It does not police which Python or CLI executable a shell command invokes. Missing workspace venv wrappers warn and allow.
-- The one shell act, judged where the gate's matcher holds the shell tool and the harness's registry row names a subagent key (Claude Code; Codex names one, but its matcher holds no shell tool): a command whose text, quotes and backslashes removed, holds `verdict.py` or `-m verdict` and `--verdict` is refused for every session but the dispatched `dd-code-reviewer`, with the `Agent action:` to dispatch the reviewer. A read-only mention is refused too; a glob, brace or parameter expansion of the name is not caught; a harness with no subagent key judges nothing.
+- The gate judges file-tool writes and one shell act; a file written by a shell command is not judged. Claude Code runs it on its file-editing tools and `Bash`, Codex and Kimi Code on their file-editing tools, Cursor, Devin and Copilot on every tool.
+- A patch is judged on every file it names, a move's destination included; the first refusal blocks the whole call.
+- A write that would create an entry the workspace layout does not admit is refused: at the root, in `.dadaia/`, in a closed `.dadaia/` zone, or a folder of `repos/` that no context owns or of `worktrees/` that no ALIVE one does. A `.dadaiaignore` pattern admits an entry, an existing path is never refused here, and `NotebookEdit` is not checked for this.
+- PROTECTED paths always refuse: projected files, hook wiring, the root `AGENTS.md`, the CLI's own state and session files, `.dadaiaignore`, the privacy denylist and the operator's `[protected]` globs. Anything else in the `.dadaia/` output and scratch zones is accepted.
+- `repos/<slug>/` accepts only `specs/audits/`; every other change is written in a worktree.
+- A bound session writes only to its context's main and associated repos; one with a session id and no bind owns none ([[context-management]]).
+- A session with neither a session id nor a `DADAIA_CONTEXT` bind is not held to a scope; every other check still applies to it.
+- A write inside a worktree git linked from a repo of this workspace is in scope for any session: opening the tree is the authorization. Any other folder under `worktrees/<slug>/` follows that repo's scope.
+- The gate reads no SDD artifact, so no release phase blocks a write, and it takes no lock: two sessions may write the same file.
+- The gate fails open: a missing workspace venv (with a warning), a run past 10 seconds, an unreadable payload or an error inside a check lets the call through.
+- The one shell act is writing a review verdict: a command that names `verdict.py` or `-m verdict` together with `--verdict` is refused for every session but the dispatched `dd-code-reviewer`. Only Claude Code enforces it; the other harnesses do not show the gate the shell call or do not say which agent makes it.
+- That check reads text: a command that only mentions the two is refused too, and a name spelled through a glob, a brace or a variable is not caught.
 
 ## Fix contract
 
-- Every BLOCK contains exactly one fix line, in one of three forms: `fix: <command>`, `fix: Agent action: <one act>` for an act an agent performs that no single command does, or `fix: Operator action: <one act>` only for an act the law reserves to the operator (an ADR acceptance, a secret, a `.dadaiaignore` or PROTECTED edit, a named ruling, an act outside agent reach).
-- CLI fixes are rendered by the shared command-line builder through the kernel's one spelling, with real values and no placeholder or command chain; a word the host shell cannot spell turns the line into an `Agent action:` naming that word ([[cross-platform-portability]]).
-- Root slop points to the agent's dated scratch directory; law and projection paths point to `public install`; the operator's files (`.dadaiaignore`, the privacy denylist) and `[protected]` globs to the command creating the draft directory `.dadaia/tmp`; a session record to the `context bind` of the bound context, or `context list` when unbound; other state files to the `Agent action:` to use their owning verb or script; an out-of-scope repository points to the owning context bind, or to the refused bind's fix when that bind would be refused ([[context-management]]); merge-only repository writes point to the canonical worktree list.
+- Every refusal carries one fix line, with real values: `fix: <command>`, `fix: Agent action: <one act>` for an act no single command does, or `fix: Operator action: <one act>` for what only the operator can do, such as making git runnable. A command the host shell cannot spell becomes an `Agent action:` ([[cross-platform-portability]]).
+- The fix leads to the allowed way to do the work: a scratch directory for a stray file or a draft of an operator's file, `public install` for a projected file, `context bind` for another context's repo, `worktree list` for a write under `repos/`.
 
 ## Push chokepoint
 
-- The installed pre-push hook invokes `dadaia ci push-gate-check` through the first workspace venv `dadaia` found walking up from the repo root's parent, never the repo's own `.venv`, refusing with the reinstall act when none is found, and reads git's ref lines before network I/O. It is the one git hook the library installs: a local commit, merge or branch move made with raw git meets no gate, and its work is judged at the push or at `worktree merge`.
-- First refusal wins: malformed input; branch policy; privacy scan over newly published objects.
-- Pushable branches are the principal and integration branches, the live work branch and the `wt-rc`, `wt-main` and backlog-lane branches ([[worktrees]]), each from its same-named local head: a refspec naming another local branch is refused with the `git branch -m` fix, and a non-head ref or a branch outside the gitflow with the outside-the-gitflow refusal, whose `Agent action:` lands the work by `worktree merge` on its tree. Nothing client-side refuses a push or force-push of the principal or integration branch; the rule against rewriting their history is law, and a host's branch protection is the project's own. With several local work branches the gate warns with that refusal's message and its fix as a hint, and judges the higher, kept one as the work branch; any other failure to read the work branch — a refusal, git that cannot read the repo, an unreadable path — blocks with `[pre-push] BLOCKED: <its message>` and its own fix. Git that cannot run is refused before that, at the repo-root read, with the owner's `git could not run in <repo>: …` and `fix: Operator action: make git runnable here`.
-- The privacy scan combines the operator denylist of the scanned repository's workspace (never the cwd's), less every term the scanned repo's own name equals or contains ([[bug-ledger]]), with the packaged structural baseline, checks paths and text after control-character normalization, scans tags, and never prints an unmasked secret. A baseline pattern may name file paths whose content it skips, never their path: the IPv4 pattern skips generated lock files, whose four-part versions read as addresses.
-- Already-published bytes can be amnestied only at the same path with a resolvable base. An unreadable range or git-object failure refuses rather than claiming coverage.
-- A denylist refusal's fix is one `Agent action:` to remove the listed term or path from the named unpublished commits, rewording or splitting them by hand; a tag or detached HEAD gets the `Agent action:` to push a branch, and a branch not checked out its `git switch` first. The gate offers no history rewrite; origin's history is never rewritten.
-- `push-gate-check --onto <base>` is the merge gate's form ([[worktrees]]): the same content half — the privacy scan over `<base>..HEAD` — with no branch policy, on a branch of any name, its refusal tagged `[merge]`.
-- Security review is the reviewer's security lens on the head each merge into the integration or principal branch lands, through a PR when the host has one ([[release-lifecycle]]); consumer repositories receive no library CI workflow.
+- Each repo's pre-push hook runs `dadaia ci push-gate-check` from the first workspace venv found above the repo, never from the repo's own `.venv`; with none it refuses the push. It is the only git hook installed: a commit, merge or branch move made with raw git meets no gate until the push or `worktree merge`.
+- Pushable branches are the principal, the integration, a work branch and the `wt-rc`, `wt-main` and backlog-lane branches ([[worktrees]]), each from the local branch of the same name. Another local name is refused with its `git branch -m` fix, any other branch with the `Agent action:` to land the work by `worktree merge`.
+- Tags skip the branch check but are scanned. Nothing on the client refuses a branch deletion or a force-push, not even of the principal or integration branch: that rule is law, and branch protection on the host is the project's own.
+- Without a usable `gitflow:` block in the committed `specs/constitution.md`, the gate warns with the fix and judges by the default: `main`, `develop`, `feature/<M.m.p>`.
+- With several local work branches the gate warns with the act that leaves one, and goes on. A work branch it cannot read, malformed push input, git that cannot run or an unreadable range refuses the push: it never skips what it cannot evaluate.
+- The privacy scan reads what the push publishes for the first time: file text, commit messages and tag messages. It looks for the terms of the operator's denylist, taken from the workspace that holds the repo, and for the packaged secret and address patterns. A term that the repo's own name equals or contains is not searched ([[bug-ledger]]).
+- File paths are checked against the packaged patterns only: a denylist term in a path is masked in the output, not refused.
+- Not scanned: the text of a binary file and what a file holds past 5 MB, both reported as a warning; and IPv4 addresses in generated lock files, whose version numbers look like them.
+- A value already published in the same file is not refused again; the same value in another file is, and so is any value in a file past 5 MB or in one whose exact content the push holds at two paths.
+- A refusal lists each file and line with the value masked. Its fix is to remove the term from the unpublished commits by hand; the gate never offers to rewrite published history.
+- `push-gate-check --onto <base>` runs the same scan over `<base>..HEAD` for a merge ([[worktrees]]), on a branch of any name and with no branch check.
 
 ## Dependencies
 

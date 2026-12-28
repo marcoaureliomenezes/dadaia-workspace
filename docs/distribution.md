@@ -19,8 +19,8 @@ Every field PyPI renders has exactly one home:
   the floor release-please bumps from; `pyproject.toml`'s `version` labels the build under
   development, `<release>rc<N>` for the live release's newest candidate until that release
   ships; the number proposed next lives in the open release PR, the one
-  `release-please-config.json` pins with `release-as`, else the next bump; nothing else
-  states a version. Tests, evals and the release smoke install only the current build,
+  `release-please-config.json` pins with `release-as`, else the next bump. The
+  CHANGELOG's top section equals the manifest. Tests, evals and the release smoke install only the current build,
   never a published `dadaia-workspace`.
   A `v<version>` tag exists only for a number release-please released.
 - **The summary** — `pyproject.toml`'s `description`, the tagline, byte-equal to the

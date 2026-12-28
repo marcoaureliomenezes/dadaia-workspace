@@ -21,15 +21,15 @@ by its absolute path.
 it prints `upgraded A -> B`, `repaired -> B` when the venv's build could not be read, or
 `already at A` when the workspace is current. A venv whose python cannot start is refused
 with a fix that deletes `.dadaia/.venv` and reruns the init line. The upgrade
-never writes a project repo: `.dadaia/.venv/bin/dadaia specs init --context <ctx>` then
-refreshes each project's specs law.
+writes only the git hooks of an ALIVE project repo, never a tracked file:
+`.dadaia/.venv/bin/dadaia specs init --context <ctx>` then refreshes each project's specs law.
 
 ## Level 1 — the workspace
 
 `uvx dadaia-workspace init <dir> --harness claude|codex|kimi-code|cursor|devin|copilot
-[--repo <url>] [--associated-repo <url>]… [--skip-assets]` is the only verb that works
-on an empty directory. `<dir>` is created if absent, refused with one `fix:` line if it
-holds a foreign tree, never resolved from the cwd; the `fix:` line of a refused directory,
+[--repo <url>] [--associated-repo <url>]… [--skip-assets]` creates the workspace.
+`<dir>` is created if absent, a relative one under the current directory, and refused with
+one `fix:` line if it holds a foreign tree; the `fix:` line of a refused directory,
 harness or venv bootstrap repeats the invocation's `--repo` and `--associated-repo` flags.
 It lays down:
 
@@ -55,7 +55,7 @@ To move a workspace, `.dadaia/.venv/bin/dadaia export` writes
 and `export --hard` writes `.dadaia/dist/workspace-export.tar.gz`, that JSON plus a
 secret-scanned bundle of each open lane and `wt-rc` tree and each paused one; export only
 reads the registry. `uvx dadaia-workspace init <dir> --from <artifact>` (never with
-`--repo`) installs every harness the artifact names, registers its contexts DEAD, lists a
+`--repo`) installs every harness the artifact names, or the one `--harness` names instead, registers its contexts DEAD, lists a
 context with no remote as not replicated, places the bundles in `.dadaia/dist/` and prints
 `context alive <ctx>` for each context that was ALIVE; then `worktree resume` restores each
 bundled tree.
@@ -93,8 +93,8 @@ and the open worktrees once.
 
 `specs init` (3a) brings the main repo's `specs/` to the canon: an
 absent tree is scaffolded, a dadaia tree is upgraded and its missing files filled, and a
-foreign `specs/` is moved to `specs-bkp/` (`git mv`) after consent —
-`--replace-foreign` gives it without asking. On a repo with no work branch it first cuts the
+foreign `specs/` is refused until `--replace-foreign`, the consent, moves it to `specs-bkp/`
+(`git mv`). On a repo with no work branch it first cuts the
 local one (from `origin/<work>`, else the integration branch) and commits only the scaffold (the move included) on it; it never pushes. The
 `dd-audit-project` first pass (3b) fills memory in the `wt-backlog-first-pass` lane and is done when memory holds real content (`.dadaia/.venv/bin/dadaia doctor --context <ctx>` exit 0), never by a
 stamp. `context baseline <ctx>` (3c) publishes the principal, integration and work
@@ -107,7 +107,7 @@ branches; a re-run is a no-op.
 ```
 
 `doctor` is the one instance validator, and three sections run in fixed order:
-`workspace` (the root, the harness dirs, the `.dadaia/` zones, every ALIVE repo tree —
+`workspace` (the root, the projections, the `.dadaia/` zones, every ALIVE repo tree —
 only the scoped context's when the run is scoped — the installed git hook), `specs` (the rules over one `specs/` tree) and `ledgers` (the
 ADR ledger and the own `check` of the bug, backlog, release and audit scripts).
 
@@ -118,7 +118,7 @@ runs the two tree sections; any other run outside a workspace exits 1 with the o
 workspace-not-found error.
 
 Every printed finding is one `<CODE> <verdict> <message>` line, every error-class
-finding carries one fix line (its forms are the root `AGENTS.md` map's *What is enforced*
+finding but an invalid `.dadaiaignore` line, the operator's to edit, carries one fix line (its forms are the root `AGENTS.md` map's *What is enforced*
 section), and any error-class finding exits 1. There
 is no score: the findings and the exit code are the run. `--json` mirrors it,
 `--redact` masks every foreign context name and repo slug, and `--fix` is the reaper —

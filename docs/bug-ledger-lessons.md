@@ -1,7 +1,7 @@
 # What the bug ledger taught
 
-Every recorded bug is one record in `specs/bugs/BUGS.jsonl`, appended once and keyed by id. The
-record keeps product facts: where the defect appeared, what contract failed and, after
+Every recorded bug is one record keyed by id, appended once to `specs/bugs/BUGS.jsonl` and, once
+terminal, movable to `specs/bugs/_archive/bugs_histo.jsonl`. The record keeps product facts: where the defect appeared, what contract failed and, after
 resolution, its `cause`, `solution`, `caused_by` and `fix_sha`. Git remains the history
 of that line and the authority for the implementation diff.
 

@@ -19,7 +19,8 @@ The unit is the context: one main repo where `specs/` lives, plus its associated
 
 A human reaches a bound project with `uvx dadaia-workspace init <dir> --harness <name> --repo <url>`
 and the [quickstart](quickstart.md); `uvx dadaia-workspace init --from <artifact> <dir>`
-restores a workspace that `.dadaia/.venv/bin/dadaia export` wrote.
+takes the contexts and harnesses that `.dadaia/.venv/bin/dadaia export` wrote to another
+folder or machine, where `context alive` clones each project.
 
 An agent starts at the root map, `dadaia_workspace/public/data/AGENTS.md`, then opens the
 scoped law of its area. `llms.txt` at the repository root is its index.

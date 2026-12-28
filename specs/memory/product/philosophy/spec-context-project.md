@@ -14,17 +14,19 @@ sources:
 ## The unit
 
 - A Spec Context Project is one canonical `specs/` tree owned by one main repository — the unit for memory, backlog, bugs, releases, reports and handoffs.
-- A product spanning several repositories is still one project: the context carries associated repositories, added by `dadaia context repo add` and removed by `dadaia context repo remove`, which live and die with it.
-- Specs, bind, memory, releases and backlog resolve only from the main repo, never from an associated repo's own `specs/`.
-- The main repository owns production source and `specs/`; an associated repository owns production source only.
-- A project is born in two onboarding levels: `dadaia context create --main-repo <url>` makes it ALIVE with its repos cloned and the pre-push hook installed in each, binding no session; then `dadaia specs init --context <ctx>` gives the main repo its canonical `specs/` — on a repo with no work branch it cuts the local one and commits only the scaffold on it — `dadaia context bind <ctx>`, the only binder, binds the session, the first pass fills its memory in the `wt-backlog-first-pass` lane, and `dadaia context baseline <ctx>` publishes the main repo, append-only ([[context-management]], [[specs-migration]]).
-- The project declares its gitflow — principal, integration and work-branch prefix — in the `gitflow:` block of its `specs/constitution.md`, the default customized there; the worktree verbs read the main repo's for every repo of the context, and the pre-push gate reads it from committed data, an associated repo that commits no constitution of its own following its main repo's ([[sdd-gate-v3]], [[worktrees]]).
-- A dadaia specs tree is a `specs/` whose `constitution.md` carries `specs_pattern_version` 6 or above; any other `specs/` is foreign, and only after the operator's consent is it renamed to `specs-bkp/` inside the main repo (a second backup under `specs-bkp/<UTC timestamp>/`), the one backup location, before a canonical tree replaces it.
-- `dadaia context bind <ctx>` selects a context and nothing else, changing only the record of the caller's environment session id; a session without a harness-native id exports `DADAIA_SESSION_ID` before it binds, or carries the binding in `DADAIA_CONTEXT`.
-- A bind carries a scope — the context's main repo plus its associated repos — and a MUTATING file-tool write into a repo outside it is refused with the bind that would allow it, or the refused bind's fix when that bind would itself be refused ([[context-management]]), an unbound session with an id owning no repo; a write inside a worktree git linked from a repo of this workspace is in scope whatever the bind ([[sdd-gate-v3]]).
-- A repo checkout receives only merges: agents write a repo inside its worktrees and land them by the `merge` verb of `dadaia worktree`, audits aside ([[worktrees]]).
-- Context injection fires again when the session record's `bind_id` is not the one that session's injection sentinel recorded, or a compaction marker is newer than the sentinel ([[context-management]]).
-- No phase and no mode is enforced; concurrent sessions never block each other, and overlap surfaces through git.
+- A product spanning several repositories is still one project. `dadaia context repo add` and `repo remove` change only the registry, and a removed repository's checkout stays on disk; `context alive` clones the whole set, and `context dead` refuses a dirty checkout, else pushes the commits and holds each checkout in `.dadaia/reaped/`.
+- Specs, bind, memory, releases and backlog resolve only from the main repository, never from an associated repository's own `specs/`.
+- The main repository holds production source and `specs/`; an associated one holds production source only. That is law, not a check: nothing refuses a `specs/` tree in an associated repository.
+- `dadaia context create --main-repo <url>` makes a project ALIVE: its repositories cloned, the pre-push hook installed in each, no session bound ([[context-management]]).
+- `dadaia specs init --context <ctx>` gives the main repository its canonical `specs/`; with no local work branch it cuts one and commits only the scaffold on it ([[specs-migration]]).
+- The first pass fills the project's memory in the `wt-backlog-first-pass` lane, and `dadaia context baseline <ctx>` publishes the main repository, append-only.
+- The project declares its gitflow — principal, integration and work-branch prefix — in the `gitflow:` block of its `specs/constitution.md`. The worktree verbs read the main repository's block for every repository of the context; the pre-push gate reads committed data, and an associated repository that commits no constitution follows its main one ([[sdd-gate-v3]], [[worktrees]]).
+- A dadaia specs tree is a `specs/` whose `constitution.md` carries `specs_pattern_version` 6 or above; any other is foreign. `specs init` replaces a foreign tree only with `--replace-foreign`, after moving it to `specs-bkp/` in the main repository, or to `specs-bkp/<UTC timestamp>/` when a backup exists.
+- `dadaia context bind <ctx>` is the only binder: it writes only the caller's own session record, and it refuses a DEAD context. A session without a harness-native id exports `DADAIA_SESSION_ID` before it binds, or carries the binding in `DADAIA_CONTEXT`.
+- A bind's scope is the context's main and associated repositories. A file-tool write into another context's repository is refused with the bind that would allow it, or with that bind's own fix when it would be refused; a session bound by `DADAIA_CONTEXT` alone is told to relaunch, and an unbound session with an id owns no repository ([[context-management]]).
+- A write inside a worktree git linked from a repository of this workspace is in scope whatever the bind ([[sdd-gate-v3]]).
+- A session receives its context's memory once, and again after a later bind or a compaction ([[context-management]]).
+- A context carries no phase and no mode, and the write gate reads none; concurrent sessions never block each other, and overlap surfaces through git.
 
 ## Runtime state
 

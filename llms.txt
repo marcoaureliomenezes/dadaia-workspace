@@ -4,7 +4,7 @@
 
 ## What it is
 
-- [README](README.md): one workspace folder, projects in repos inside it, governance outside every repo; the unit is the context (main repo + associated repos); documents are the lifecycle; boundaries are mechanical.
+- [README](README.md): one workspace folder, projects in repos inside it, governance outside every repo; the unit is the context (main repo + associated repos); documents are the lifecycle; boundaries are mechanical where a program can hold them, law elsewhere.
 
 ## Install
 
