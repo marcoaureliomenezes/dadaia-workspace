@@ -123,7 +123,7 @@ def test_check_accepts_lean_jobs_and_refuses_same_wave_write_overlap(
     assert messages == ["PLAN.md DAG wave 1: two jobs write src/a.py — `W:` sets overlap"]
 
 
-def test_new_spec_uses_the_seven_approved_default_sections(script: Path, tmp_path: Path) -> None:
+def test_new_spec_uses_the_approved_default_sections(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
     created = _run(script, "new", "0.6.0", "--specs", str(specs))
     assert created.returncode == 0, created.stderr
