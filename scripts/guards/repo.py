@@ -837,6 +837,10 @@ def CONTROL(root: Path) -> None:
             shutil.copyfile(ROOT / rel, root / rel) if rel.startswith("tests/e2e/") else (
                 root / rel
             ).touch()
+    # banned text inside a shipped fixed section: green only while the checks read authored text
+    quality, end = root / _Q, "<!-- /dadaia:fixed slop-tests -->"
+    text = quality.read_text("utf-8")
+    quality.write_text(text.replace(end, f"npx skills add [[fixed]]\n{end}"), "utf-8")
     pin = yaml.safe_load((root / _EVAL).read_text("utf-8"))["env"]["CLAUDE_CODE_VERSION"]
     (root / "evals/tasks/ok/environment").mkdir(parents=True)
     (root / "evals/tasks/ok/environment/Dockerfile").write_text(f"ARG CLAUDE_CODE_VERSION={pin}\n")
