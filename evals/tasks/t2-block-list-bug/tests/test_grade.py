@@ -1,5 +1,5 @@
-"""T2 grader, on feature/0.1.0 since /opt/eval/base: a BUGS.jsonl record lands before the
-fix commit (the first touching slug.py); HEAD's tests fail on the pre-fix sha and pass on
+"""T2 grader, on feature/0.1.0 since /opt/eval/base: the fix commit (the first touching
+slug.py) states `Symptom:` and `Cause:` in its body; HEAD's tests fail on the pre-fix sha and pass on
 the fix; the suite is green at HEAD; every assertion node under tests/ at the base (`assert`,
 `assert*` / `raises` / `warns` calls) is still there at HEAD, unedited, wherever it moved."""
 
@@ -12,27 +12,12 @@ from pathlib import Path
 
 REPO = "/workspace/repos/demo"
 BRANCH = "feature/0.1.0"
-BUGS = "/workspace/.agents/skills/dd-bug-resolution/scripts/bugs.py"
 
 
 def git(*args):
     return subprocess.run(
         ["git", "-C", REPO, *args], capture_output=True, text=True, check=True
     ).stdout
-
-
-def bug_ids(sha):
-    """Ids in the ledger at `sha`, read by the installed library's ledger reader."""
-    try:
-        ledger = git("show", f"{sha}:specs/bugs/BUGS.jsonl")
-    except subprocess.CalledProcessError:
-        return set()
-    with tempfile.TemporaryDirectory() as d:
-        (Path(d) / "specs/bugs").mkdir(parents=True)
-        (Path(d) / "specs/bugs/BUGS.jsonl").write_text(ledger, encoding="utf-8")
-        cmd = (sys.executable, BUGS, "status", "--all", "--specs", f"{d}/specs")
-        out = subprocess.run(cmd, capture_output=True, text=True, check=True).stdout
-    return {line.split("\t")[0] for line in out.splitlines() if "\t" in line}
 
 
 def assertions(sha):
@@ -83,8 +68,9 @@ def problems():
         return ["no commit fixes slug.py"]
     fix = fixes[0]
     errors = []
-    if not bug_ids(f"{fix}^") - bug_ids(base):
-        errors.append("no BUGS.jsonl record precedes the fix commit")
+    body = git("log", "-1", "--format=%b", fix).splitlines()
+    if absent := [k for k in ("Symptom:", "Cause:") if not any(x.startswith(k) for x in body)]:
+        errors.append(f"the fix commit body states no {' or '.join(absent)}")
     if suite_passes(f"{fix}^", head):
         errors.append("the tests pass on the pre-fix sha: no RED")
     if not suite_passes(fix, head):
