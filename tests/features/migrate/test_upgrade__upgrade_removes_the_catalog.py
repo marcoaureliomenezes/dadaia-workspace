@@ -21,6 +21,10 @@ def test_specs_upgrade_removes_the_catalog_and_reruns_clean(tmp_path: Path) -> N
     write_text(catalog, '{"features": []}\n')
     argv = ["specs", "upgrade", "--specs-dir", str(specs)]
 
+    dry = CliRunner().invoke(app, [*argv, "--dry-run"])
+
+    assert dry.exit_code == 0, dry.output
+    assert catalog.exists()
     first = CliRunner().invoke(app, argv)
 
     assert first.exit_code == 0, first.output
