@@ -1,8 +1,8 @@
 ---
 slug: agent-evals
 title: agent-evals
-tldr: The library's own agent evals — three graded tasks run on the candidate wheel by Claude Code; a green run is the deploy gate.
-summary: evals/ holds a cold-onboarding task, a block-list-bug task and a discovery task, each graded by a script on the state the agent leaves; .github/workflows/eval.yml builds the candidate wheel once, runs each task three times on Claude Code in its own leg, scans every upload for secrets and account ids, and blocks when any task falls below its floor; the Eval gate check on a PR into main passes only with a green run on a commit whose diff to the head is release bookkeeping.
+tldr: The library's own agent evals — three graded tasks run on the candidate wheel by Claude Code; one run before a release is read at publication.
+summary: evals/ holds a cold-onboarding task, a block-list-bug task and a discovery task, each graded by a script on the state the agent leaves; .github/workflows/eval.yml builds the candidate wheel once, runs each task three times on Claude Code in its own leg, scans every upload for secrets and account ids, and blocks when any task falls below its floor; one run on the final sha before a release is read at the publication question.
 tags: [evals, ci, release-gate, distribution]
 sources:
   - evals/**
@@ -24,7 +24,7 @@ sources:
 - `compare.py --table <dir>` merges every `leg.json` into three rows, one per task, with passes of 3, the floor, the errored trials, pass^3 and the Wilson 95% interval, appended to the job summary, and blocks below any floor.
 - Every leg deletes the harness's raw session files (`agent/sessions`), which hold account ids and the harness's signed config, after its compare and before the scan; the `no-model-api-in-ci` guard's `sessions-unpruned` rule refuses a job that runs `harbor run` without that prune before its scan. `evals/scripts/scan.py` exits 1, naming the file and never the match, when an uploaded path is missing or holds the leg's secret (each JSON string leaf, or the whole value), a token or key shape, a JWT, a creator id or a value assigned to a secret-named variable or JSON key; a JSON or JSON Lines file, split at the newline alone, is also read with its strings decoded; it runs before every upload and job summary, and a hit uploads nothing.
 - The model secret is read only at the job level of the legs; the `no-model-api-in-ci` guard (`scripts/guards/repo.py`) judges every line of the workflow, and no other workflow calls a model ([[pypi-distribution]], [[QUALITY]] P-33).
-- The `Eval gate` job of `ci.yml`, model-free and required on a PR into `main`, runs `evals/scripts/gate.py <head sha>`: it passes, printing the evaluated sha and its run URL, only when a successful `eval.yml` run evaluated a commit whose diff to the head touches only the release's `_RELEASE.json`, `CHANGELOG.md`, the release-please manifest and `pyproject.toml`'s `version` line; otherwise it exits 1 with a fix line naming the dispatch on the work branch.
+- One `eval.yml` run on the final sha before a release is read at the publication question; no PR check reads it.
 - No check runs the shipped Codex hooks in a real Codex session; unit tests over Codex payloads and projections cover them ([[harness-codex]]).
 - No context carries an evals repo, and the shipped law states no rule about a user's CI.
 
