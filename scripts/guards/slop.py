@@ -69,7 +69,6 @@ v39* TREE-7 -
 
 PROBE = """
 def test_guard_doctor_codes(record_property):
-    from dadaia_workspace.features.backlog.doctor import RULES as BACKLOG
     from dadaia_workspace.features.spec_context.doctor import workspace_rules
     from dadaia_workspace.features.specs.rules import RULES as SPECS
     from dadaia_workspace.features.workspace import onboarding
@@ -81,7 +80,7 @@ def test_guard_doctor_codes(record_property):
         WORKSPACE_PLANTS,
     )
 
-    rules = [*SPECS, *BACKLOG, *workspace_rules(expired_only=False, context=None)]
+    rules = [*SPECS, *workspace_rules(expired_only=False, context=None)]
     codes = {c for r in rules for c in r.codes} | {s.code for s in LEDGER_SCRIPTS} | {onboarding.CODE}
     covered = {*PLANTS, *REPORT_ONLY, *AGENT_ACTION, *WORKSPACE_PLANTS}
     record_property("doctor", {"codes": sorted(codes), "covered": sorted(covered)})

@@ -120,7 +120,7 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph features["dadaia_workspace/features"]
-      pkgs["backlog · capabilities · certification · chokepoints · export · migrate · public · reconcile · spec_context · specs · workspace"]
+      pkgs["capabilities · certification · chokepoints · export · migrate · public · reconcile · spec_context · specs · workspace"]
     end
     container["container.py"] --> features
     features --> core["core"]

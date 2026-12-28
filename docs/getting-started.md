@@ -136,9 +136,9 @@ the candidate's `rc-<N>/wt-rc`, its integration branch, for steps 2, 3, 4 and 6;
 `rc-<N>/job-<n>/wt-main` and its `wt-task-<kkk>` trees from step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
 runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `pause`, `resume`.
 
-1. **Demand enters the backlog.** Only the operator creates demand;
-   `python3 .agents/skills/dd-backlog-definition/scripts/backlog.py new <slug> --relates <slugs>|none --specs <specs-dir>`
-   appends one `active[]` entry born `idea`, and every later status binds `intents[]` that resolve to a code, catalog, doc or invariant anchor.
+1. **Demand enters the backlog.** An entry is the operator's demand, or the one line a review or an implementation names;
+   `python3 .agents/skills/dd-backlog-definition/scripts/backlog.py new <slug> --specs <specs-dir>`
+   appends one `active[]` entry born `idea`: a title, three lines, a date and a source, its research in `specs/backlog/research/<slug>.md`.
 2. **Birth the release.**
    `python3 .agents/skills/dd-release-implementation/scripts/release.py new <M.m.p> --specs <specs-dir>`
    writes a `SPEC.md` stub in `specs/releases/<M.m.p>/rc-<N>/` and `_RELEASE.json` in

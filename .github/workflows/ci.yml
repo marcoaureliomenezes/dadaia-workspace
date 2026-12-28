@@ -342,7 +342,7 @@ jobs:
       - name: Install package
         run: pip install -e .
       # Runs the ONE doctor over the checked-out tree (0.4.7 FR5; was `backlog doctor`,
-      # v0.1.25 R1/ADR-D). Its `ledgers` section carries BL-SCHEMA/CONFLICT/STALE and its
+      # v0.1.25 R1/ADR-D). Its `ledgers` section runs the record ledgers' checks and its
       # `specs` section the SPEC-DOC + RELEASE-TREE rules over committed repository truth;
       # any error-class finding fails the job. An absent document is trivially clean.
       - name: doctor

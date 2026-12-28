@@ -49,8 +49,7 @@ def catalog_text(catalog: Catalog) -> str:
     return json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
 
 
-#: The canonical, ANCHOR-STABLE catalog section heading. Backlog intents bind doc anchors
-#: like `memory/product/index.md#feature-catalog` — regeneration never renames it.
+#: The catalog section heading; regeneration never renames it.
 HEADING = "## Feature catalog"
 # No trailing newline: sections are "\n".join-ed, so a trailing "\n" here would insert a
 # blank line between the separator row and the first data row, breaking the GFM table.

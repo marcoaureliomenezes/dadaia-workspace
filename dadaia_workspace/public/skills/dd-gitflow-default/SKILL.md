@@ -53,7 +53,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 | # | Tree | Write | Message |
 |---|---|---|---|
 | 1 | `wt-main`, `wt-backlog-<slug>`, `wt-change-<slug>`, `wt-rc (closure)` | Bug registration: `specs/bugs/BUGS.jsonl` | `chore(bugs): report <id>` |
-| 2 | `wt-backlog-<slug>`, `wt-rc` (reconcile) | Backlog entry or exit: `specs/backlog/BACKLOG.json`, `specs/backlog/_archive/backlog_histo.jsonl` | `chore(backlog): …` |
+| 2 | `wt-backlog-<slug>`, `wt-rc` (reconcile) | Backlog entry or exit: `specs/backlog/BACKLOG.json`, `specs/backlog/_archive/backlog_histo.jsonl`, `specs/backlog/research/*.md` | `chore(backlog): …` |
 | 2 | `wt-backlog-<slug>`, `wt-rc` (define) | ADR proposal: `specs/ADRs/decisions.jsonl` | `docs(adr): propose <slug>` |
 | 2 | `wt-rc` (define, reconcile), a `wt-backlog-<slug>` lane | ADR acceptance or rejection: `specs/ADRs/decisions.jsonl` | `docs(adr): accept <slug>` or `docs(adr): reject <slug>` |
 | 3 | a `wt-task-<kkk>`, `wt-change-<slug>` or open `wt-hotfix` tree, `wt-rc (closure)` | Defect fix: `<code>` and the tracked `specs/**/AGENTS.md` mirrors its own scaffold or template change re-renders, by the doctor's render; the body carries `Symptom:`, `Cause:` and, when the introducing commit is known, `Caused-by:`; a new regression test lands first as a `test(` commit | `fix(<id>): <cause>`; a recorded bug `fix(bugs): <id> — <cause>`; a group names its N ids |

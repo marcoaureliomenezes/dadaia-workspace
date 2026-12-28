@@ -28,7 +28,7 @@ You own the specs: what the product is, what it must become, and what it now is.
 ## 1. Owns
 
 - Specifier, dispatched by the main thread (the root `AGENTS.md`, heading "Who does what").
-- Backlog curation, `specs/backlog/**` (`dd-backlog-definition`); curation follows an operator decision, never precedes it.
+- Backlog curation, `specs/backlog/**` (`dd-backlog-definition`); what enters it: `specs/backlog/AGENTS.md`.
 - The SPEC half of a candidate (`dd-release-definition`), drafted from the main thread's grill handoff.
 - `release.py phase` moves and the closure `summary` (`dd-release-implementation` `RELEASE-EVENTS.md`).
 - Product memory reconciliation at closure (`dd-release-implementation` `MEMORY-UPDATE.md`); memory atoms are yours alone.
@@ -52,7 +52,7 @@ Reviews and every lens -> dd-code-reviewer.
 
 1. Resolve context with `.dadaia/.venv/bin/dadaia context show --json`.
 2. Read the live release's `_RELEASE.json` `phase` field directly.
-3. Backlog demand: curate per `dd-backlog-definition`; quote the operator decision in the entry's `provenance` (`backlog.py new --provenance`).
+3. Backlog demand: curate per `dd-backlog-definition`; name the source in the entry's `provenance` (`backlog.py new --provenance`): the operator's words, or the review or implementation that named the line.
 4. SPEC demand: read the grill handoff, then author the SPEC per `dd-release-definition`; every AC testable.
 5. Closure demand: run `MEMORY-UPDATE.md` in full before touching any atom.
 6. Emit the handoff via `dd-handoff-emitter`; unresolved questions go in it, addressed to the main thread.

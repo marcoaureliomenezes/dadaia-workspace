@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T03:37:44Z",
+  "generated_at": "2026-12-28T04:19:31Z",
   "features": [
     {
       "rank": 1,
@@ -659,7 +659,7 @@
         "compliance",
         "privacy"
       ],
-      "token_estimate": 3875,
+      "token_estimate": 3842,
       "depends_on": [
         "public-asset-distribution",
         "sdd-gate-v3",
@@ -681,7 +681,6 @@
         "dadaia_workspace/public/schemas/memory/**",
         "dadaia_workspace/features/spec_context/doctor.py",
         "dadaia_workspace/features/spec_context/sweep.py",
-        "dadaia_workspace/features/backlog/doctor.py",
         "dadaia_workspace/infrastructure/ledger_scripts.py",
         "dadaia_workspace/features/reconcile/**",
         "dadaia_workspace/cli/commands/reconcile.py"
@@ -760,8 +759,8 @@
       "slug": "backlog-ledger",
       "title": "backlog-ledger",
       "area": "sdd",
-      "tldr": "The operator's demand queue: BACKLOG.json active[] plus one histo record per exit; backlog.py writes it, dadaia doctor judges bound subjects.",
-      "summary": "The backlog ledger — specs/backlog/BACKLOG.json holding every live entry in active[], and _archive/backlog_histo.jsonl holding one terminal record per exited slug; backlog.py is the one writer and validator, and the doctor's ledgers section resolves each entry's bound intents.",
+      "tldr": "The operator's demand queue: BACKLOG.json active[] plus one histo record per exit; backlog.py writes and checks it.",
+      "summary": "The backlog ledger — specs/backlog/BACKLOG.json holding every live entry in active[], and _archive/backlog_histo.jsonl holding one terminal record per exited slug; backlog.py is the one writer and validator, which the doctor's ledgers section runs.",
       "path": "specs/memory/product/sdd/backlog-ledger.md",
       "tags": [
         "sdd",
@@ -769,7 +768,7 @@
         "ledger",
         "governance"
       ],
-      "token_estimate": 1135,
+      "token_estimate": 941,
       "depends_on": [
         "agent-orchestration",
         "worktrees",
@@ -779,9 +778,7 @@
         "workspace-doctor"
       ],
       "sources": [
-        "dadaia_workspace/public/skills/dd-backlog-definition/**",
-        "dadaia_workspace/features/backlog/**",
-        "dadaia_workspace/core/models/backlog.py"
+        "dadaia_workspace/public/skills/dd-backlog-definition/**"
       ]
     },
     {

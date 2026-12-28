@@ -1273,7 +1273,7 @@ CHECKS: dict[str, Check] = {
     ),
     "features-map-matches-architecture": (
         features_map_matches_architecture,
-        {"stale-node": _edit(_A, 'pkgs["backlog', 'pkgs["ghost · backlog')},
+        {"stale-node": _edit(_A, 'pkgs["capabilities', 'pkgs["ghost · capabilities')},
     ),
     "ci-triggers-gitflow": (
         ci_triggers_gitflow,

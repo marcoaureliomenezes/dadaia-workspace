@@ -1,7 +1,7 @@
 """CLI command: ``dadaia doctor``, the one compliance surface.
 
 Three sections in fixed order — ``workspace`` (zones, root, harness dirs), ``specs``
-(the SPEC-DOC rules), ``ledgers`` (BL-SCHEMA/CONFLICT/STALE) — collected
+(the SPEC-DOC rules), ``ledgers`` (the record ledgers) — collected
 from one rule registry (:mod:`dadaia_workspace.core.doctor_rules`), rendered by one
 grammar, exited by one rule.
 
@@ -42,7 +42,6 @@ from dadaia_workspace.core.exceptions import (
 )
 from dadaia_workspace.core.specs_version import NO_TREE, state
 from dadaia_workspace.core.workspace_resolver import resolve_workspace_root
-from dadaia_workspace.features.backlog import doctor as backlog_doctor
 from dadaia_workspace.features.spec_context.doctor import (
     EXPIRE_STEPS,
     REAP_STEPS,
@@ -120,9 +119,9 @@ def _ledgers_section(
     specs_dir: Path | None,
     seen: set[str] | None = None,
 ) -> SectionReport:
-    """The `ledgers` section — three contributors, one name.
+    """The `ledgers` section — two contributors, one name.
 
-    The backlog document's BL-* rules, the ADR ledger's own reader, and the four ledger
+    The ADR ledger's own reader and the four ledger
     SCRIPTS: each ledger with a writer script is validated by THAT script's
     `check`, run as a subprocess here. The doctor holds no second implementation of any
     ledger schema — this is the one delegation point.
@@ -132,11 +131,8 @@ def _ledgers_section(
     if specs_dir is None or state(specs_dir)[0] in NO_TREE:
         return _empty_section("ledgers")
 
-    tracked = container.build_git_client().tracked(specs_dir.parent)
-    context = backlog_doctor.build_context(specs_dir, tracked)
     return merge_sections(
         [
-            run_section("ledgers", backlog_doctor.RULES, context, root, specs_dir, seen),
             run_section("ledgers", doctor_adr.LEDGER_RULES, specs_dir, root, seen=seen),
             SectionReport(name="ledgers", findings=tuple(script_findings(specs_dir))),
         ]

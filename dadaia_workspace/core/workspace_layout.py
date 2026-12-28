@@ -492,6 +492,7 @@ SPECS_CANON: tuple[CanonEntry, ...] = (
     CanonEntry("backlog/AGENTS.md", "backlog", True),
     CanonEntry("backlog/BACKLOG.json", "backlog", True),
     CanonEntry("backlog/_archive/backlog_histo.jsonl", "backlog", True),
+    CanonEntry("backlog/research/<slug>.md", "backlog"),
     CanonEntry("bugs/AGENTS.md", "bugs", True),
     CanonEntry("bugs/BUGS.jsonl", "bugs"),
     CanonEntry("bugs/_archive/bugs_histo.jsonl", "bugs", True),

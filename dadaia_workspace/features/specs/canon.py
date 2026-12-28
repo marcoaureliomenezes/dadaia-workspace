@@ -27,7 +27,7 @@ The canon — the ONLY members permitted under ``specs/``:
 
     releases/{AGENTS.md, _archive/{releases_histo.jsonl, <M.m.p>/**},
               <M.m.p>/{_RELEASE.json, rc-<N>/{SPEC.md, PLAN.md, TASKS.md}}}
-    backlog/{AGENTS.md, BACKLOG.json, _archive/backlog_histo.jsonl}
+    backlog/{AGENTS.md, BACKLOG.json, _archive/backlog_histo.jsonl, research/<slug>.md}
     bugs/{AGENTS.md, BUGS.jsonl, _archive/bugs_histo.jsonl}
     audits/{AGENTS.md, _archive/audits_histo.jsonl,
             <YYYYMMDD-slug>/{AUDIT.md, FINDINGS.jsonl}}

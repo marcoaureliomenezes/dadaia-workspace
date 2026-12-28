@@ -116,8 +116,8 @@ entry held, an EPHEMERAL one deleted.
 `active[]` — the operator's demand queue; from the workspace root `--specs` names the
 context's specs tree, since no `specs/` sits at or above the cwd. The script is the
 document's one writer and validator: every write validates the bytes it is about to
-commit. Only the operator creates demand, and the document is written in a `<v>/wt-backlog-<slug>`
-lane.
+commit. An entry is the operator's demand, or the one line a review or an implementation names, and
+the document is written in a `<v>/wt-backlog-<slug>` lane.
 
 ## 6. The first release
 

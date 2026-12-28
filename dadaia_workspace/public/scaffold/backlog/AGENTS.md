@@ -15,9 +15,9 @@ Scope: this file governs only `specs/backlog/`.
 
 ## 2. Authoring rules
 
-- `<slug>` matches `$defs.slug` of backlog-v1.
-- A new entry has `status: idea`; a later lowercase live token (`candidate`, …) is a hand edit, which `BACKLOG_PY check --specs <specs-dir>` validates (§4).
-- `relates` is required while `active[]` holds an entry (`--relates <slugs>|none`); `intents` is optional (§4).
+- An entry is a title, a description of at most three lines, its date (`opened`) and its source (`provenance`); `<slug>` matches `$defs.slug` of backlog-v1.
+- The research that supports an idea lives in `specs/backlog/research/<slug>.md`, never in the entry.
+- A new entry has `status: idea`; a later lowercase live token (`candidate`, …) is a hand edit, which `BACKLOG_PY check --specs <specs-dir>` validates.
 - An entry leaves only by `BACKLOG_PY exit <slug> --disposition … --specs <specs-dir>`, which removes the `active[]` object and appends its one histo record.
 
 ## 3. Terminal disposition tokens
@@ -25,29 +25,7 @@ Scope: this file governs only `specs/backlog/`.
 - An entry exits with one disposition of the vocabulary `BACKLOG_PY exit --help` lists: a delivery or supersession carries the release id in `release`, a rejection a one-line `reason`, a `to-bug` the id of its `BUGS.jsonl` record in `reason` — registration and exit share one `backlog` worktree.
 - A postponed item stays in `active[]` with its status unchanged — it never exits.
 
-## 4. Idea-stage freedom vs bound intents
-
-- `idea` — an unbound brainstorm; no `intents` array required; doctor-clean with no further edits.
-- `candidate` and beyond — the entry must carry a typed `intents[]` array; every subject must resolve to a canonical anchor.
-- `BACKLOG_PY check --specs <specs-dir>` (`LEDGER-BACKLOG-SCHEMA`) refuses a malformed `intents[]`, an invalid `status` or an entry past `idea` with no `intents[]`.
-
-```json
-{"subject": {"kind": "code", "ref": "src/billing/models.py#Invoice"},
- "change": "what changes about this subject"}
-```
-
-### 4.1 The subject kinds
-
-| kind | ref shape | derived from |
-|---|---|---|
-| `code` | `path/to/file[#word]`, any language | the repo's git paths; `#word` must occur in the file |
-| `catalog` | a `catalog.json` feature slug | `specs/memory/product/catalog.json` |
-| `doc` | a SPEC-DOC id or memory heading | `specs/memory/**/*.md` |
-| `invariant` | an `INV-*` identifier | `INV-*` ids in `specs/memory/**/*.md` |
-
-- Every ref is judged only by the doctor's `BL-SCHEMA`, which names the ref it cannot resolve.
-
-## 5. Relationship to releases
+## 4. Relationship to releases
 
 - The pick is the SPEC's `**Origin:** backlog:<ids>` line; no status is written at pick time.
 - `exit --disposition delivered --release <id>` is refused unless that SPEC's Origin names the slug.
