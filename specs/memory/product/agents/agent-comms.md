@@ -29,7 +29,7 @@ sources:
 
 ## Candidate readout
 
-- `verdict.py stats <M.m.p>-rc<N> [--specs <dir>]` prints one candidate's table, each metric with its value and target, from the ledgers, the verdicts and git, never a remote: fix-induced bugs, first-pass approval, closure duration, commits after closure, memory drift and rebuild-due patches.
+- `verdict.py stats <M.m.p>-rc<N> [--specs <dir>]` prints one candidate's table, each metric with its value and target, from the ledgers, the verdicts and git, never a remote: fix-induced bugs, first-pass approval, closure duration, commits after closure and memory drift.
 - The bug metrics count the bugs closed from the previous candidate's CLOSURE to this one's, or to now while it is open, so each bug counts in one candidate ([[bug-ledger]]).
 - First-pass approval is the share of trees, lanes included, whose first verdict between the candidate's birth and its CLOSURE is `APPROVED`; only verdicts of the context that owns the repo count.
 - Closure duration runs from CLOSURE to the first merge on the integration branch that holds the closure commit. Commits after closure leave out ledger, memory, release-state and audit commits and `block:` fixes. Memory drift is read for the newest candidate only.

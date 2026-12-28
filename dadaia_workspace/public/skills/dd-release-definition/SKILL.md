@@ -23,7 +23,7 @@ description: >
 
 - The pick ranks its set into waves: law, skills and dev loop; shared foundation; features and bugs; promote-facing.
 - Before the grill, read every unit the picked set touches and its ledger slice (its history per `dd-bug-resolution/LINEAGE.md` §The filter).
-- REBUILD is mandatory when `bugs.py` reports it due (`dd-bug-resolution/LINEAGE.md` §The filter), the demand changes its fundamental behaviour, the change would need a layer (`dd-code-review` SLOP.md S5), or its contract contradicts the demand; the engineer and the reviewer judge these triggers.
+- REBUILD is mandatory on any trigger the engineer and the reviewer judge: the unit's bug history shows a fix that corrected an earlier fix of it (`dd-bug-resolution/LINEAGE.md` §The filter), the demand changes its fundamental behaviour, the change would need a layer (`dd-code-review` SLOP.md S5), or its contract contradicts the demand.
 - A change that rebuilds or deletes a grammar, format, public name or fix line names its consumers; a read-only `dd-researcher` pre-mortem precedes the SPEC approval and the SPEC answers each hit.
 
 ## 3. The mandatory grill

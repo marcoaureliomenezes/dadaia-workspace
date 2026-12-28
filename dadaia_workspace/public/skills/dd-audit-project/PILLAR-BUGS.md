@@ -19,9 +19,9 @@ record whose `ts` or `closed_at` falls inside that window.
 - A fix-induced bug is such a record with `caused_by` naming that prior bug.
 - A contradicted `caused_by: none` is a finding.
 
-## The nine forensic metrics
+## The eight forensic metrics
 
-A pillar-1 run reporting fewer than nine is incomplete. Each metric reports the window's
+A pillar-1 run reporting fewer than eight is incomplete. Each metric reports the window's
 value against the previous audit's `AUDIT.md`, from git history, where it was committed before `audit.py close` removed it. Metrics 7 and 8 have target 0.
 
 | # | Metric | Definition / evidence |
@@ -34,7 +34,6 @@ value against the previous audit's `AUDIT.md`, from git history, where it was co
 | 6 | Test-layer bug share | `component` starts with `tests/` |
 | 7 | Scanner-vs-prose recurrence | scanner-term symptom and a fix touching only docs/tests |
 | 8 | Sweep closures as `resolved` | resolved records whose fix commit (id-line query) touches no production path |
-| 9 | REBUILD share | resolved records with `caused_by != none` whose named fix commit identifies a REBUILD |
 
 Metric 5's hand-kept files are those that list by hand what code could derive: ignore lists, digest or baseline ledgers, golden fixtures, literal name inventories.
 
