@@ -26,7 +26,7 @@ sources:
 - It never carries a job or task tree, a `wt/*` branch with no tree, or the unpushed commits of a repo's own checkout under `repos/<slug>/`.
 - Every bundle is scanned with the pre-push denylist and baseline ([[sdd-gate-v3]]) before the archive is written, a repo's own name allowed in its own bundle; any hit refuses with the masked findings and writes no archive. The scan writes nothing into the repo.
 - A git failure in the scan refuses with git's own reason and one fix line for its cause. A damaged pause bundle is an `Operator action:` to rule whether it is restored from a copy or discarded; an agent never deletes paused work.
-- A symlinked bundle refuses, and so does a bundle whose repo is not checked out, with `context alive <ctx>`: it cannot be scanned against its repo. Export runs no visibility probe and calls no host CLI.
+- A symlinked bundle refuses, and so does a bundle whose repo is not checked out, with `context alive <ctx>`: it cannot be scanned against its repo.
 - `.dadaia/dist/` admits only `spec-contexts.json`, `workspace-export.tar.gz` and a folder per registered repo slug, so [[workspace-doctor]]'s `--fix` never moves an artifact or a pause bundle.
 
 ## `init DIR --from <artifact>`
@@ -43,7 +43,7 @@ sources:
 
 ## Runtime state
 
-`.dadaia/dist/` (the two artifacts and the bundles); `.dadaia/states/spec_contexts.json` (read by export, new DEAD records by `init --from`).
+`.dadaia/dist/` (the two artifacts and the bundles); `.dadaia/states/harness_profile.json` (read by export, written by `init --from`); `.dadaia/states/spec_contexts.json` (read by export, new DEAD records by `init --from`).
 
 ## Dependencies
 
