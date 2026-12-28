@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "memory-frontmatter-v1",
   "title": "Memory atom frontmatter (markdown source)",
-  "description": "Validates ONLY the YAML frontmatter block of a memory .md atom. The markdown body is intentionally NOT schema-validated — body shape is enforced by the curated-heading lint. additionalProperties:false makes stray metadata a hard author-time error. Five fields plus the optional `sources`. The catalog carries `tldr` for every atom, and `area` (the atom\u2019s directory) is the grouping, derived rather than typed; no hand-kept `category` exists.",
+  "description": "Validates ONLY the YAML frontmatter block of a memory .md atom. The markdown body is intentionally NOT schema-validated — body shape is enforced by the curated-heading lint. additionalProperties:false makes stray metadata a hard author-time error. Five fields plus the optional `sources`. An atom\u2019s grouping is its directory, derived rather than typed; no hand-kept `category` exists.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,18 +21,18 @@
     "title": {
       "type": "string",
       "minLength": 1,
-      "description": "Human-readable atom title (used in catalog + panel)."
+      "description": "Human-readable atom title."
     },
     "tldr": {
       "type": "string",
       "minLength": 1,
       "maxLength": 160,
-      "description": "One-sentence abstract; first-pass filter in the lean session payload."
+      "description": "One-sentence abstract of the atom."
     },
     "summary": {
       "type": "string",
       "minLength": 1,
-      "description": "1-2 sentence abstract; the 'should I self-pull this?' signal in the catalog."
+      "description": "1-2 sentence abstract of the atom."
     },
     "tags": {
       "type": "array",
@@ -41,7 +41,7 @@
         "minLength": 1
       },
       "uniqueItems": true,
-      "description": "Free-form topic tags for catalog filtering."
+      "description": "Free-form topic tags."
     },
     "sources": {
       "type": "array",

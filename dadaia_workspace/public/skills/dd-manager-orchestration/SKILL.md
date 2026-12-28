@@ -19,6 +19,8 @@ description: >
    task_id: <Job <n> or the review target>
    worktree: <path>
    ```
+
+   When an atom the dispatch would name is on the worklist of `release.py drift`, the dispatch names the code path that atom describes instead.
 4. Reports land where the root `AGENTS.md`, heading "Where things are written", says; a report feeding another agent gets a handoff under `.dadaia/handoff/<context>/`.
 5. Open, merge and clean worktrees with `.dadaia/.venv/bin/dadaia worktree` (verbs: its `--help`; rules: `worktrees/AGENTS.md`).
 6. One fresh agent per job, its whole scope in its first prompt; a changed scope is a new dispatch, and an agent that stops early leaves the rest to a new dispatch against the same tree (who writes in a tree and when: `worktrees/AGENTS.md`, heading "The tree").
