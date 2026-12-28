@@ -28,14 +28,15 @@ Memory is current product truth: what the product is now, never how it got there
 - `product/index.md` is the photo page, at most 200 lines, hand-written by the pass: what the product is; one line per capability with its entry point and atom path; the tech names; known limits; standing product decisions. Every session loads it; atoms are read on demand.
 - A product decision in force that an agent must respect is one line, with its reason, on the photo page, written in the turn the operator rules. `constitution.md` holds his decisions on how the project is run. One decision has one home.
 - While a release stays open, the pass runs on the operator's order.
-- An atom describes what a feature does for its user, its boundaries, its current behavior; an architecture principle found in one belongs in canonical memory.
+- Each atom item states one behaviour, limit or boundary as the feature's user sees it; an internal code name appears only when the user types or edits it (a verb, a flag, a file).
+- What another law file states is a link in an atom, and an architecture principle belongs in canonical memory.
 - Every atom declares `sources:` — the repo path globs of the code it describes.
 - The pass: `dd-release-implementation`'s `MEMORY-UPDATE.md`.
 
 ## 4. Tree, format, validation
 
 - `MEMORY_PY` = `python3 .agents/skills/dd-spec-navigator/scripts/memory.py`.
-- `MEMORY_PY check --specs <specs-dir>` (`LEDGER-MEMORY-SCHEMA`) fails when an atom does not read; `MEMORY_PY drift --since <sha> --specs <specs-dir>` lists what a window left stale.
+- `MEMORY_PY check --specs <specs-dir>` (`LEDGER-MEMORY-SCHEMA`) fails when an atom does not read; `MEMORY_PY drift --since <sha> --specs <specs-dir>` prints the memory worklist over a window.
 - Frontmatter `memory-frontmatter-v1`, applied by `LINT-1`: `slug`, `title`, `tldr`, `summary`, `tags` on every atom, `sources` on every product atom; a stray field is a hard error.
 - Body: curated headings only; `[[slug]]` wikilinks resolve by slug, never a path; no history heading, and no history line — a date or a release, candidate, task or FR id anywhere, or a history phrase in a product atom, is a `LINT-1` history-line error.
 - Fix findings at the source atom.

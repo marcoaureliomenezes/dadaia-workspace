@@ -91,7 +91,7 @@ def _parser() -> argparse.ArgumentParser:
             )
         if verb == "memory":
             for name in ("--reviewed", "--changed"):
-                command.add_argument(name, default="", help="comma-separated atom slugs")
+                command.add_argument(name, default="", help="comma-separated memory file slugs")
         if verb in ("check", "drift"):
             command.add_argument("--json", action="store_true", help="emit findings as JSON")
     return parser
@@ -144,7 +144,7 @@ def _drift(args: argparse.Namespace, specs: Path) -> int:
         specs, drift.reach(specs.parent, window_start(specs.parent, live_release(specs)))
     )
     print(json.dumps(report, indent=2) if args.json else drift.render(report))
-    return 1 if report["atoms"] or report["uncovered"] else 0
+    return 1 if drift.pending(report) else 0
 
 
 def _memory(args: argparse.Namespace, specs: Path) -> int:

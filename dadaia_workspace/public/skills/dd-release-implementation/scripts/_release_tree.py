@@ -192,31 +192,30 @@ def _directory_findings(release_dir: Path, specs: Path) -> list[dict[str, Any]]:
 
 def memory_errors(specs: Path, entry: dict[str, Any]) -> list[Refusal]:
     """Why *entry* reconciles nothing over its own [since, until], each with the act that
-    clears it: what the `memory` verb refuses on. A name is valid when its atom matched the
-    window's worklist or its own file moved in the window."""
+    clears it: what the `memory` verb refuses on. Every memory file is named, by no other
+    slug, and a `changed` one moved in the window."""
     since, until = str(entry.get("since")), str(entry.get("until"))
     worklist = drift.report(specs, since, until)
     reviewed, changed = (
         [str(s) for s in entry.get(name) or []] for name in ("reviewed", "changed")
     )
-    paths = {str(f["slug"]): str(f["path"]) for f in drift.entries(specs)}
+    paths = {str(f["slug"]): str(f["path"]) for f in worklist["files"]}
     moved = set(drift.git(specs.parent, "diff", "--name-only", since, until))
-    listed = [str(atom["slug"]) for atom in worklist["atoms"]]
-    valid = set(listed) | {slug for slug, path in paths.items() if path in moved}
     run = f"run `{SCRIPT.inline('memory', specs=specs)}`"
-    errors = [Refusal(f"worklist entry {e!r} is in neither --reviewed nor --changed",
-                      act("agent", f"{run} with {e!r} in --reviewed, or in --changed once its atom is rewritten"))
-              for e in listed if e not in {*reviewed, *changed}]  # fmt: skip
+    errors = []
+    if unnamed := ", ".join(repr(s) for s in paths if s not in {*reviewed, *changed}):
+        errors.append(Refusal(f"memory files {unnamed} are in neither --reviewed nor --changed",
+                              act("agent", f"{run} with {unnamed} in --reviewed, or in --changed once rewritten")))  # fmt: skip
     errors += [Refusal(f"unit {u!r} is covered by no atom",
                        act("agent", f"write an atom whose `sources` glob covers the unit, commit it, then {run} "
                            "with that atom in --changed"))
                for u in worklist["uncovered"]]  # fmt: skip
-    errors += [Refusal(f"{e!r} is not in the window's worklist",
-                       act("agent", f"{run} naming only atoms `drift` lists or atoms created or rewritten in the window"))
-               for e in sorted({*reviewed, *changed} - valid)]  # fmt: skip
+    errors += [Refusal(f"{e!r} is no memory file's slug",
+                       act("agent", f"{run} naming only the slugs `drift` prints"))
+               for e in sorted({*reviewed, *changed} - set(paths))]  # fmt: skip
     return errors or [Refusal(f"--changed names {slug!r}, whose atom did not move since {since}",
                               act("agent", f"{run} with {slug!r} in --reviewed"))
-                      for slug in changed if slug in paths and paths[slug] not in moved]  # fmt: skip
+                      for slug in changed if paths[slug] not in moved]  # fmt: skip
 
 
 def _memory_findings(specs: Path, live: Live) -> list[dict[str, Any]]:
@@ -229,7 +228,7 @@ def _memory_findings(specs: Path, live: Live) -> list[dict[str, Any]]:
     message = (f"release has no `kind: memory` log entry stamped at or after implemented.ts "
                f"{stamp!r} — no memory pass covers what it ships")  # fmt: skip
     fix = act("agent", f"run `{SCRIPT.inline('drift', specs=specs)}`, judge its worklist, then run "
-           f"`{SCRIPT.inline('memory', specs=specs)}` with the atom slugs the memory pass reviewed as "
+           f"`{SCRIPT.inline('memory', specs=specs)}` with the memory file slugs the pass reviewed as "
            "--reviewed and changed as --changed")  # fmt: skip
     return [_findings.finding(CODE, f"releases/{live.release_id}/{STATE}", 1, message, fix)]
 

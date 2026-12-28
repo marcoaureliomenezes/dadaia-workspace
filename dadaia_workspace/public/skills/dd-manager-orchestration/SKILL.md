@@ -20,7 +20,7 @@ description: >
    worktree: <path>
    ```
 
-   When an atom the dispatch would name is on the worklist of `release.py drift`, the dispatch names the code path that atom describes instead.
+   When `release.py drift` prints a `DELETE` or `UPDATE` line under an atom the dispatch would name, the dispatch names the code path that atom describes instead.
 4. Reports land where the root `AGENTS.md`, heading "Where things are written", says; a report feeding another agent gets a handoff under `.dadaia/handoff/<context>/`.
 5. Open, merge and clean worktrees with `.dadaia/.venv/bin/dadaia worktree` (verbs: its `--help`; rules: `worktrees/AGENTS.md`).
 6. One fresh agent per job, its whole scope in its first prompt; a changed scope is a new dispatch, and an agent that stops early leaves the rest to a new dispatch against the same tree (who writes in a tree and when: `worktrees/AGENTS.md`, heading "The tree").
@@ -45,7 +45,7 @@ description: >
 - Seven kinds of stop reach him: the grill (one batch, only where no defensible default exists); the approval of a candidate; a costly decision of the classes that open an ADR (`specs/ADRs/AGENTS.md`, heading "Shape"); publication; an act in production; the removal of a test; the change of a gate. Any other act the law reserves to him waits with them while independent jobs continue.
 - Everything else the main thread decides, noting it as it decides, a `note` in `_RELEASE.json`: `decided: <choice>, over <alternative>; undo: <how>`. It is committed in the candidate's tree between hand-backs; with no candidate tree open it is held in the status and committed when the next one opens.
 - The status has three lines, given at the start of a session, at each stop that waits for him and when he asks:
-  1. where we are: each open class with its number, the candidates merged since the last memory pass and the worklist count of `release.py drift`;
+  1. where we are: each open class with its number, the candidates merged since the last memory pass and the count of `DELETE`, `UPDATE`, `THIN` and `ADD` lines of `release.py drift`;
   2. what waits for him: the exact act and what it blocks;
   3. what was decided for him.
 - It is read from the `note` entries of `_RELEASE.json`, the PLAN's lists, `.dadaia/.venv/bin/dadaia worktree list` and `release.py drift`.

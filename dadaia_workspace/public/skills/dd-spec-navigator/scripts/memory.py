@@ -3,8 +3,8 @@
 
 Stdlib only; it writes nothing.
 
-``memory.py <verb> --specs <path>``. `drift` reports the atoms a commit window left stale and
-what code no atom covers; `check` reports each way the atoms do not read.
+``memory.py <verb> --specs <path>``. `drift` prints what each memory file needs and what
+code no atom covers; `check` reports each way the atoms do not read.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from _specs import find_specs, refuse
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="verb", required=True)
-    drift = sub.add_parser("drift", help="what a commit window left stale, and what no atom covers")
+    drift = sub.add_parser("drift", help="what each memory file needs, and what no atom covers")
     drift.add_argument("--since", required=True, help="the window start: a commit sha")
     validate = sub.add_parser("check", help="validate that every atom reads")
     for command in (drift, validate):
@@ -45,10 +45,10 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _drift(args: argparse.Namespace, specs: Path) -> int:
-    """The worklist for the window, exit 1 while either list is non-empty."""
+    """The worklist for the window, exit 1 while it asks for a change."""
     report = dft.report(specs, args.since)
     print(json.dumps(report, indent=2) if args.json else dft.render(report))
-    return 1 if report["atoms"] or report["uncovered"] else 0
+    return 1 if dft.pending(report) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
