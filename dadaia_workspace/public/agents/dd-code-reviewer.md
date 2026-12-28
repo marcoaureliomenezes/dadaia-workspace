@@ -41,7 +41,7 @@ Fixes and CI YAML -> dd-sw-engineer-sr; SPEC / memory -> dd-product-engineer.
 
 ## 3. Procedure
 
-1. Fetch the range: `git log -p <from>..<target>` (`<from>`: `dd-code-review`, heading "What a job review reads and uses"; else the base).
+1. Fetch the range: `git log -p --diff-merges=remerge <from>..<target>` (`<from>`: `dd-code-review`, heading "What a job review reads and uses"; else the base).
 2. Read changed files in full when the diff context is insufficient.
 3. Walk `dd-code-review`'s three axes (headings "Axis 1 — Standards" to "Axis 3 — Bug-surface") as three passes, findings side by side, never reranked; a diff that grows the feature is a stop.
 4. Classify each finding by severity; return the verdict as Outputs says.
