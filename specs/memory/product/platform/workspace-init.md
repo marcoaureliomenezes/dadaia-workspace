@@ -32,7 +32,7 @@ sources:
 - Unless `--skip-assets`, init runs the public install, which writes the root `AGENTS.md` and every hook wiring; with `--skip-assets` the output warns that the workspace is ungated until `dadaia public install` runs.
 - `--template <id>` saves the agent-model template that install projects ([[agent-orchestration]]). It is ignored with `--skip-assets`, and an unknown id is refused only after the venv, zones and seeds are written.
 - A run without `--from` prints at most twelve lines: the workspace and its harnesses, the asset count, the CLI's absolute path, the root-launch note, then the next step. With `--from` it prints a line per context and no next step.
-- Outside the workspace init writes only the Kimi Code user config ([[harness-kimi-code]]) and a temporary wheel, deleted after the install. It deletes no projection.
+- Outside the workspace init writes only the Kimi Code user config ([[harness-kimi-code]]) and a temporary wheel, deleted after the install. Its public install also deletes an untouched file the library stopped projecting ([[public-asset-distribution]]).
 - `dadaia harness add <name>` installs that harness's projection and adds it to the roster; `dadaia harness list` prints the roster.
 
 ## From an export

@@ -13,7 +13,7 @@ sources:
 
 ## Load path
 
-- Claude Code is the harness with native sub-agent dispatch (the Agent tool): the main thread runs there and dispatches the five `dd-` personas as sub-agents ([[agent-orchestration]]).
+- Claude Code dispatches sub-agents natively (the Agent tool): the main thread dispatches the five `dd-` personas as sub-agents ([[agent-orchestration]]).
 - It reads the root `AGENTS.md` map natively at session start when no `CLAUDE.md` sits on or above the cwd, and the workspace ships none; a scoped `AGENTS.md` attaches when a file in its directory is read ([[agentic-entities]]).
 - `.claude/skills/<name>` and `.claude/agents/<name>.md` are relative symlinks into `.agents/skills/` and `.agents/agents/`, with a hash-verified copy where the platform refuses a symlink; `dadaia public doctor` judges every entry ([[public-asset-distribution]]).
 - A read-only persona cannot use the file-edit tools; any other runs with file edits accepted ([[agent-orchestration]]).

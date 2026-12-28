@@ -31,18 +31,16 @@ sources:
 - `bugs.py` is the one writer and validator. Reads are `status`, `stats` and `check`; writes are `append`, `update`, `resolve`, `supersede`, `reject` and `archive`.
 - `stats` counts the live records by status and severity. `--closed-after <ts>` and `--closed-until <ts>` add the `closed` and `fix-induced` (caused by an earlier bug or task) counts of the records closed in that window.
 - `check` prints each finding with its `fix:` line beneath it, or all of them as JSON with `--json`, and exits 1 on any; a ledger that is not UTF-8 is one finding.
-- `append` refuses an id already held by a live or archived record, and a `--component` text that names no tracked path. It takes no surface.
+- `append` refuses an id already held by a live or archived record, and a `--component` text that names no tracked path.
 - `append` prints each earlier live or archived bug whose fix touched a path the component names.
 - `--correlates` is required: ids of the ledger or its archive, repeated or comma-separated, or `none`; an unknown id is refused. `update --set correlates=<a>,<b>` rewrites the list under the same refusal, so a correlate found later is recordable.
 - `resolve` requires `--cause`, `--caused-by` and `--solution`, takes no sha, and refuses when no fix commit is found. A bare task id that several candidates carry is refused, the fix naming its candidate-qualified forms.
-- `supersede --by` names the replacement; `reject --reason` stores the reason in the record's `cause`.
+- `supersede --by` names the replacement, an id no verb checks; `reject --reason` stores the reason in the record's `cause`.
 - `archive` moves the named terminal records into `specs/bugs/_archive/bugs_histo.jsonl` and refuses an open one. Older `event` lines of that file are read as history, never as records.
 - The earlier-bug lookup and the window counts read the live ledger plus the archive; `verdict.py stats` takes its bug numbers from `bugs.py stats`.
 - Every write is validated by the record rules of `check` before the file is replaced, so a refusal leaves the live and archived bytes unchanged.
 - Every write refuses a record carrying a term or secret the pre-push privacy scan would refuse ([[sdd-gate-v3]]).
 - Every timestamp comes from the scripts' one UTC clock; no write takes one.
-- Ship refuses an open record unless the operator authorizes that exact id ([[release-lifecycle]]).
-- The other ledger scripts and the package load their shared code from this skill's `scripts/` folder ([[public-asset-distribution]]).
 
 ## Dependencies
 

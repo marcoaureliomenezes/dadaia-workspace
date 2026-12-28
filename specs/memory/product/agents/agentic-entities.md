@@ -19,7 +19,6 @@ sources:
 - The five behaviors are root whitelist, SDD gate, context-memory injection, git chokepoints and tool-cache placement ([[sdd-gate-v3]]). The first two run in one pre-tool hook; injection runs at session start, prompt submission and compaction, each where the harness has the event; the git chokepoint is each repository's pre-push hook.
 - Tool caches go to `.dadaia/tmp/` only where the harness configuration carries an environment; Kimi Code, Cursor, Devin and Copilot carry none, so a tool run there leaves its cache in the repo, which the doctor does not judge.
 - Each harness must run one of a behavior's hook modules, or the behavior's `gaps` names the harness with its reason. An uncovered harness, a gap for an unknown one, a hook module no behavior names or one with no source file is an `ENT-DERIVE-1` drift line; a behavior with no hook module has no coverage to check.
-- Every BLOCK emits one fix line: a command, or one act labelled `Agent action:` or `Operator action:`.
 - With no workspace venv the harness hooks fail open: each warns and exits 0, and context injection tells the agent the reinstall fix. The pre-push hook refuses the push instead.
 - Operator-created entities are outside derivation; the registry governs what the library ships.
 
@@ -36,7 +35,7 @@ sources:
 - `behavior-map.json`, beside its schema in `dadaia_workspace/features/spec_context/`, is the library's own data, never staged or projected. A row ties one root-map section to the skill and the scoped law files that carry it out.
 - Every shipped skill and scoped law source appears in exactly one row; every mapped law section has an owner. Declared overlaps are explicit, standalone skills are enumerated, and skills disabled for model invocation appear in no persona grant.
 - `tests/infrastructure/test_entity_doctor.py` holds the map to its schema and rules, and fails on a dead path, `dadaia` verb or pointer cited by a shipped file.
-- `dadaia public doctor` separately checks installed entity derivation and reports projection drift ([[public-asset-distribution]]).
+- `dadaia public doctor` separately checks the package's entity derivation and reports projection drift ([[public-asset-distribution]]).
 
 ## Dependencies
 

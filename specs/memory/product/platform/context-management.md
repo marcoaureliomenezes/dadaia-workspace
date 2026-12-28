@@ -1,7 +1,7 @@
 ---
 slug: context-management
 title: context-management
-tldr: ALIVE/DEAD registry of a main repo plus associated repos; create clones, hooks and ALIVEs; only context bind binds, by env session id, naming the scope.
+tldr: ALIVE/DEAD registry of a main repo plus associated repos; create clones, hooks and ALIVEs; context bind, or DADAIA_CONTEXT with no session id, sets the scope.
 summary: Spec Context Projects and their repos through one registry and the context verbs — create, alive, dead, the append-only publish of the main repo (baseline), delete, the repo set; one resolution of root, session, context and scope; the bind and the memory a bound session receives; redacted output.
 tags: [context, lifecycle, session, privacy]
 sources:
@@ -21,10 +21,10 @@ sources:
 
 ## Registry
 
-- `.dadaia/states/spec_contexts.json` holds per context its name, state, main repo slug and URL, ordered associated repos (slug and URL) and lifecycle timestamps, never a branch. One store is its only writer.
+- `.dadaia/states/spec_contexts.json` holds per context its name, state, main repo slug and URL, ordered associated repos (slug and URL) and lifecycle timestamps, never a branch.
 - A schema 2 or 3 registry reads alike and every write stamps 3. A schema 1 file is refused with `dadaia migrate --yes` ([[specs-migration]]), a newer one with an upgrade of dadaia-workspace, and a row missing `name`, `state`, `repo_slug`, `repo_url` or `created_at` with an `Operator action:` to add the key.
 - `ALIVE` and `alive` read alike everywhere.
-- An absent registry, an unparseable one or any shape but one `{"contexts": [...]}` object is unreadable, never empty: `context list`, `show` and `create` print the refusal and its fix, SessionStart and `doctor` the `REG-SCHEMA` finding, none proposes to create a context, and the layout check admits every repo name ([[workspace-doctor]]).
+- A registry that does not parse, or is not one `{"contexts": [...]}` object, is unreadable, never empty: `context list`, `show` and `create` print the refusal and its fix, SessionStart and `doctor` the `REG-SCHEMA` finding, none proposes to create a context, and the layout check admits every repo name ([[workspace-doctor]]). A folder without the file is no workspace.
 - The main repo is where `specs/` lives and the only specs, bind, memory, release and backlog target; associated repos are working checkouts.
 - A repo slug belongs to one context: `create`, `repo add` and `init --from` refuse a slug another context owns; `INV-6` reports one already on disk ([[workspace-doctor]]).
 - One slug rule serves the context name and every repo slug: a URL's last path segment minus `.git`, every character outside `[A-Za-z0-9_-]` replaced by `-` (`my.repo.git` -> `my-repo`); the name defaults to the main repo's slug.
@@ -36,8 +36,8 @@ sources:
 - `dadaia context create [<name>] --main-repo <url> [--associated-repo <url>]...` is onboarding level 2 in one step: clone every repo into `repos/<slug>/`, install the git hook in each, register the context ALIVE and print the next step; it binds no session ([[workspace-init]]).
 - The record is validated before any clone: a name or slug outside `[A-Za-z0-9_-]`, and an `--associated-repo` given twice or naming the main repo, are refused.
 - A `repos/<slug>` already holding a checkout whose `origin` is that URL is adopted without cloning, any other occupant exits 1 and registers nothing.
-- Any failure removes every directory the call created and writes no record, so the corrected command re-runs with the same slug.
-- `create` writes nothing inside a repo but the hook: the working tree stays clean and HEAD equals the remote's.
+- A failure before the record is written removes every directory the call created, so the corrected command re-runs with the same slug.
+- `create` writes nothing inside a repo but the hook: a fresh clone stays clean, at the remote's HEAD.
 - After a failed clone or a taken name the fix repeats the whole invocation, every `--associated-repo` kept, and names what to replace; a slug another context owns names that owner.
 - A clone succeeds past Windows' path limit.
 
@@ -74,11 +74,10 @@ sources:
 
 - `dadaia context repo add <ctx> <slug> [--url <url>]` and `dadaia context repo remove <ctx> <slug>` write the registry only, cloning and deleting nothing; `dadaia context show <ctx> --json` prints the repo set.
 - Re-adding the same slug and URL, or the context's own main repo, is a no-op. The same slug with another URL is refused with the `repo remove` to run first, and a slug with neither a URL nor a `repos/<slug>` checkout is refused.
-- `context show` of an unknown name exits 1 with `fix: <cli> context list`; `context list` with no context prints `No contexts found.` and the next step ([[workspace-init]]).
+- `context show` without a name shows the session's bound context, or `No active context.` when it has none; an unknown name exits 1 with `fix: <cli> context list`; `context list` with no context prints `No contexts found.` and the next step ([[workspace-init]]).
 
 ## Resolution
 
-- One resolution answers workspace root, session, context, repo, specs tree and bind for the CLI and the hooks; the ALIVE contexts' specs trees cost one registry read, however many there are.
 - The context is, in order, the one the caller names (`--context`, or the owner of the write target), the session's bind, the owner of the repo containing the cwd. With none, a verb that needs a specs tree refuses instead of guessing; it also refuses a `--specs-dir` that is a symlink.
 - The workspace root is that of an explicit target path, else the workspace owning the running CLI's venv, so a fix line runs from any cwd, else the nearest one above the cwd.
 - A root listed in `DADAIA_FENCED_ROOTS` is never one a process acts on, though the gate still protects it ([[sdd-gate-v3]]); a ledger script may still read the registry of the workspace holding its repo's main checkout ([[bug-ledger]]).
@@ -94,7 +93,6 @@ sources:
 - The reaper deletes a stale record; an unreadable one is left untouched, reported by [[workspace-doctor]] as slop and held by `--fix`.
 - A call whose environment carries a Claude Code or Codex session id with no live record under the root comes from a session no workspace hook governs: `context bind` and every write verb of `verdict.py` and `worktree.py` refuse it, and `dadaia context session-check` exits 1.
 - That refusal's fix is `<cli> doctor --fix` when the session's record does not read, else `Operator action: relaunch the session at the workspace root`; the onboarding `bind` step and the gate's out-of-scope refusal give that session the same fix ([[workspace-init]], [[sdd-gate-v3]]).
-- A caller controls its own environment and files, so a call without such an id, like an operator terminal carrying only `DADAIA_SESSION_ID`, is not judged.
 
 ## Binding and injection
 
@@ -105,8 +103,7 @@ sources:
 - Both also receive the CLI help digest, `.dadaia/agentic/help-digest.md`, which the hook reads and never builds.
 - The same hook serves every harness: it answers Codex, Cursor and Copilot in the vendor's own JSON envelope, the others in plain text, and the missing-venv warning travels the same way ([[agentic-entities]]).
 - Injection fires once per session, at its start, and again after a later bind, one to the same context included, or a compaction or clear the harness reports to the hook; a resumed session continues, and repeat prompts are silent. On Cursor and Copilot, which run the hook only at session start, a later bind shows at the next start.
-- A file-tool write into a repo outside the bind's scope is refused, for a bound session and for an unbound one with an id, and the fix binds the owner; a session with no id, bound by `DADAIA_CONTEXT`, is told to relaunch with the owner's name in it. Nothing rebinds by itself.
-- A write inside a worktree git linked from a repo of this workspace is in scope whatever the bind: scope follows the tree a write lands in ([[sdd-gate-v3]]).
+- A file-tool write into a repo outside the bind's scope is refused, for a bound session and for an unbound one with an id, and the fix binds the owner; a session with no id, bound by `DADAIA_CONTEXT`, is told to relaunch with the owner's name in it. Nothing rebinds by itself. A write in a linked worktree is exempt ([[sdd-gate-v3]]).
 
 ## Redaction
 

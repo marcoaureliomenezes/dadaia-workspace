@@ -33,7 +33,7 @@ sources:
 
 ## Models and doctor
 
-- Each persona file names a Codex model id and a `model_reasoning_effort`, both from the persona's tier alias and effort in the applied template ([[agent-orchestration]]): `xhigh` and `max` become `high`, no effort becomes `medium`, and an alias with no Codex model fails the install.
+- Each persona file names a Codex model id and a `model_reasoning_effort`, both from the persona's tier alias and effort in the applied template ([[agent-orchestration]]): `xhigh` and `max` become `high`, and no effort becomes `medium`.
 - Beside drift, `dadaia public doctor` reports a persona file that cites a `dd-` skill or persona that does not exist (`D-CX-7`) and a Markdown file in `.codex/rules/`, which Codex does not read as a rule (`D-CX-8`).
 
 ## Dependencies

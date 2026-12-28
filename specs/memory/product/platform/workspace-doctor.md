@@ -23,16 +23,15 @@ sources:
 - `dadaia doctor` is the one instance validator; `dadaia public doctor` compares only the library with its projections ([[public-asset-distribution]]).
 - Three sections run in fixed order: `workspace` (the root, the `.dadaia/` zones, the projections, the ALIVE repos, their git hooks and worktrees), `specs` (the rules over one `specs/` tree), `ledgers` (ADRs, bugs, backlog, releases, audit findings).
 - A finding prints as one line, `<CODE> <verdict> <message>`. An entry of the walk is `slop`, `expired`, `missing` or `reaped`, a stale projection is `drift`, anything else is `error`, `warning` or `info`; canonical entries and those `.dadaiaignore` names are not printed.
-- Any error-class finding in any section exits 1 (`slop`, `expired`, `missing`, `drift` and `error`). There is no score.
+- Any error-class finding in any section exits 1 (`slop`, `expired`, `missing`, `drift` and `error`).
 - An error-class finding prints its fix under it, with real values: a command, an `Agent action:` or an `Operator action:`. The one exception is an invalid `.dadaiaignore` line, which only says that the operator edits it.
-- A file that is not UTF-8 is one `SPEC-DOC-002` error per path across the run; its fix re-encodes the named line in place, or reinstalls when the file is a shipped one.
-- `--json` emits `{"specs_dir", "sections", "fixed"}`; `--quiet` prints only what `--fix` did and always exits 0; `--redact` masks every foreign context name and repo slug, and prints workspace paths relative to the root ([[context-management]]).
-- This library's own `verify:` line and CI both run `dadaia doctor --specs-dir specs` over the checkout, so a job merge refuses a doctor error ([[QUALITY]], [[worktrees]]).
+- A file that is not UTF-8 is one `SPEC-DOC-002` error per path, or, in a ledger a script checks, that script's `LEDGER-<NAME>-SCHEMA`; the fix re-encodes the named line in place, or reinstalls when the file is a shipped one.
+- `--json` emits `{"specs_dir", "sections", "fixed"}`; `--quiet` prints only what `--fix` did and exits 0 whatever it finds, unless its target does not resolve; `--redact` masks every foreign context name and repo slug, and prints workspace paths relative to the root ([[context-management]]).
 
 ## The tree it reads
 
-- The `specs` and `ledgers` tree comes from `--context <name>` or `--specs-dir <path>`, never both, else from the bound context. With none, those two sections are empty and `workspace` still runs.
-- `--context`, or the bind, also limits the repo, hook and worktree checks to that context's repos, `--fix` included; a `--specs-dir` run covers every ALIVE context's.
+- The `specs` and `ledgers` tree comes from `--context <name>` or `--specs-dir <path>`, never both, else from the bound context, else from the context whose repo holds the current directory. With none, those two sections are empty and `workspace` still runs.
+- That context also limits the nested-`.dadaia/`, hook and worktree checks to its repos, `--fix` included; a `--specs-dir` run covers every ALIVE context's. The `INV-*` and `CTX-URL-1` checks, and the hold of a DEAD context's repo, always cover every context.
 - An unregistered `--context` exits 1 with `context list` as its fix; a bind to an unregistered context counts as no bind.
 - A context whose `specs/` is not at the canonical version gets empty `specs` and `ledgers` sections, and `ONBOARDING` names the step that builds or upgrades it.
 - A `--specs-dir` that holds no tree is one `SPECS-ABSENT` error: the fix is `specs init` for an absent path, and moving it aside for a file. A symlinked one is refused, exit 1.
@@ -109,8 +108,9 @@ sources:
 ## `dadaia reconcile`
 
 - `dadaia reconcile --expect-version <version>` brings the workspace to an installed package version. It refuses, exit 1, before any projection when `.dadaia/` or `.dadaia/agentic/` is not owned by or writable for the current user, naming the path and its repair; Windows skips this check.
+- It migrates the context registry and reinstalls the projections, then requires a clean `public doctor` and no broken context invariant; a failure restores the registry.
 - Each failure carries one fix: install the exact version on a version mismatch, resolve the error and rerun before the projections started, or reinstall the earlier version and run `public install` after.
 
 ## Dependencies
 
-[[context-management]], [[context-portability]], [[sdd-gate-v3]], [[workspace-init]], [[public-asset-distribution]], [[release-lifecycle]], [[audits-canon]], [[bug-ledger]], [[worktrees]], [[specs-migration]], [[QUALITY]].
+[[context-management]], [[context-portability]], [[sdd-gate-v3]], [[workspace-init]], [[public-asset-distribution]], [[release-lifecycle]], [[audits-canon]], [[bug-ledger]], [[worktrees]], [[specs-migration]].

@@ -27,7 +27,6 @@ sources:
 ## Binding
 
 - The library reads no session id from Kimi Code, so a session binds through its launching environment: `DADAIA_SESSION_ID` exported before it opens, then `dadaia context bind`; or `DADAIA_CONTEXT`, which counts only when no session id is set ([[context-management]]).
-- `dadaia context bind` in a shell with no session id exits 1, its fix line naming the `DADAIA_SESSION_ID` export.
 
 ## Dependencies
 

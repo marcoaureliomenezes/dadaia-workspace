@@ -18,7 +18,7 @@ Rationale: an upward import closes a cycle.
 Measured by: contract `features-no-subprocess`.
 Rationale: a process behind an adapter can be bounded and faked.
 
-### P-03 · We keep `core` free of OS primitives (`fcntl`, `signal`, `subprocess`, `msvcrt`): the skill kernel's `_platform.py` decides every host fact, and `core/platform.py` is the package's one door to it.
+### P-03 · We keep `core` free of OS primitives (`fcntl`, `signal`, `subprocess`, `msvcrt`): the skill kernel's `_platform.py` decides every host fact, and `core/platform.py` is the package's door to it.
 Measured by: contract `core-no-os-primitives`.
 Rationale: a POSIX-only import in `core` breaks every importer on Windows.
 
@@ -26,7 +26,7 @@ Rationale: a POSIX-only import in `core` breaks every importer on Windows.
 Measured by: contract `features-no-cross-feature`, which covers every `dadaia_workspace.features` package.
 Rationale: a feature must change without breaking its siblings.
 
-### P-09 · We resolve workspace root, session, bind, context and specs dir in one module, `core/invocation.py`: CLI verbs reach it through `cli/_specs_resolution.py`, hooks import it directly, features and `infrastructure` never do. The check does not judge the `core` modules that import it.
+### P-09 · We resolve session, bind, context and specs dir in one module, `core/invocation.py`: CLI verbs reach it through `cli/_specs_resolution.py`, hooks import it directly, features and `infrastructure` never do. The check does not judge the `core` modules that import it.
 Measured by: contract `bind-resolution-seam-is-a-single-home`; `pytest tests/core/test_invocation.py`.
 Rationale: two resolution paths can answer differently for one session.
 
@@ -46,9 +46,9 @@ Rationale: a hook is one process per tool call and would pay the whole import gr
 Measured by: guard `features-map-matches-architecture`.
 Rationale: an unchecked map goes stale.
 
-### P-14 · We keep the release-state reader pure: `core/release_state.py` parses and serializes text it is given and touches no file.
+### P-14 · We keep `core/release_state.py` pure: it holds the release-state file name and id grammars and touches no file.
 Measured by: `pytest 'tests/core/test_atomic_write__core_file_io_purity.py::test_each_question_has_one_owner[release-state-module-never-writes]'`.
-Rationale: a reader that cannot write cannot rewrite the record.
+Rationale: a module that cannot write cannot rewrite the record.
 
 ### P-15 · We close the release state: `release-state-v1` refuses an unknown field at the top level, in each milestone and in each log entry.
 Measured by: `pytest tests/core/test_handoff_index__handoff_schema_contract.py`.
@@ -62,7 +62,7 @@ Rationale: law nobody owns or can follow is not enforced.
 Measured by: guard `release-workflow-canon`.
 Rationale: the commit history already holds the version.
 
-### P-31 · We hold every repo inside the workspace under `repos/<slug>/`, each its own git repository, with `specs/` in the context's main repo. The law, the harness projections, the zones and the venv live outside every repo, and one command bootstraps it all: `init <dir> --harness <name> [--repo <url>]`.
+### P-31 · We hold every repo inside the workspace under `repos/<slug>/`, each its own git repository, with `specs/` in the context's main repo. The law, the harness projections, the zones and the venv live outside every repo, and one command bootstraps them: `init <dir> --harness <name> [--repo <url>]`.
 Measured by: `pytest tests/e2e/test_one_line_bootstrap.py tests/core/test_workspace_resolver.py`.
 Rationale: one law then governs every project.
 

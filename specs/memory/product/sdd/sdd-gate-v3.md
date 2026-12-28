@@ -33,7 +33,7 @@ sources:
 - A session with neither a session id nor a `DADAIA_CONTEXT` bind is not held to a scope; every other check still applies to it.
 - A write inside a worktree git linked from a repo of this workspace is in scope for any session: opening the tree is the authorization. Any other folder under `worktrees/<slug>/` follows that repo's scope.
 - The gate reads no SDD artifact, so no release phase blocks a write, and it takes no lock: two sessions may write the same file.
-- The gate fails open: a missing workspace venv (with a warning), a run past 10 seconds, an unreadable payload or an error inside a check lets the call through.
+- The gate fails open: a missing workspace venv (with a warning), a run past 10 seconds or an unreadable payload lets the call through, and a check that errors is skipped.
 - The one shell act is writing a review verdict: a command that names `verdict.py` or `-m verdict` together with `--verdict` is refused for every session but the dispatched `dd-code-reviewer`. Only Claude Code enforces it; the other harnesses do not show the gate the shell call or do not say which agent makes it.
 - That check reads text: a command that only mentions the two is refused too, and a name spelled through a glob, a brace or a variable is not caught.
 
@@ -48,12 +48,13 @@ sources:
 - Pushable branches are the principal, the integration, a work branch and the `wt-rc`, `wt-main` and backlog-lane branches ([[worktrees]]), each from the local branch of the same name. Another local name is refused with its `git branch -m` fix, any other branch with the `Agent action:` to land the work by `worktree merge`.
 - Tags skip the branch check but are scanned. Nothing on the client refuses a branch deletion or a force-push, not even of the principal or integration branch: that rule is law, and branch protection on the host is the project's own.
 - Without a usable `gitflow:` block in the committed `specs/constitution.md`, the gate warns with the fix and judges by the default: `main`, `develop`, `feature/<M.m.p>`.
-- With several local work branches the gate warns with the act that leaves one, and goes on. A work branch it cannot read, malformed push input, git that cannot run or an unreadable range refuses the push: it never skips what it cannot evaluate.
-- The privacy scan reads what the push publishes for the first time: file text, commit messages and tag messages. It looks for the terms of the operator's denylist, taken from the workspace that holds the repo, and for the packaged secret and address patterns. A term that the repo's own name equals or contains is not searched ([[bug-ledger]]).
+- With several local work branches the gate warns with the act that leaves one, and goes on. A work branch it cannot read, malformed push input, git that cannot run or an unreadable range refuses the push.
+- The privacy scan reads what the push publishes for the first time: file text, commit messages and tag messages. It looks for the packaged secret and address patterns and for the operator's denylist terms, from the file `$DADAIA_PRIVACY_DENYLIST` names, else from the workspace that holds the repo. A term that the repo's own name equals or contains is not searched ([[bug-ledger]]).
+- A denylist file that is not one JSON object refuses the push; it is never read as no terms.
 - File paths are checked against the packaged patterns only: a denylist term in a path is masked in the output, not refused.
-- Not scanned: the text of a binary file and what a file holds past 5 MB, both reported as a warning; and IPv4 addresses in generated lock files, whose version numbers look like them.
-- A value already published in the same file is not refused again; the same value in another file is, and so is any value in a file past 5 MB or in one whose exact content the push holds at two paths.
-- A refusal lists each file and line with the value masked. Its fix is to remove the term from the unpublished commits by hand; the gate never offers to rewrite published history.
+- Not scanned: the text of a binary file and what a file holds past its first 5 MB, both reported as a warning; and IPv4 addresses in generated lock files, whose version numbers look like them.
+- A value already published in the same file is not refused again, except in a file over 5 MB or in one whose exact content the push holds at two paths; the same value in another file is refused.
+- A refusal lists up to 10 files, each with the line of its first match, the value masked. Its fix is to remove the term from the unpublished commits by hand; the gate never offers to rewrite published history.
 - `push-gate-check --onto <base>` runs the same scan over `<base>..HEAD` for a merge ([[worktrees]]), on a branch of any name and with no branch check.
 
 ## Dependencies

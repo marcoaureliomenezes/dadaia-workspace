@@ -11,13 +11,11 @@ sources:
 
 ## The document
 
-- An entry is the operator's demand or the one line a review or an implementation names, and none is scope until he picks it; `dd-product-engineer` curates the document ([[agent-orchestration]]).
-- `specs/backlog/` holds `BACKLOG.json` (`backlog-v1`, `{schema, active: [...]}`), `AGENTS.md` and `_archive/backlog_histo.jsonl`; no per-entry file exists; the research that supports an idea lives in `research/<slug>.md`.
+- What an entry is, who curates the document, which files hold it and how a release picks an entry: `specs/backlog/AGENTS.md`.
 - An entry is a slug, a `status`, a title, a description of at most three lines (a limit no check counts), the date it was `opened` and its source (`provenance`); `intents` and `relates` are accepted and read by nothing.
 - A slug is lowercase letters and digits starting with a letter, with single hyphens between groups; the worktree names use the same grammar ([[worktrees]]).
-- `status` is a lowercase live token, never a backlog terminal word: `new` writes `idea`, and a later one is a hand edit that `check` validates.
+- `status` is a lowercase live token, never a terminal word, `resolved` included: `new` writes `idea`, and a later one is a hand edit that `check` validates.
 - An entry is written in a `<v>/wt-backlog-<slug>` lane, where a bug registration and the `to-bug` exit it receives may share one tree; what a candidate picked exits in its `wt-rc`, at closure ([[worktrees]], [[bug-ledger]]).
-- A release picks an entry by naming its slug in the `backlog:` clause of a candidate SPEC's first `**Origin:**` line. The entry stays in `active[]` and exits once, at the candidate's closure ([[release-lifecycle]]); a postponed entry stays in `active[]`.
 
 ## The writer — `backlog.py`
 
@@ -36,4 +34,4 @@ sources:
 
 ## Dependencies
 
-[[release-lifecycle]], [[workspace-doctor]], [[agent-orchestration]], [[worktrees]], [[bug-ledger]].
+[[release-lifecycle]], [[workspace-doctor]], [[worktrees]], [[bug-ledger]].
