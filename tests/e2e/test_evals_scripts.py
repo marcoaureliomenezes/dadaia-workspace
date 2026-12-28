@@ -25,6 +25,9 @@ _T3 = "t3-discovery"
 # Composed at runtime: no token-shaped literal is tracked.
 _TOKEN = "sk-ant-" + "oat01-" + "PLANTED" * 6
 _VALUE = "planted" + "value" + "0042"
+_GITHUB = "gh" + "p_" + "A" * 36
+_GITHUB_PAT = "github" + "_pat_" + "A" * 22
+_BEARER = "Bear" + "er " + "b" * 20
 
 
 def _run(script: str, *args: Path, env: dict[str, str] | None = None) -> int:
@@ -68,6 +71,15 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
             None,
             1,
         ),
+        *[("log " + "gh" + k + "_" + "A" * 36, "t.txt", None, 1) for k in "pousr"],
+        ("log " + _GITHUB_PAT, "t.txt", None, 1),
+        ("Authorization: " + _BEARER, "t.txt", None, 1),
+        ("authorization: " + _BEARER.lower(), "t.txt", None, 1),
+        (json.dumps({"access_token": _VALUE}), "cfg.json", None, 1),
+        (f"api_key={_VALUE}", "env.txt", None, 1),
+        (json.dumps({"input_tokens": 12, "max_tokens": 4096}), "usage.json", None, 0),
+        (json.dumps({"token_type": "bearer", "id": "i" * 24}), "cfg.json", None, 0),
+        ('Authorization: Bearer <token>\n{"access_token": "<token>"}', "t.txt", None, 0),
     ],
     ids=[
         "token-in-json",
@@ -85,6 +97,19 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
         "single-quoted-assignment",
         "quoted-placeholder",
         "jsonl-record-holding-a-raw-line-separator",
+        "github-ghp",
+        "github-gho",
+        "github-ghu",
+        "github-ghs",
+        "github-ghr",
+        "github-fine-grained",
+        "bearer",
+        "bearer-lower-case",
+        "lower-case-json-key",
+        "lower-case-assignment",
+        "usage-counters",
+        "token-type-bearer",
+        "lower-case-placeholders",
     ],
 )
 def test_scan_exit_code(
