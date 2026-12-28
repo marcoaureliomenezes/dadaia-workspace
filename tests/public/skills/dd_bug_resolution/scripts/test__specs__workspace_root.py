@@ -17,7 +17,15 @@ from tests.fixtures.harness_env import suite_env
 from tests.helpers.oslib import replace, write_text
 from tests.helpers.oslib import run as os_run
 from tests.helpers.skill_scripts import stage_skill_scripts
-from tests.helpers.worktree_ws import NEW_JOB, NEW_TASK, commit, git, make_workspace, run
+from tests.helpers.worktree_ws import (
+    NEW_JOB,
+    NEW_TASK,
+    commit,
+    git,
+    make_workspace,
+    open_tree,
+    run,
+)
 
 
 @pytest.fixture
@@ -82,8 +90,7 @@ def _open_drafted(ws: Path, *names: str) -> None:
     """Each of *names* opened as a tree of repo `r` carrying one commit, so it holds an exit."""
     git(ws / "repos/r", "checkout", "-q", "feature/0.5.0")
     for name in names:
-        assert run(ws, "new", "r", name).returncode == 0
-        tree = ws / "worktrees/r" / name
+        tree = open_tree(ws, name)
         write_text(tree / "draft.scratch.md", f"{name}\n")
         git(tree, "add", "-f", "draft.scratch.md")
         git(tree, "commit", "-qm", "draft")

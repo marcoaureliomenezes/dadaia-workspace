@@ -988,9 +988,9 @@ def _wt_drop_ignored(root: Path) -> None:
     (root / "worktrees/r" / _RC / "x.scratch").unlink()
 
 
-def _wt_task_unopened(root: Path) -> list[str]:
+def _wt_job_unopened(root: Path) -> list[str]:
     wt.open_tree(root, _RC)
-    return ["merge", f"worktrees/r/{wt.NEW_JOB}"]
+    return ["clean", f"worktrees/r/{wt.NEW_JOB}"]
 
 
 def _wt_merge_by_hand(tree: Path) -> None:
@@ -1198,6 +1198,7 @@ _WORKTREE: dict[str, tuple[WtCase | Skip, ...]] = {
     "_worktree_new.new": (
         _wt_agent_reruns(_wt_bad_name, lambda root: ["new", "r", _RC]),
         _wt_agent_reruns(_wt_other_version, lambda root: ["new", "r", _RC]),
+        Skip("a task name; " + _SUITE),
         WtCase(_wt_hotfix_name, then=["list"]),
         WtCase(_wt_no_start),
     ),
@@ -1259,6 +1260,7 @@ _WORKTREE: dict[str, tuple[WtCase | Skip, ...]] = {
     "_worktree_end._parent": _skips(1, "a parent tree removed by hand; " + _SUITE),
     "_worktree_end._on_target": _skips(1, "a parent tree on another branch; " + _SUITE),
     "_worktree_git.not_a_name": (_wt_agent_reruns(_wt_bad_name, lambda root: ["new", "r", _RC]),),
+    "_worktree_git.listed_path": _skips(1, "a path no verb takes; " + _SUITE),
     "_worktree_git.gitflows": _skips(1, "a failing `context list`; " + _SUITE),
     "_worktree_git.flow_for": _skips(1, "a repo no context owns; " + _SUITE),
     "_worktree_git.SeveralWork.__init__": _skips(1, "several work branches; " + _SUITE),
@@ -1278,7 +1280,7 @@ _WORKTREE: dict[str, tuple[WtCase | Skip, ...]] = {
         _wt_agent_reruns(_wt_resume_no_bundle, _wt_on_rc("resume")),
         WtCase(_wt_resume_ref_exists),
     ),
-    "_worktree_git.require": (WtCase(_wt_task_unopened),),
+    "_worktree_git.require": (WtCase(_wt_job_unopened),),
     "worktree.main": _skips(3, "no workspace root or a failing child; " + _SUITE),
 }
 

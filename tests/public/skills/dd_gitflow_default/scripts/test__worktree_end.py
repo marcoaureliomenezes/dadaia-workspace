@@ -96,7 +96,7 @@ def _run_printed(
 
 def _a_listed_path() -> str:
     listed = inline(sys.executable, str(SCRIPT), "list")
-    return f"fix: Agent action: rerun with a tree path `{listed}` prints"
+    return f"Agent action: rerun with a tree path `{listed}` prints"
 
 
 def _dispatch(tree: Path) -> str:
