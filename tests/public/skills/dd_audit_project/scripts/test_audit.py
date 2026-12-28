@@ -245,3 +245,19 @@ def test_check_reports_an_audit_directory_without_findings(script: Path, specs: 
 
     assert done.returncode == 1
     assert "an audit directory carries FINDINGS.jsonl; this one does not" in done.stdout
+
+
+def test_close_records_the_newest_release_its_findings_name(script: Path, specs: Path) -> None:
+    for index, release in ((1, "0.4.10"), (2, "0.4.9")):
+        done = _run(
+            script, "disposition", _AUDIT, f"{_AUDIT}-F{index:03d}",
+            "--disposition", "resolved", "--release", release, "--specs", str(specs),
+        )  # fmt: skip
+        assert done.returncode == 0, done.stderr
+
+    result = _run(script, "close", _AUDIT, "--sha", "abc1234", "--specs", str(specs))
+
+    assert result.returncode == 0, result.stderr
+    assert not (specs / "audits" / _AUDIT).exists()
+    [record] = _histo(specs)
+    assert (record["disposition"], record["release"]) == ("resolved", "0.4.10")
