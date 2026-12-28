@@ -47,8 +47,9 @@ It lays down:
   every hook wiring. With `--skip-assets` the output warns that the workspace is
   ungated until `.dadaia/.venv/bin/dadaia public install` runs.
 
-`init` deletes no projection; `.dadaia/.venv/bin/dadaia harness add <name>` adds a
-harness later and `.dadaia/.venv/bin/dadaia harness list` reads the roster.
+A re-run of `init` removes no harness, but deletes an untouched file the library stopped
+projecting (an edited one stays, with a warning). `.dadaia/.venv/bin/dadaia harness add <name>`
+adds a harness later and `.dadaia/.venv/bin/dadaia harness list` reads the roster.
 
 To move a workspace, `.dadaia/.venv/bin/dadaia export` writes
 `.dadaia/dist/spec-contexts.json` (every context, its repo urls and the harness roster),
