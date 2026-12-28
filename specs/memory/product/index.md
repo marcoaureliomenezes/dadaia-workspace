@@ -12,7 +12,7 @@ tags: [product, index]
 
 - A Python library that installs and governs one folder, the workspace, where AI coding agents build software in many repositories under one law.
 - Repositories live in `repos/<slug>/`; the law, the skills, the personas, the harness hooks and the runtime state live outside them. A product repository carries its `specs/`, its own `AGENTS.md` and a git `pre-push` hook, never agent wiring.
-- The unit of work is the context: one main repository, where `specs/` lives, plus associated repositories. A session binds to one context; its file-tool writes reach only that context's repositories, inside git worktrees, and `specs/audits/` alone is written directly.
+- The unit of work is the context: one main repository, where `specs/` lives, plus associated repositories. A session binds to one context; its file-tool writes to a repository land in a git worktree, and only `specs/audits/` is written directly.
 - Documents carry the work: backlog, SPEC, PLAN, release state, bug ledger and memory are files in `specs/`. An agent advances them by hand or by a skill script's verb; nothing advances them by itself, and no lock guards them.
 - Its users are an operator, who demands, approves and publishes, and the agents the operator's session dispatches.
 
@@ -78,7 +78,7 @@ tags: [product, index]
 ## Known limits
 
 - The gate judges file-tool writes and one shell act. A file written by a shell command is not judged, and a commit, merge or branch move made with raw git meets no gate before the push or `dadaia worktree merge`.
-- The gate fails open: a missing workspace venv, a timeout, an unreadable payload or an error inside a check lets the write through.
+- The gate fails open: a missing workspace venv, a timeout or an unreadable payload lets the write through, and a check that errors is skipped.
 - Only the gate of Claude Code refuses a review verdict written by anyone but the reviewer; on every other harness that rule is law, not a check.
 - Races between sessions show in git; nothing prevents them.
 - Claude Code and Codex give a session id by themselves. In the others the operator exports `DADAIA_SESSION_ID` or `DADAIA_CONTEXT` before launch, and Cursor and Copilot receive the context only at session start.
@@ -96,7 +96,6 @@ tags: [product, index]
 
 Each is in force until the operator rules otherwise; the number is its record in `specs/ADRs/decisions.jsonl`.
 
-- The lightest solution that works wins, and a new gate names the heavier one it deletes: every task pays for every gate (0287).
 - One workspace holds the repositories; it is never a monorepo: one law then governs many projects (0015).
 - A user's repository owes the library its own declared lines and local git, never a remote, a CI, a pull-request host or a toolchain: the library must work where none exists (0214, 0283).
 - Records are written on request: a bug record only for a defect that stays open, a decision record only when the operator asks or for five costly classes, an audit only when he asks; the fix commit already tells the rest (0287).
@@ -108,8 +107,8 @@ Each is in force until the operator rules otherwise; the number is its record in
 - Development, tests and evals run only the build under development, never a published one: testing the last version proves nothing about this one (0274).
 - Only `.github/workflows/eval.yml` calls a model, by dispatch and on Claude Code; one run is read before a publication: a model call on a pull request exposes a paid key (0217, 0285, 0287).
 - A host fact is decided in one module and nowhere else: a fact decided in two places breaks on the host nobody tried (0220, 0265).
-- The CLI touches the workspace's runtime state; what touches only `specs/` is a small script inside the skill that owns it: a contract then has one home (0018).
-- No line or byte count gates a change: size is a signal the reviewer reads (0142, 0143).
+- The CLI touches the runtime state and brings `specs/` to the canon; any other write to `specs/` is a small script inside the skill that owns it: a contract then has one home (0018).
+- No line or byte count gates a change, a `SKILL.md` over 500 lines excepted: size is a signal the reviewer reads (0143, 0170).
 - `init` and `context create` bind no session; only `context bind` does, so a session never works in a context it did not name (0038).
 - A foreign `specs/` tree is moved to `specs-bkp/` only with `--replace-foreign`, never overwritten: it is the user's work (0029).
 - The doctor moves slop into a held folder and deletes only at its expiry, so a wrong move can be undone (0074).
