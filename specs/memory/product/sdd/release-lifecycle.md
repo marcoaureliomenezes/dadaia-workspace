@@ -16,13 +16,13 @@ sources:
 - From the live candidate's birth on, the log takes only `note`, `milestone`, `summary` and `memory` entries; other kinds stay readable before it.
 - `phase`, `drift`, `memory` and `ship` refuse a state document that `check` refuses, with the same first finding and fix line.
 - Each candidate lives in `rc-<N>/` with one approval of the operator: a small one is its `SPEC.md` alone, a larger one adds a `PLAN.md`.
-- The live candidate is the one the last milestone names, or the next one while the phase is `DEFINITION`; before any milestone it is the highest `rc-<N>` folder. A later candidate drafted early is not live.
-- PLAN carries the job graph table under `## DAG` (`job`, `waits on`, `wave`, `W:`). Jobs sharing a wave run in parallel, each with an exact `W:` set disjoint from the others'; a job alone in its wave needs none. A candidate that holds `tasks/job<n>.md` files works by them until it closes; no verb judges them.
+- Which candidate is live: `specs/releases/AGENTS.md` (Structure).
+- PLAN carries the job graph table under `## DAG` (`job`, `waits on`, `wave`, `W:`). Jobs sharing a wave run in parallel, each with an exact `W:` set disjoint from the others'; a job alone in its wave needs none.
 
 ## Lifecycle
 
 - `release.py new` writes the next candidate's SPEC stub and `_RELEASE.json` in one act, or nothing. It creates a release when none is live, and stacks a candidate only on the live release in phase `CLOSURE`.
-- The next candidate's number is the last milestone's candidate plus one, else the highest `rc-<N>` folder plus one, for `new` and for `specs upgrade` alike. A `SPEC.md` already drafted at that number is adopted, never overwritten.
+- `new` numbers the next candidate as the last milestone's plus one, else the highest `rc-<N>` folder plus one; `specs upgrade` reads the folders alone. A `SPEC.md` already drafted at that number is adopted by `new`, never overwritten.
 - `release.py origin <spec>` prints the ids a SPEC's first `**Origin:**` line carries, one `<kind> <id>` per line; the backlog exit reads a pick through it.
 - `phase IMPLEMENTATION` requires an approved SPEC and, when there is one, an approved PLAN whose job table `check` accepts, then stamps the defined milestone.
 - `phase CLOSURE` refuses while `worktree list` shows any row of the repo (paused, foreign and stray rows and orphan `wt/*` branches included) except a `wt-rc` and the tree it runs from, and prints the act that clears the first one. In a workspace it also refuses specs outside a git checkout. Otherwise it stamps the implemented milestone.
@@ -35,7 +35,7 @@ sources:
 
 - `release.py check` validates the shape of `releases/`, each state document, the live candidate's SPEC past `DEFINITION`, its PLAN's job table and the ship ledger, and prints each finding with its `fix:` line. In `DEFINITION` it refuses a `summary` logged after the candidate's birth. A file that is not UTF-8 is one finding that names the line to re-encode.
 - `check` asks for no memory entry; only `ship` does, and it refuses a release with none at or after the implemented timestamp.
-- `check` traces each id of the live SPEC's Origin line to a record that points back to the release, or to the closure summary that names it. An untraced id is information until the summary is logged and an error after it; an id no ledger knows is always an error.
+- `check` traces each id of the live SPEC's Origin line to a record that is rejected or points back to the release, or to the closure summary that names it, the only trace of a resolved bug. Unless the summary names it, an id no ledger knows is an error; any other untraced id is information until the summary is logged and an error after it.
 - `release.py memory`, in any phase, requires every memory file's slug in `--reviewed` or `--changed` and refuses while a code unit is covered by no atom. It accepts no other name, and refuses `--changed` for a file that did not move in the window.
 - Ship requires `CLOSURE` and a clean release check. Every open bug needs one `--allow-open <id>`, a `note` whose text starts `Operator authorization verbatim:` and names the id, and the id in the carried field of the closure summary; otherwise ship refuses. It also refuses a repeated flag and an id that is not open.
 - Ship records the promote merge: `shipped` with its timestamp and, when the host has one, the promote PR's number (`--pr`), appends the delivered history record and moves the full release directory to the archive.
