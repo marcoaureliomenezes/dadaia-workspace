@@ -88,9 +88,11 @@ def new(root: Path, repo_name: str, name: str) -> Path:
         raise Refusal("new opens no hotfix tree: a fix takes a change tree",
                       command(*LAUNCH, "new", repo.name, change))  # fmt: skip
     if match["task"]:
-        rc_tree = tree_path(root, repo_name, f"{version}/{match['rc']}/wt-rc")
+        rc_name = f"{version}/{match['rc']}/wt-rc"
+        rc_tree = tree_path(root, repo_name, rc_name)
         raise Refusal("new opens no task tree: a task is a commit",
-                      act("agent", f"commit the task in {rc_tree}, or in its job's wt-main when the PLAN marks that job parallel"))  # fmt: skip
+                      act("agent", f"commit the task in {rc_tree}, or in its job's wt-main when the PLAN marks that job parallel")
+                      if rc_tree.exists() else command(*LAUNCH, "new", repo.name, rc_name))  # fmt: skip
     start = base_of(name, flow["work"]) or ""
     if not git(repo, "branch", "--list", start).strip():  # a tree is cut from its parent's branch
         raise Refusal(f"no {start} branch", command(*LAUNCH, "new", repo.name, start.removeprefix("wt/")))  # fmt: skip
