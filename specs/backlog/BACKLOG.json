@@ -506,6 +506,14 @@
       "status": "idea",
       "description": "`dd-bug-resolution/LINEAGE.md:9` starts the window at the newest archived audit, and an audit runs only when the operator asks (`specs/audits/AGENTS.md:7`).\nThe newest archived one is `20261022-bug-history-and-single-source` (2026-10-23); until another closes, each bug read covers a longer history, without bound.\nIt carries the lineage half of `audit-close-release-cap-and-lineage-window`.",
       "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: review of item 8, split from audit-close-release-cap-and-lineage-window"
+    },
+    {
+      "id": "audit-project-public-scorecard",
+      "title": "`dd-audit-project` offers a generic public scorecard for the user's own project, run on request",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "On request, the skill scores the user's project against a ruler that project keeps, and gives the scores in a report.\nIt has no standing cycle: an audit or a scorecard runs when the operator asks (ADR 0287 (8)).\nIt restores the feature that the exit of `audit-project-scorecard-cycle` on 2026-12-28 dropped with the cycle.",
+      "provenance": "Scope grill 2026-10-11 (operator, verbatim): 'Scorecard p\u00fablico gen\u00e9rico (Recommended)'; Destination 0.6.0, operator 2026-10-18 (grill roadmap-050 Q2/Q8)"
     }
   ]
 }
