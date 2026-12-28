@@ -325,133 +325,6 @@ def test_check_is_clean_on_a_valid_tree(script: Path, tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
-def test_writes_reads_rc6_t_050_117_to_its_ten_paths(script: Path) -> None:
-    """A backticked path inside parentheses is named, not written; the task line is inlined
-    verbatim."""
-    sys.path.insert(0, str(script.parent))  # the staged copy: no bytecode beside the source
-    from _release_schema import writes
-
-    line = '- [x] **T-050-117 — PROTECTED floor in code; the protected section.** `W:` `core/workspace_layout.py`, `f/spec_context/gate_policy.py`, `hooks/sdd_gate.py`, `f/spec_context/doctor.py`, `CONTEXT.md`, `tests/unit/features/spec_context/test_gate_policy.py`, `tests/unit/hooks/test_pre_gate.py`, `tests/unit/core/test_workspace_layout_zones.py`, `tests/unit/hooks/test_sdd_gate.py`, `tests/integration/scripts/test_run_mutation_baseline_wiring.py` (:65 reads `classify_path(...)[0]`), (:83 B39-7 unledgered row drops root `AGENTS.md`, now floor) (the grammar owner, :97,104 rewritten to the triple; `doctor.py:299` follows the triple)'  # fmt: skip
-    assert writes("`W:` `a.py` ) `b.py`") == ["a.py", "b.py"]  # a stray `)` drops nothing
-    assert writes(line) == [
-        "core/workspace_layout.py", "f/spec_context/gate_policy.py", "hooks/sdd_gate.py",
-        "f/spec_context/doctor.py", "CONTEXT.md", "tests/unit/features/spec_context/test_gate_policy.py",
-        "tests/unit/hooks/test_pre_gate.py", "tests/unit/core/test_workspace_layout_zones.py",
-        "tests/unit/hooks/test_sdd_gate.py", "tests/integration/scripts/test_run_mutation_baseline_wiring.py",
-    ]  # fmt: skip
-
-
-def _job_release(specs: Path, job: str, dag_writes: str, **over: object) -> None:
-    """A release whose candidate carries `tasks/job1.md` (*job*) and a PLAN DAG row
-    holding *dag_writes*."""
-    release_dir = _release(specs, "0.5.0", **over)
-    plan = _DAG_HEAD.replace("`src/x.py`", dag_writes)
-    write_text(release_dir / "rc-1" / "PLAN.md", f"# PLAN.md\n\n**Status:** Approved\n\n{plan}")
-    (release_dir / "rc-1" / "tasks").mkdir()
-    write_text(release_dir / "rc-1" / "tasks" / "job1.md", job)
-
-
-def _task_job(*cells: tuple[str, str]) -> str:
-    """A job file whose task table holds one task per (`W:` cell, outcome cell) pair."""
-    rows = "".join(f"| J1.T{n} | sr | AC1.1 | {w} | {o} |\n" for n, (w, o) in enumerate(cells, 1))
-    return f"# Job 1\n\n| task | who | AC | `W:` | outcome |\n|---|---|---|---|---|\n{rows}"
-
-
-def test_tasks_without_a_memory_write_set_are_silent(script: Path, tmp_path: Path) -> None:
-    """Memory is closure procedure, never a task:
-    `specs/memory` in prose or in a source file name is not a `W:` naming the memory tree."""
-    specs = _specs(tmp_path)
-    job = _task_job(("`f/specs/memory_lint.py`", "specs/memory in prose"))
-    _job_release(specs, job, "`f/specs/memory_lint.py`", phase="IMPLEMENTATION")
-    assert _run(script, "check", "--specs", str(specs)).returncode == 0
-
-
-def test_a_source_file_named_memory_is_not_a_memory_write_set(script: Path, tmp_path: Path) -> None:
-    """A `W:` naming `specs/memory` is one finding naming its task, with one fix line;
-    `memory_lint.py` beside it is not."""
-    specs = _specs(tmp_path)
-    job = _task_job(("`f/specs/memory_lint.py`", "x"), ("`specs/memory/x.md`", "x"))
-    _job_release(
-        specs, job, "`f/specs/memory_lint.py`, `specs/memory/x.md`", phase="IMPLEMENTATION"
-    )
-    result = _run(script, "check", "--specs", str(specs))
-    assert result.returncode == 1
-    assert "J1.T2" in result.stdout and "J1.T1" not in result.stdout, result.stdout
-    [finding] = json.loads(_run(script, "check", "--json", "--specs", str(specs)).stdout)
-    assert finding["fix"].startswith("Agent action:"), finding
-
-
-def test_check_refuses_a_memory_task_under_definition(script: Path, tmp_path: Path) -> None:
-    """A `W:` naming specs/memory in a DEFINITION candidate's job file is refused."""
-    specs = _specs(tmp_path)
-    _job_release(specs, _task_job(("`specs/memory/x.md`", "x")), "`specs/memory/x.md`")
-    result = _run(script, "check", "--specs", str(specs))
-    assert result.returncode == 1 and "specs/memory" in result.stdout, result.stdout
-
-
-def test_check_leaves_a_closed_candidates_memory_task_as_history(
-    script: Path, tmp_path: Path
-) -> None:
-    """The memory rule judges a candidate before CLOSURE; a CLOSURE candidate's job files are history."""
-    specs = _specs(tmp_path)
-    _job_release(
-        specs,
-        _task_job(("`specs/memory/x.md`", "x")),
-        "`specs/memory/x.md`",
-        phase="CLOSURE",
-        defined={"sha": "aaaaaaa", "ts": _TS},
-        implemented={"sha": "beef123", "ts": _TS},
-        log=_RC1_MILESTONES,
-    )
-    result = _run(script, "check", "--specs", str(specs))
-    assert "writes specs/memory" not in result.stdout, (
-        result.stdout
-    )  # no memory log entry: exit 1 stays
-
-
-def test_a_closed_candidate_still_reports_its_other_job_file_findings(
-    script: Path, tmp_path: Path
-) -> None:
-    """The CLOSURE exemption drops only the memory finding: a malformed row is still reported."""
-    specs = _specs(tmp_path)
-    _job_release(
-        specs,
-        _task_job(("`specs/memory/x.md`", "x")) + "| J1.T2 | sr |\n",
-        "`specs/memory/x.md`",
-        phase="CLOSURE",
-        defined={"sha": "aaaaaaa", "ts": _TS},
-        implemented={"sha": "beef123", "ts": _TS},
-        log=_RC1_MILESTONES,
-    )
-    result = _run(script, "check", "--specs", str(specs))
-    assert "malformed task row" in result.stdout, result.stdout
-    assert "writes specs/memory" not in result.stdout, result.stdout
-
-
-@pytest.mark.parametrize(
-    ("job", "needle"),
-    [
-        ("# Job 1\n\nno table\n", "no canonical task table"),
-        ("# Job 1\n\n| task | AC |\n|---|---|\n| J1.T1 | AC1.1 |\n", "`W:` columns"),
-        (_task_job(("`src/x.py`", "x")) + "| J1.T2 | sr |\n", "malformed task row"),
-        (
-            _task_job(("`src/x.py`", "x")) + "\n| a | b |\n|---|---|\n| c | d |\n",
-            "malformed task row",
-        ),
-    ],
-    ids=["no-table", "no-w-column", "short-row", "second-table"],
-)
-def test_check_reports_a_malformed_job_file_as_a_finding(
-    script: Path, tmp_path: Path, job: str, needle: str
-) -> None:
-    """A rejected task table is a finding with its needle, never a crash."""
-    specs = _specs(tmp_path)
-    _job_release(specs, job, "`src/x.py`", phase="IMPLEMENTATION")
-    result = _run(script, "check", "--specs", str(specs))
-    assert result.returncode == 1 and needle in result.stdout, result.stdout
-    assert "Traceback" not in result.stderr, result.stderr
-
-
 @pytest.mark.parametrize(
     ("log", "needle"),
     [
@@ -1191,49 +1064,25 @@ def test_new_help_states_the_origin_grammar_the_parser_enforces(script: Path) ->
     assert grammar in " ".join(result.stdout.split())
 
 
-# ── one DAG-vs-job-files decider ─────────────────────────────────────
+# ── one DAG decider ──────────────────────────────────────────────────
 
-_JOB1 = (
-    "# Job 1\n\n| task | who | AC | `W:` | outcome |\n|---|---|---|---|---|\n"
-    "| J1.T1 | sr | AC1.1 | `src/x.py` | x |\n"
-)
 _DAG_HEAD = (
-    "## 1. As-is review\n\n## DAG\n\n| job | waits on | wave | W: |\n|---|---|---|---|\n"
-    "| Job 1 | — | 1 | `src/x.py` |\n"
+    "## DAG\n\n| job | waits on | wave | W: |\n|---|---|---|---|\n| Job 1 | — | 1 | `src/x.py` |\n"
 )
 
 
-def _dag_tree(tmp_path: Path, *, extra_dag_job: bool) -> Path:
-    """A DEFINITION release whose DAG names Job 1 (and, mismatched, Job 2) and whose
-    tasks/ holds job1.md only."""
+def test_check_prints_the_dag_error_phase_refuses_with(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
     release_dir = _release(specs, "0.5.0")
-    plan = _DAG_HEAD + ("| Job 2 | 1 | 2 | `src/y.py` |\n" if extra_dag_job else "")
+    plan = _DAG_HEAD + "| Job 2 | — | 1 | `src/x.py` |\n"
     write_text(release_dir / "rc-1" / "PLAN.md", f"# PLAN.md\n\n**Status:** Approved\n\n{plan}")
-    (release_dir / "rc-1" / "tasks").mkdir()
-    write_text(release_dir / "rc-1" / "tasks" / "job1.md", _JOB1)
-    return specs
-
-
-def test_check_prints_the_dag_mismatch_phase_refuses_with(script: Path, tmp_path: Path) -> None:
-    """The mismatch kind is a DAG job (Job 2) with no tasks/job2.md: `phase` reports it
-    today as 'PLAN.md DAG jobs do not equal ...'; `check` must report the same line."""
-    specs = _dag_tree(tmp_path, extra_dag_job=True)
     phase = _run(script, "phase", "IMPLEMENTATION", "--specs", str(specs))
     check = _run(script, "check", "--specs", str(specs))
     assert phase.returncode == 1
     message = phase.stderr.splitlines()[0].removeprefix("[error] ")
-    assert "do not equal" in message
+    assert "`W:` sets overlap" in message
     assert check.returncode == 1
     assert message in check.stdout + check.stderr
-
-
-def test_a_matching_dag_passes_check_and_phase(script: Path, tmp_path: Path) -> None:
-    """Passes today: the DAG and the job files agree, so neither verb refuses."""
-    specs = _dag_tree(tmp_path, extra_dag_job=False)
-    assert _run(script, "check", "--specs", str(specs)).returncode == 0
-    phase = _run(script, "phase", "IMPLEMENTATION", "--specs", str(specs))
-    assert phase.returncode == 0, phase.stderr
 
 
 def test_origin_names_the_right_fix_for_each_cause(script: Path, tmp_path: Path) -> None:

@@ -377,13 +377,6 @@ _RECON = ("Reconciliation", "Jobs 1–8")
                      id="no-job-1"),
         pytest.param(_dag(*_CHAIN, ("Job 9", "Job 8"), _RECON), _JOB, "8 jobs",
                      id="nine-jobs"),
-        pytest.param(_dag(*_CHAIN[:2]),
-                     _JOB + "- J2.S2.T2 — AC2.1 · `W:` `src/x.py` · owner `tests/unit/test_x.py`\n",
-                     "src/x.py", id="overlapping-w-in-a-stage"),
-        pytest.param(_dag(*_CHAIN[:2]),
-                     _JOB + "- J2.S2.T2 — AC2.1 · `W:` `pyproject.toml` · owner same\n"
-                     "- J2.S2.T3 — AC2.1 · `W:` `pyproject.toml` · owner same\n",
-                     "pyproject.toml", id="overlapping-root-file-in-a-stage"),
         pytest.param(_dag(), _JOB, "Job 1", id="empty-dag"),
     ],
 )  # fmt: skip
@@ -473,15 +466,6 @@ def _phase_with_current_jobs(
     ("plan", "jobs"),
     [
         pytest.param(
-            _current_plan("| Job 1 | — | 1 | `src/second.py` |\n"),
-            {
-                "job1.md": _current_job(1, "src/first.py", "src/second.py").replace(
-                    "|---|---|---|---|\n", "", 1
-                )
-            },
-            id="job-table",
-        ),
-        pytest.param(
             _current_plan(
                 "| Job 1 | — | 1 | `src/first.py` |\n",
                 "| Job 2 | Job 1 | 2 | `src/second.py` |\n",
@@ -506,22 +490,6 @@ def test_phase_implementation_refuses_a_current_authority_without_a_separator(
         pytest.param(
             _current_plan(
                 "| Job 1 | — | 1 | `src/a.py` |\n",
-                "| Job 2 | Job 1 | 2 | `src/b.py` |\n",
-            ),
-            {"job1.md": _current_job(1, "src/a.py")},
-            id="missing-job-file",
-        ),
-        pytest.param(
-            _current_plan("| Job 1 | — | 1 | `src/a.py` |\n"),
-            {
-                "job1.md": _current_job(1, "src/a.py"),
-                "job2.md": _current_job(2, "src/b.py"),
-            },
-            id="extra-job-file",
-        ),
-        pytest.param(
-            _current_plan(
-                "| Job 1 | — | 1 | `src/a.py` |\n",
                 "| Job 1 | — | 2 | `src/a.py` |\n",
             ),
             {"job1.md": _current_job(1, "src/a.py")},
@@ -531,11 +499,6 @@ def test_phase_implementation_refuses_a_current_authority_without_a_separator(
             _current_plan("| Job 1 | — | first | `src/a.py` |\n"),
             {"job1.md": _current_job(1, "src/a.py")},
             id="non-numeric-wave",
-        ),
-        pytest.param(
-            _current_plan("| Job 1 | — | 1 | `src/a.py` |\n"),
-            {"job1.md": _current_job(1, "src/a.py", "tests/test_a.py")},
-            id="incomplete-write-set",
         ),
     ],
 )
@@ -737,3 +700,34 @@ def test_phase_prints_the_subject_its_commit_carries(script: Path, tmp_path: Pat
     done = run([sys.executable, str(script), "phase", "IMPLEMENTATION", "--specs", str(specs)])
     assert done.returncode == 0, done.stderr
     assert "commit subject: chore(release): rc-1 phase IMPLEMENTATION" in done.stdout.splitlines()
+
+
+def test_a_candidate_with_only_a_spec_passes_check_and_moves_through_its_phases(
+    script: Path, tmp_path: Path
+) -> None:
+    specs = _specs(tmp_path, "")
+    (specs / "releases/0.5.0/rc-1/PLAN.md").unlink()
+    for phase in ("IMPLEMENTATION", "CLOSURE"):
+        moved = run([sys.executable, str(script), "phase", phase, "--specs", str(specs)])
+        assert moved.returncode == 0, moved.stderr
+    done = run([sys.executable, str(script), "check", "--json", "--specs", str(specs)])  # fmt: skip
+    assert [f["path"] for f in json.loads(done.stdout) if "PLAN" in f["message"]] == []
+
+
+_GRAPH = "## DAG\n\n| job | waits on | wave | `W:` |\n|---|---|---|---|\n"
+
+
+@pytest.mark.parametrize(
+    ("rows", "returncode"),
+    [
+        pytest.param("| Job 1 | — | 1 | — |\n| Job 2 | Job 1 | 2 | — |\n", 0, id="in-sequence"),
+        pytest.param(
+            "| Job 1 | — | 1 | `src/a.py` |\n| Job 2 | — | 1 | — |\n", 1, id="parallel-with-no-w"
+        ),
+    ],
+)
+def test_only_a_parallel_job_owes_a_write_set(
+    script: Path, tmp_path: Path, rows: str, returncode: int
+) -> None:
+    result = _phase(script, _specs(tmp_path, _GRAPH + rows))
+    assert result.returncode == returncode, result.stderr
