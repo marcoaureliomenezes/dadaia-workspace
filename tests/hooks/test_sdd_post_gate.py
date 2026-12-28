@@ -229,7 +229,6 @@ def test_ctx_inject_hook_never_mutates_tasks_md_content(tmp_path: Path) -> None:
     mem.mkdir(parents=True, exist_ok=True)
     write_text(mem / "TECHSTACK.md", "# tech\nPython 3.12\n")
     (mem / "product").mkdir(exist_ok=True)
-    write_text(mem / "product" / "catalog.json", '{"features": []}')
     before = read_text(target)
 
     env = claude_hook_env(ws, extra={"DADAIA_CONTEXT": "dummy-ctx"})

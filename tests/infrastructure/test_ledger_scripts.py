@@ -41,7 +41,6 @@ def _origin(tmp: Path) -> Path:
     """A CLOSURE release whose memory entry spans c1..c2, HEAD one commit later."""
     origin = tmp / "origin"
     (origin / "specs" / "memory" / "product").mkdir(parents=True)
-    write_text(origin / "specs" / "memory" / "product" / "catalog.json", '{"features": []}\n')
     _git(tmp, "init", "-q", "origin")
     _git(origin, "config", "user.email", "t@example.invalid")
     _git(origin, "config", "user.name", "t")

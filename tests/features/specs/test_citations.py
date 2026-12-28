@@ -161,3 +161,18 @@ def test_the_live_tree_as_a_plain_set(citation: str, dead: bool) -> None:
     )
 
     assert bool(found) is dead
+
+
+def test_a_dead_path_under_any_top_level_folder_of_the_repo_is_a_violation(
+    tmp_path: Path,
+) -> None:
+    """Not only `specs/`-like prefixes: a path in any folder the repo holds must resolve."""
+    (tmp_path / "scripts").mkdir()
+    write_text(tmp_path / "scripts" / "ci.py", "")
+    memory = tmp_path / "specs" / "memory"
+    memory.mkdir(parents=True)
+    write_text(memory / "a.md", "`scripts/ci.py` `scripts/gone.py` `application/json`\n")
+
+    violations = memory_citation_violations(memory, repo_root=tmp_path, command_paths=_TREE)
+
+    assert [v for _, v in violations] == ["specs/memory/a.md:1: dead path `scripts/gone.py`"]

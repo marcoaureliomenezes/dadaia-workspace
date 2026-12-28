@@ -494,8 +494,6 @@ def _memory_repo(
     atom = specs / "memory" / "product" / "platform" / "alpha.md"
     atom.parent.mkdir(parents=True)
     write_text(atom, _ATOM.format("alpha"))
-    navigator = script.parents[2] / "dd-spec-navigator" / "scripts" / "memory.py"
-    _run(navigator, "catalog", "generate", "--specs", str(specs))
     _git(root.parent, "init", "-q", root.name)
     _git(root, "config", "user.email", "fixture@example.invalid")
     _git(root, "config", "user.name", "fixture")
@@ -918,17 +916,35 @@ def test_a_rerun_after_the_second_reconciliation_appends_nothing(
     assert len([e for e in _log(specs) if e["kind"] == "memory"]) == 2
 
 
-def test_memory_refuses_any_phase_but_closure(script: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("phase", ["DEFINITION", "IMPLEMENTATION"])
+def test_memory_writes_with_no_candidate_in_closure(
+    script: Path, tmp_path: Path, phase: str
+) -> None:
+    """The pass is per release: the operator orders it in any phase, and `check` accepts it."""
     root, specs, _ = _memory_repo(tmp_path, script)
     state = specs / "releases" / "0.5.0" / "_RELEASE.json"
-    document = _read(state)
-    document["phase"] = "IMPLEMENTATION"
-    write_text(state, json.dumps(document, indent=2) + "\n")
+    write_text(state, json.dumps({**_read(state), "phase": phase}, indent=2) + "\n")
 
     result = _memory(script, root, specs, reviewed="alpha", changed="")
 
-    assert result.returncode == 1
-    assert "CLOSURE" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert [e["kind"] for e in _log(specs)] == ["memory"]
+    assert _run(script, "check", "--specs", str(specs)).returncode == 0
+
+
+def test_the_window_with_no_earlier_pass_opens_at_the_release_first_implementation(
+    script: Path, tmp_path: Path
+) -> None:
+    """One pass per release covers every candidate: rc-2's drift starts where rc-1 did."""
+    root, specs, base = _memory_repo(tmp_path, script)
+    (specs / "releases" / "0.5.0" / "rc-2").mkdir()
+    write_text(specs / "releases" / "0.5.0" / "rc-2" / "SPEC.md", "**Origin:** operator-demand\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "chore(release): rc-2 phase IMPLEMENTATION")
+
+    result = _run(script, "drift", "--json", "--specs", str(specs), cwd=root)
+
+    assert json.loads(result.stdout)["since"] == base, result.stderr
 
 
 def test_check_is_clean_when_a_source_moves_after_the_memory_entry(
@@ -950,21 +966,29 @@ def test_check_is_clean_when_a_source_moves_after_the_memory_entry(
 # ── ship ──────────────────────────────────────────────────────────────────────
 
 
-def test_ship_refuses_what_check_refuses_and_touches_nothing(script: Path, tmp_path: Path) -> None:
-    """A CLOSURE with no memory entry — `ship` exits 1 with `check`'s message and fix, nothing
-    written."""
-    specs = _specs(tmp_path)
-    _release(specs, "0.5.0", phase="CLOSURE")
+def test_ship_refuses_a_release_with_no_memory_record_and_ships_with_one(
+    script: Path, tmp_path: Path
+) -> None:
+    """A candidate closes with no memory record (`check` is clean); the release does not ship
+    without one — `ship` exits 1 with one fix, nothing written."""
+    root, specs, _ = _memory_repo(tmp_path, script)
+    assert _run(script, "check", "--specs", str(specs)).returncode == 0
     before = _tree_hash(specs)
-    checked = json.loads(_run(script, "check", "--json", "--specs", str(specs)).stdout)[0]
-    result = _run(script, "ship", "--pr", "261", "--specs", str(specs))
-    assert result.returncode == 1
-    assert checked["message"] in result.stderr
-    assert [x for x in result.stderr.splitlines() if x.startswith("fix: ")] == [
-        f"fix: {checked['fix']}"
-    ]
+    refused = _run(script, "ship", "--pr", "261", "--specs", str(specs))
+    assert refused.returncode == 1
+    assert "`kind: memory`" in refused.stderr
+    (fix,) = [x for x in refused.stderr.splitlines() if x.startswith("fix: ")]
+    assert "drift" in fix and "memory" in fix
     assert _tree_hash(specs) == before
-    _release(specs, "0.5.0", phase="BOGUS")  # an invalid phase refuses, no KeyError
+
+    assert _memory(script, root, specs, reviewed="alpha", changed="").returncode == 0
+    shipped = _run(script, "ship", "--pr", "261", "--specs", str(specs))
+    assert shipped.returncode == 0, shipped.stderr
+
+
+def test_ship_refuses_an_invalid_phase_without_a_traceback(script: Path, tmp_path: Path) -> None:
+    specs = _specs(tmp_path)
+    _release(specs, "0.5.0", phase="BOGUS")
     bogus = _run(script, "ship", "--pr", "261", "--specs", str(specs))
     assert bogus.returncode == 1 and "Traceback" not in bogus.stderr, bogus.stderr
 

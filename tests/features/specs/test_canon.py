@@ -22,7 +22,6 @@ _CANON_PATHS: tuple[str, ...] = (
     "memory/ARCHITECTURE.md",
     "memory/QUALITY.md",
     "memory/product/index.md",
-    "memory/product/catalog.json",
     "memory/product/sdd/specs-doctor.md",
     "releases/AGENTS.md",
     "releases/_archive/releases_histo.jsonl",

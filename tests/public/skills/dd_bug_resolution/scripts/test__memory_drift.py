@@ -18,7 +18,7 @@ import pytest
 
 from dadaia_workspace.core.cli_line import git_line
 from tests.fixtures.harness_env import git_bash
-from tests.helpers.oslib import command, read_text, replace, run, write_text
+from tests.helpers.oslib import command, replace, run, write_text
 from tests.helpers.skill_scripts import stage_skill_scripts
 
 pytestmark = pytest.mark.slow(reason="runs git over a tmp repository")
@@ -72,10 +72,6 @@ def repo(tmp_path: Path, script: Path) -> Path:
     _git(root.parent, "init", "-q", root.name)
     _git(root, "config", "user.email", "fixture@example.invalid")
     _git(root, "config", "user.name", "fixture")
-    run(
-        [sys.executable, str(script), "catalog", "generate", "--specs", str(root / "specs")],
-        check=True,
-    )
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "base")
     return root
@@ -131,10 +127,6 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
             ),
         ),
     )
-    run(
-        [sys.executable, str(script), "catalog", "generate", "--specs", str(repo / "specs")],
-        check=True,
-    )
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "cover beta")
     base = _git(repo, "rev-parse", "HEAD")
@@ -146,44 +138,6 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
 
     assert result.returncode == 0, result.stdout
     assert json.loads(result.stdout) == {"since": base, "atoms": [], "uncovered": []}
-
-
-def test_the_atom_file_decides_its_sources_not_a_stale_catalog(script: Path, repo: Path) -> None:
-    """The catalog still names alpha's package, but the atom file no longer declares it: the
-    file answers, so alpha covers nothing and its package is uncovered again."""
-    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
-    write_text(atom, _ATOM.format(slug="alpha", sources=""))
-    _git(repo, "commit", "-aqm", "alpha drops its source")
-    base = _git(repo, "rev-parse", "HEAD")
-    write_text(repo / "dadaia_workspace" / "features" / "alpha" / "core.py", "x = 2\n")
-    _git(repo, "commit", "-aqm", "touch alpha")
-
-    report = json.loads(_run(script, repo, "--since", base, "--json").stdout)
-
-    assert report["atoms"] == []
-    assert "dadaia_workspace/features/alpha" in report["uncovered"]
-
-
-def test_a_catalog_without_sources_does_not_hide_the_sources_the_atom_file_declares(
-    script: Path, repo: Path
-) -> None:
-    """The catalog entry lost its `sources` field, the atom file kept them: the file answers,
-    so alpha's package is covered and never listed as uncovered."""
-    catalog = repo / "specs" / "memory" / "product" / "catalog.json"
-    document = json.loads(read_text(catalog))
-    for entry in document["features"]:
-        entry.pop("sources", None)
-    write_text(catalog, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
-    _git(repo, "commit", "-aqm", "catalog without sources")
-    base = _git(repo, "rev-parse", "HEAD")
-
-    report = json.loads(_run(script, repo, "--since", base, "--json").stdout)
-
-    assert "dadaia_workspace/features/alpha" not in report["uncovered"]
-    assert report["uncovered"] == [
-        "dadaia_workspace/features/beta",
-        "dadaia_workspace/hooks",
-    ]
 
 
 def test_an_unreadable_atom_is_a_refusal_with_the_check_that_names_it(

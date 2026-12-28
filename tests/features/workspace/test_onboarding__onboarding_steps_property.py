@@ -11,7 +11,6 @@ at an empty hooks dir (the chokepoint is another contract's, not this one's).
 
 from __future__ import annotations
 
-import json
 import os
 import tempfile
 from pathlib import Path
@@ -66,9 +65,6 @@ def _fill_memory(root: Path) -> None:
     for specs in alive_context_trees(root).values():
         for stub in ("ARCHITECTURE.md", "QUALITY.md", "product/index.md"):
             write_text(specs / "memory" / stub, f"# {stub}\n\naudited\n")
-        catalog = specs / "memory" / "product" / "catalog.json"
-        catalog.parent.mkdir(parents=True, exist_ok=True)
-        write_text(catalog, json.dumps({"features": [{"slug": "core"}]}))
         write_text(
             specs / "memory" / "product" / "core.md",
             "---\nslug: core\ntitle: core\ntldr: core\nsummary: core\n---\n\n# core\n",

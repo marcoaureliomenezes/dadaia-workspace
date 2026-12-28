@@ -26,7 +26,7 @@ from tests.helpers.skill_scripts import stage_skill_scripts
         (
             "dd-spec-navigator",
             "memory.py",
-            "The memory catalog's ONE writer: catalog.json and the Feature catalog of index.md, from the atoms.",
+            "What a commit window left stale in product memory, and which atom does not read.",
             "",
         ),
         ("dd-release-implementation", "release.py", "and SPEC stub, stdlib only.", ""),

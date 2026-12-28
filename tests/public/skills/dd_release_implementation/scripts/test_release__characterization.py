@@ -90,23 +90,6 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
         "---\nslug: alpha\ntitle: Alpha\ntldr: Alpha\nsummary: Alpha\n"
         "tags: [alpha]\nsources:\n  - src/alpha/**\n---\n\n# Alpha\n",
     )
-    write_text(
-        specs / "memory/product/catalog.json",
-        json.dumps(
-            {
-                "generated_at": "2026-10-09T09:00:00Z",
-                "features": [
-                    {
-                        "slug": "alpha",
-                        "path": "specs/memory/product/platform/alpha.md",
-                        "sources": ["src/alpha/**"],
-                    }
-                ],
-            },
-            indent=2,
-        )
-        + "\n",
-    )
     source = repo / "src/alpha/core.py"
     source.parent.mkdir(parents=True)
     write_text(source, "value = 1\n")

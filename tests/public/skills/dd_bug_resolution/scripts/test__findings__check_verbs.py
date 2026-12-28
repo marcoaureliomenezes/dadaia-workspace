@@ -82,8 +82,6 @@ _WRITERS = {
     "audit": ("dd-audit-project", "audit.py",
               ["disposition", "20260101-w", "20260101-w-F001", "--disposition", "resolved", "--release", "0.5.0"],
               "audits/20260101-w/FINDINGS.jsonl"),
-    "memory": ("dd-spec-navigator", "memory.py", ["catalog", "generate"],
-               "memory/product/area/x.md"),
 }  # fmt: skip
 
 
@@ -216,7 +214,7 @@ def test_memory_check_builds_each_finding_with_the_one_constructor(
     real = _findings.finding
     monkeypatch.setattr(_findings, "finding", lambda *a: built.append(a) or real(*a))
     specs = tmp_path / "repo" / "specs"
-    (specs / "memory" / "product").mkdir(parents=True)
+    (specs / "memory").mkdir(parents=True)
 
     found = _memory_check.check(specs)
     assert found and len(built) == len(found)

@@ -46,7 +46,7 @@ SPECS_CANON = (
     "| Area | Members |\n|---|---|\n"
     "| root | `AGENTS.md constitution.md memory/ releases/ backlog/ bugs/ audits/ ADRs/` |\n"
     "| `memory/` | `AGENTS.md ARCHITECTURE.md QUALITY.md product/` |\n"
-    "| `memory/product/` | `index.md catalog.json <area>/<slug>.md` |\n"
+    "| `memory/product/` | `index.md <area>/<slug>.md` |\n"
     "| `releases/` | `AGENTS.md _archive/ <M.m.p>/` |\n"
     "| `releases/_archive/` | `releases_histo.jsonl <M.m.p>/**` |\n"
     "| `releases/<M.m.p>/` | `_RELEASE.json rc-<N>/` |\n"
