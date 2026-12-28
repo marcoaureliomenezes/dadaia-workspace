@@ -34,8 +34,8 @@ sources:
 - Install compares content, not existence: a projection that differs from its render, a hand-edit included, is overwritten without `--force`, which only rewrites the identical ones too. An operator's own keys in a shared settings file are left alone, and a `settings.json` that is not readable JSON is refused, never overwritten.
 - `public install` deletes a file it once projected and the library stopped shipping, but only while its content is untouched; a hand-edited one is kept, with a `[warn]` line. `dadaia harness add` deletes nothing.
 - A skill is a folder projected whole to `.agents/skills/<name>/`; `.claude/skills/<name>` is a relative symlink to it, or a hash-verified copy where links are unavailable, and the install ledger records which.
-- A skill folder ships as authored, with nothing copied into it. A fact several skills share lives once, in `dd-bug-resolution/scripts`, which the other skills' scripts and the package load ([[bug-ledger]]); a ledger's schema lives with its writer, in `<skill>/scripts/schemas/`.
-- The five personas take their tier and effort from the template that `.dadaia/states/agent_model_policy.json` names, `balanced` when the file is absent ([[agent-orchestration]]). `public install --template <id>` saves that template before it installs, so it stays saved if the install then fails; an unknown id exits 1 and saves nothing. A tier with no Codex model fails the install.
+- A skill folder ships as authored, with nothing copied into it. A fact several skills share lives once, in `dd-bug-resolution/scripts`, which the other skills' scripts and the package load ([[bug-ledger]]); a ledger script's schema lives beside it, in `<skill>/scripts/schemas/`.
+- The five personas take their tier and effort from the template that `.dadaia/states/agent_model_policy.json` names, `balanced` when the file is absent ([[agent-orchestration]]). `public install --template <id>` saves that template before it installs, so it stays saved if the install then fails; an unknown id exits 1 and saves nothing.
 - A persona's frontmatter is a strict subset of YAML; one without a closed block, or whose `read_only` is not `true` or `false`, fails the install.
 - `public install` refuses the dadaia-workspace source repository root unless `DADAIA_ALLOW_SOURCE_ROOT_PUBLIC_INSTALL=1`.
 
@@ -44,11 +44,12 @@ sources:
 - `dadaia public doctor` compares the package with staging, then staging with each projection, one status line per file. `[missing]`, `[drift]`, `[extra]` and `[error]` fail the run; `[ok]`, `[unsupported]`, `[not-applicable]` and `[warn]` do not.
 - A persona is compared with its rendered form, so an applied template reads `[ok]` and a hand-edit `[drift]`; `[ok] model-resolution: template <id>` names the template.
 - An `agent_model_policy.json` holding any key but `schema_version` and `applied_template` (`overrides` included) is a `[drift] agent-model-policy ERROR` line, fixed by `public install --template <id>`.
-- A projected executable (hook wrapper or shim) with its exec bit cleared is a `[drift]` line ending `(not executable)`; with the bit set on a `noexec` mount it is `[unsupported]` (`filesystem mounted noexec`).
+- A hook wrapper, shim or skill script with its exec bit cleared is a `[drift]` line ending `(not executable)`; with the bit set on a `noexec` mount it is `[unsupported]` (`filesystem mounted noexec`).
 - A harness link that is retargeted or dangling, or a fallback copy that diverged, is one `[drift]` line.
 - The privacy check scans the package's own `public/` assets, and a library checkout's root `AGENTS.md`, for the workspace's denylist terms and the packaged baseline patterns; a pattern skips only the paths it names, as in the push gate's scan ([[sdd-gate-v3]]). `[ok] public-privacy` appears only on a clean surface, and the test suite runs the check over the shipped assets, so a leak turns CI red.
 - `install` and `doctor` cover the harnesses in `.dadaia/states/harness_profile.json` plus the shared authored set; `dadaia harness add <name>` is the one way a harness joins ([[workspace-init]]).
-- Any other file in a harness directory belongs to the harness or the operator: `dadaia doctor` neither reports nor moves it ([[workspace-doctor]]).
+- A harness directory at the root whose harness is not in that profile is one `[warn]` line of `public doctor`; its files are not compared.
+- Any other file in a harness directory belongs to the harness or the operator: `dadaia doctor` never moves it, and reports only a Markdown file in `.codex/rules/` ([[workspace-doctor]], [[harness-codex]]).
 
 ## Scaffold and repo law
 
@@ -67,4 +68,4 @@ sources:
 
 ## Dependencies
 
-[[agentic-entities]], [[pypi-distribution]], [[workspace-init]], [[workspace-doctor]], [[context-management]], [[specs-migration]], [[sdd-gate-v3]], [[consumer-agent-support]], [[harness-kimi-code]], [[agent-orchestration]], [[bug-ledger]].
+[[agentic-entities]], [[pypi-distribution]], [[workspace-init]], [[workspace-doctor]], [[context-management]], [[specs-migration]], [[sdd-gate-v3]], [[consumer-agent-support]], [[harness-codex]], [[harness-kimi-code]], [[agent-orchestration]], [[bug-ledger]].
