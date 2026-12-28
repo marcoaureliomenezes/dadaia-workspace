@@ -530,6 +530,14 @@
       "status": "idea",
       "description": "The worklist of `release.py drift` and the `memory` record key each file by its slug (`dd-bug-resolution/scripts/_memory_drift.py:140`), so two files with one slug collapse to one.\nThe doctor accepts such a pair: `LINT-1` only asks that a slug equal its own file name (`features/specs/memory_lint.py:168`).\nRefused there, a pair can never drop a file from the worklist or the record.",
       "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: reviews of items 17 and 18"
+    },
+    {
+      "id": "memory-reader-return-is-checked",
+      "title": "The memory pass's reader returns one code line per claim line, and a script checks the return",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The return gives each claim line a code `path:line`, a finding, or \"unverified\" with the reason; `MEMORY-UPDATE.md` states the form, and a script checks that every claim line is answered and every cited line exists.\nThe `memory` record names every file and cannot tell a skim from a read. Measured 2026-12-28: a first full read (4 readers, 277,254 tokens) returned 1 finding in 32 files.\nA second (15 readers, 2,985,221 tokens), checked by a script, returned 105 findings over 906 claim lines (46 DELETE, 48 UPDATE, 11 ADD).",
+      "provenance": "the main thread, 2026-12-28, from the closing memory pass of 0.5.1 (item 20)"
     }
   ]
 }
