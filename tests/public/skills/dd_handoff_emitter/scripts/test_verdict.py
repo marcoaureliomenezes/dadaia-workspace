@@ -488,7 +488,7 @@ def test_stats_prints_the_local_metric_table_over_the_candidate_window(tmp_path:
     _record(root, f"wt/0.5.0/wt-hotfix-old{sha}", "REJECTED", "01", minute="2026-10-09T10:00")
     _record(root, f"wt/0.5.0/rc-99/job-9/wt-main{sha}", "APPROVED", "01", context="other")
     _stub(root, "dd-bug-resolution", "bugs.py",
-          'assert sys.argv[1] == "stats"\nprint("total\\t9")\nprint("closed\\t4\\nfix-induced\\t1\\nrebuild-due\\t1")\nprint("rebuild-due:a.py\\ta,z")\nprint("rebuild-due:b.py\\te,w")')  # fmt: skip
+          'assert sys.argv[1] == "stats"\nprint("total\\t9")\nprint("closed\\t4\\nfix-induced\\t1")')  # fmt: skip
     _stub(root, "dd-release-implementation", "release.py",
           _CHECK_OK + 'assert sys.argv[1:3] == ["drift", "--json"]\nprint(\'{"since": "s", "atoms": ["a", "b", "c"], "uncovered": []}\')\nsys.exit(1)')  # fmt: skip
     done = _stats(root)
@@ -500,7 +500,6 @@ def test_stats_prints_the_local_metric_table_over_the_candidate_window(tmp_path:
         "4 closure duration\t3.5 h\t<= 4 h\n"
         "6 non-block commits after closure\t3\t0\n"
         "7 memory drift\t3\t0\n"
-        "9 rebuild-due patches\t1\t0\n"
         "oldest record\t2026-10-09T10:00:01Z\n",
     ), done.stderr
 
@@ -594,7 +593,6 @@ def test_stats_reads_absent_data_as_n_a_and_exits_zero(tmp_path: Path) -> None:
         "4 closure duration\tn/a\t<= 4 h\n"
         "6 non-block commits after closure\tn/a\t0\n"
         "7 memory drift\tn/a\t0\n"
-        "9 rebuild-due patches\tn/a\t0\n"
         "oldest record\tn/a\n",
     ), done.stderr
 
@@ -637,7 +635,6 @@ def test_stats_of_a_candidate_the_log_never_names_reads_n_a_for_every_metric(
         "4 closure duration\tn/a\t<= 4 h\n"
         "6 non-block commits after closure\tn/a\t0\n"
         "7 memory drift\tn/a\t0\n"
-        "9 rebuild-due patches\tn/a\t0\n"
         "oldest record\tn/a\n",
     ), done.stderr
 
@@ -705,13 +702,12 @@ def test_stats_reads_the_closed_counts_by_running_the_bug_script_without_its_int
         'a = sys.argv\nassert a[1] == "stats"\n'
         'assert a[a.index("--closed-after") + 1] == "2026-10-11T08:00:00Z"\n'
         'assert a[a.index("--closed-until") + 1] == "2026-10-12T11:00:00Z"\n'
-        'print("closed\\t3\\nfix-induced\\t1\\nrebuild-due\\t2")',
+        'print("closed\\t3\\nfix-induced\\t1")',
     )
     done = _stats(root)
     assert done.returncode == 0, done.stderr
     lines = done.stdout.splitlines()
     assert "1 fix-induced bugs\t1/3 (33%)\t<= 20%" in lines
-    assert "9 rebuild-due patches\t2\t0" in lines
 
 
 def _merge_at(repo: Path, into: str, other: str, at: str) -> None:
@@ -821,7 +817,6 @@ def test_stats_of_a_malformed_candidate_name_reads_n_a_for_every_metric(tmp_path
         "4 closure duration\tn/a\t<= 4 h\n"
         "6 non-block commits after closure\tn/a\t0\n"
         "7 memory drift\tn/a\t0\n"
-        "9 rebuild-due patches\tn/a\t0\n"
         "oldest record\tn/a\n",
     ), done.stderr
     assert "Traceback" not in done.stderr
@@ -853,7 +848,6 @@ def test_stats_of_a_candidate_without_a_release_folder_reads_every_metric_as_n_a
         "4 closure duration\tn/a\t<= 4 h\n"
         "6 non-block commits after closure\tn/a\t0\n"
         "7 memory drift\tn/a\t0\n"
-        "9 rebuild-due patches\tn/a\t0\n"
         "oldest record\tn/a\n",
     ), done.stderr
 
