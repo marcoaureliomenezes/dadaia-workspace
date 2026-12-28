@@ -1562,35 +1562,28 @@ def test_an_uncommitted_edit_clears_nothing_and_the_refusal_prints_one_fix(root:
     assert git(task, "status", "--porcelain").split() == ["M", "tests/test_a.py"]
 
 
-@pytest.mark.parametrize("kind", ["job", "rc"])
-def test_main_and_rc_merges_run_no_denylist_scan(root: Path, kind: str) -> None:
+@pytest.mark.parametrize("kind", ["job", "rc", "hotfix", "backlog", "change"])
+def test_every_tree_kind_is_refused_for_a_denylisted_literal(root: Path, kind: str) -> None:
     address = ".".join(["8"] * 4)
     _real_denylist_gate(root)
     if kind == "rc":  # the release tree lands on the repo, with no open job under it
         git(root / "repos/r", "worktree", "remove", "-f", "-f", str(root / TREE))
-    tree, name = (root / TREE, NEW_JOB) if kind == "job" else (root / RC_TREE, RC)
-    approve(root, commit(tree, "src/a.py", f"HOST = '{address}'\n"), name=name)
-
-    landed = run(root, "merge", str(tree))
-
-    assert landed.returncode == 0, landed.stderr
-
-
-@pytest.mark.parametrize("kind", ["hotfix", "backlog", "change"])
-def test_every_tree_kind_is_refused_for_a_denylisted_literal(root: Path, kind: str) -> None:
-    address = ".".join(["8"] * 4)
-    _real_denylist_gate(root)
     tree = {
+        "job": lambda: root / TREE,
+        "rc": lambda: root / RC_TREE,
         "hotfix": lambda: _hotfix(root),
         "backlog": lambda: open_tree(root, BACKLOG),
         "change": lambda: open_tree(root, CHANGE),
     }[kind]()
     rel = "specs/a.md" if kind == "backlog" else "src/a.py"
-    commit(tree, rel, f"HOST {address}\n")
+    sha = commit(tree, rel, f"HOST {address}\n")
+    if kind in ("job", "rc"):
+        approve(root, sha, name=NEW_JOB if kind == "job" else RC)
 
     refused = run(root, "merge", str(tree))
 
     assert refused.returncode == 1
+    assert git(tree, "rev-parse", "HEAD").strip() == sha  # nothing merged, the tree stands
     shown = refused.stdout + refused.stderr
     assert rel in shown and address not in shown
     assert len(fixes(refused)) == 1
