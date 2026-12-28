@@ -27,24 +27,24 @@ sources:
 - In a git repo with no local work branch it first cuts that branch, from `origin/<work>`, else the integration branch (local, then `origin`), else HEAD. It then writes the tree and, when the upgrade left no error, commits only `specs/`, `specs-bkp/` and the repo's `AGENTS.md` on it, leaving it checked out.
 - With a local work branch present it neither cuts, switches nor commits: the files land on whatever branch is checked out.
 - It never pushes: `context baseline` commits what remains and publishes ([[context-management]]).
-- [[workspace-doctor]]'s `GITFLOW-1` warns, in a git repo, when the committed constitution's gitflow block is absent or malformed, since the gates then use the default gitflow. Its `Agent action:`, to run `<cli> specs init --specs-dir <specs>` and commit the constitution, clears the finding.
+- [[workspace-doctor]]'s `GITFLOW-1` means the gates use the default gitflow. Its `Agent action:`, to run `<cli> specs init --specs-dir <specs>` and commit the constitution, clears an absent block; `specs init` refuses a malformed one until its frontmatter is repaired.
 
 ## `dadaia specs upgrade`
 
 - `dadaia specs upgrade [--specs-dir <path>] [--dry-run]` (default: the bound context) brings a tree stamped `specs_pattern_version` 6 or above to version 14, the only stamp it writes.
 - An absent, malformed or foreign tree is refused, exit 1, with no write and the state's one fix. So is an `ARCHITECTURE.md` still split under `## Part 1 — Principles`, its `Agent action:` to rewrite the headings and re-run.
 - Every run moves the body of `memory/TECHSTACK.md` to the end of `ARCHITECTURE.md`'s `## Tech Stack` section, or under that heading added at the end when there is none. When `TECHSTACK.md` cannot be deleted, `ARCHITECTURE.md` is restored.
-- Every run moves candidate documents still flat at a release root into its next `rc-<N>/`, and rewrites a Portuguese status token of the live candidate in English; a closed candidate is never rewritten.
+- Every run moves candidate documents still flat at a release root into its next `rc-<N>/`, and rewrites in English a Portuguese status token in each release's highest-numbered `rc-<N>/`; an earlier one is never rewritten.
 - Every run removes `memory/product/catalog.json`, and `releases/_ideas/` when it holds nothing but its scaffolded `AGENTS.md`.
 - The specs doctor's repair set runs last; an error it leaves is printed as `[refused]` with its fix, and the run exits 1. An existing `memory/product/index.md` is left as written, and the record ledgers are never touched.
 - Each change prints its action; `--dry-run` plans the same set without writing, and a canonical tree with nothing to repair reports a no-op.
+- A symlinked `ARCHITECTURE.md` or candidate document the run must rewrite stops it, exit 1, with the one line that replaces the link by a copy of its target.
 
 ## `dadaia migrate`
 
 - `dadaia migrate [--dry-run] [--yes]` rewrites a schema 1 `.dadaia/states/spec_contexts.json` as schema 3: states `ativo`/`inativo` become `alive`/`dead`, `activated_at` becomes `alive_since`, `is_primary` is dropped and `dead_since` added. It also deletes `states/primary_context.json` and creates `.dadaia/sessions/`.
 - It prints the plan and asks for confirmation unless `--yes`. `dadaia reconcile` runs the same migration as one of its steps.
 - A registry at schema 2 or 3 is nothing to do. A non-numeric version is refused with an `Operator action:` to set it to 3, one newer than 3 with an `Agent action:` to upgrade dadaia-workspace.
-- Until then the context store refuses a schema 1 registry with `dadaia migrate --yes` as the fix; it reads schema 2 and 3 alike ([[context-management]]).
 
 ## Dependencies
 
