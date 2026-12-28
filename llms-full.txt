@@ -698,7 +698,7 @@ python3 .agents/skills/dd-backlog-definition/scripts/backlog.py new my-first-ide
 git -C "$B" commit -qam "chore(backlog): new my-first-idea"
 ```
 
-After an APPROVED `dd-code-reviewer` verdict, `.dadaia/.venv/bin/dadaia worktree merge "$B"` lands it
+`.dadaia/.venv/bin/dadaia worktree merge "$B"` lands it
 on the work branch. The release is born in its `<M.m.p>/rc-<N>/wt-rc` worktree, the rc's
 integration branch that its jobs' `job-<n>/wt-main` trees merge into; the block keeps the
 default origin, because `--origin backlog:my-first-idea` names an entry that is not on the work

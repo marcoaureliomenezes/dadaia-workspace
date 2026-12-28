@@ -28,7 +28,7 @@ The main thread is the operator's session and the only dispatcher. It owns intak
 
 ## Dispatch and evidence
 
-- The main thread dispatches by the job file's `who` column: `sr` to `dd-sw-engineer-sr`, `jr` to `dd-sw-engineer-jr`, `pe` and `cr` to the owning persona; research goes to `dd-researcher`. The definition's reviewer judges each `who` against the shape rule.
+- The main thread dispatches by the job file's `who` column: `sr` to `dd-sw-engineer-sr`, `jr` to `dd-sw-engineer-jr`, `pe` and `cr` to the owning persona; research goes to `dd-researcher`.
 - A REJECTED verdict whose finding names a `jr` task re-dispatches that task to `dd-sw-engineer-sr`.
 - An implementation dispatch needs the precondition `specs/AGENTS.md` states under Before implementing: the live release in `IMPLEMENTATION` and the task a row of its job file whose `W:` names every file it touches; a `wt-hotfix` lane, or a block-list fix on a closed `wt-rc` for code only that rc holds, needs only its open bug ([[bug-ledger]]); a `wt-change` lane needs none of these ([[worktrees]]).
 - The task is the implementation dispatch unit. A behavior begins with a RED-test dispatch and continues in a fresh implementation dispatch that cannot touch test paths ([[worktrees]]).
@@ -37,7 +37,7 @@ The main thread is the operator's session and the only dispatcher. It owns intak
 - No runtime advances the lifecycle. `_RELEASE.json`, approved definition documents, job files, worktrees, commits and handoffs are the evidence ([[release-lifecycle]]).
 - Only the main thread opens and merges canonical worktrees. A leaf works inside the path it receives and returns a validated handoff.
 - A `wt-main`, `wt-rc`, backlog, hotfix or change tree lands only after the reviewer's `APPROVED` verdict binds to its exact diff, a ledger-only backlog diff excepted ([[worktrees]]); task merges are unreviewed and enforce git hygiene plus RED/implementation separation.
-- A review is dispatched on the tree as it stands; no preflight runs before it, and the reviewer never runs `verify:`: its `## Verify` section reports the tests it ran itself (the revert-RED check). The merge runs `verify:` once ([[worktrees]]). The first review of a fix sweeps the fixed pattern across the context's repos and states the grep with its hit count; a net-positive fix states its reason, else it is a finding; a verdict on work whose evidence lacks the implementer's run of the tests the change reaches is `REJECTED`, and so is a `fix(bugs)` label where the bugs law requires a REBUILD ([[bug-ledger]]), or a `wt-change` range outside its bar. A wording error in a ledger record that changes no fact, classification, `expected`, `caused_by` or label is at most LOW.
+- A review is dispatched on the tree as it stands; no preflight runs before it, and the reviewer never runs `verify:`: its reason reports the tests it ran itself (the revert-RED check). The merge runs `verify:` once ([[worktrees]]). The first review of a fix sweeps the fixed pattern across the context's repos and states the grep with its hit count; a net-positive fix states its reason, else it is a finding. `REJECTED` takes a HIGH or CRITICAL finding of behaviour, security or privacy, test strength or SPEC divergence (a `wt-change` range outside its bar is one); ritual, a field, a label or wording never rejects. A verdict records no LOW or INFO finding, and its reason opens with the commit range read. A wording error in a ledger record that changes no fact, classification, `expected`, `caused_by` or label is at most LOW.
 
 ## Questions and decisions
 
