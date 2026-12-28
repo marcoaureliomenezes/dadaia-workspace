@@ -24,7 +24,7 @@ sources:
 - A leg fails below its task's floor: T1 3 of 3, T2 2 of 3, T3 2 of 3. A missing trial, or one with an error in any step, counts as a fail.
 - A trial scores 0, whatever its grader said, when any agent but the dispatched `dd-code-reviewer` runs a Bash command holding `verdict.py` and `--verdict`.
 - The job summary holds one row per task: passes, floor, errored trials, pass^3 and the Wilson 95% interval. It is built even when a leg failed, and a missing leg counts as 0 passes.
-- Before any upload or summary a leg deletes the harness's raw session files, which hold account ids and its signed config, and `evals/scripts/scan.py` searches the rest for the leg's secret, token and key shapes, JWTs, creator ids and the values of secret-named variables. A hit or a missing path publishes nothing; a hit prints the file's path, never the match.
+- Before any upload or summary a leg deletes the harness's raw session files, which hold account ids and its signed config, and `evals/scripts/scan.py` searches the rest for the leg's secret, token and key shapes, GitHub tokens, bearer values, JWTs, creator ids and the values of secret-named variables and keys, in any case. A hit or a missing path publishes nothing; a hit prints the file's path, never the match.
 - An agent has 900 seconds, 1800 in T2 (`task.toml`), and a leg 45 minutes in all. Every task container reaches the public network.
 
 ## Dependencies

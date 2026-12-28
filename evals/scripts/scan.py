@@ -1,6 +1,7 @@
 """Exit 1 when a path is missing or a file under the given paths holds a needle: a value of
 $SCAN_SECRET (each string leaf when it parses as JSON, else the whole value), a token or key
-shape, a JWT, a creator id, or a value assigned to a secret-named variable or JSON key. A
+shape, a GitHub token, a bearer value, a JWT, a creator id, or a value assigned to a variable or
+JSON key named for a secret, in any case. A
 JSON or JSON Lines file is also read with its strings decoded. Prints the file path only."""
 
 import contextlib
@@ -17,8 +18,10 @@ _VALUE = r"[\"']?(?![$<{*])[^\s\"'<>{}*$]{8}"  # not a placeholder
 SHAPES = [
     r"\bsk-[\w-]{20,}",  # Anthropic token and OpenAI key shape
     r"\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+",  # JWT
+    r"\b(?:gh[pousr]_\w{36,}|github_pat_\w{22,})",  # GitHub token
+    r"(?i:\bbearer)[ \t]+[\w.~+/=-]{20,}",  # authorization value; one line, never across two leaves
     r"\bcreator_(?:user|account)_id\"\s*:\s*\"[^\"]+",
-    rf"\b{_NAME}(?:=|\"\s*:\s*\"){_VALUE}",  # a secret named by its variable or key
+    rf"\b(?i:{_NAME})(?:=|\"\s*:\s*\"){_VALUE}",  # a secret named by its variable or key
 ]
 
 
