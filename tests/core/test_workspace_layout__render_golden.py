@@ -50,7 +50,7 @@ SPECS_CANON = (
     "| `releases/` | `AGENTS.md _archive/ <M.m.p>/` |\n"
     "| `releases/_archive/` | `releases_histo.jsonl <M.m.p>/**` |\n"
     "| `releases/<M.m.p>/` | `_RELEASE.json rc-<N>/` |\n"
-    "| `releases/<M.m.p>/rc-<N>/` | `SPEC.md PLAN.md tasks/job<n>.md` |\n"
+    "| `releases/<M.m.p>/rc-<N>/` | `SPEC.md PLAN.md` |\n"
     "| `backlog/` | `AGENTS.md BACKLOG.json _archive/backlog_histo.jsonl research/<slug>.md` |\n"
     "| `bugs/` | `AGENTS.md BUGS.jsonl _archive/bugs_histo.jsonl` |\n"
     "| `audits/` | `AGENTS.md _archive/audits_histo.jsonl <YYYYMMDD-slug>/` |\n"

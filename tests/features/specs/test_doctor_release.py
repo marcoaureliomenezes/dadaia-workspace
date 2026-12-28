@@ -13,7 +13,6 @@ from typing import Any
 
 import pytest
 
-from dadaia_workspace.core.cli_line import shell_line
 from dadaia_workspace.core.skill_owner import load_owner
 from dadaia_workspace.features.specs.doctor import SpecsDoctor
 from dadaia_workspace.features.specs.doctor_common import resolve_active_release
@@ -60,39 +59,11 @@ def _specs(
     return specs
 
 
-_FIRST = _entry("2026-09-22T12:00:00Z")
+def test_the_doctor_demands_no_memory_record_at_closure(tmp_path: Path) -> None:
+    """The pass is per release: `ship` demands its record, `check` does not."""
+    specs = _specs(tmp_path, "CLOSURE", [])
 
-
-@pytest.mark.parametrize(
-    ("phase", "log", "expected"),
-    [
-        ("CLOSURE", [], "reconciled no memory"),
-        ("CLOSURE", [_entry("2026-09-21T10:00:00Z")], "reconciled no memory"),
-        ("CLOSURE", [_FIRST, _entry("2026-09-22T13:00:00Z", since="0000003")], None),
-        ("CLOSURE", [_entry(_IMPLEMENTED)], None),
-        ("DEFINITION", [], None),
-        ("IMPLEMENTATION", [], None),
-    ],
-)
-def test_closure_memory_record_is_judged_by_the_script(
-    tmp_path: Path, phase: str, log: list[Any], expected: str | None
-) -> None:
-    """A memory entry stamped at or after implemented.ts exists; its fix names the real
-    script and --specs, and no placeholder."""
-    specs = _specs(tmp_path, phase, log)
-    record = [f for f in _check(specs) if "`kind: memory`" in f["message"]]
-    run = (sys.executable, str(_SCRIPT))
-    where = ("--specs", str(specs.resolve()))
-    fix = (
-        f"Agent action: run `{shell_line(*run, 'drift', *where)}`, judge its worklist, then run "
-        f"`{shell_line(*run, 'memory', *where)}` with the atom slugs the memory pass reviewed as "
-        "--reviewed and changed as --changed"
-    )
-    if expected is None:
-        assert record == []
-    else:
-        assert len(record) == 1 and expected in record[0]["message"], record
-        assert record[0]["fix"] == fix, record
+    assert [f for f in _check(specs) if "`kind: memory`" in f["message"]] == []
 
 
 def test_a_live_release_in_implementation_missing_its_trio_is_one_finding(tmp_path: Path) -> None:

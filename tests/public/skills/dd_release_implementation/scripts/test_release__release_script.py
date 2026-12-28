@@ -1,9 +1,5 @@
-"""The release script's contracts: `measured_by`, the Authorities table, the pinned pair that
-resolves the live candidate, and the one Origin parser with its trace.
-
-`release.py phase IMPLEMENTATION` admits a candidate only when PLAN.md carries the As-is
-review table — structure only — and the skeleton `dd-release-definition` teaches passes
-it, so the teaching and the gate cannot drift. Size: SMALL.
+"""The release script's contracts: what `phase` and `check` admit of a candidate, the pinned
+pair that resolves the live candidate, and the one Origin parser with its trace. Size: SMALL.
 """
 
 from __future__ import annotations
@@ -76,7 +72,7 @@ def _admits(script: Path, tmp_path: Path, plan: str) -> None:
 def test_an_approved_spec_and_plan_enter_implementation_with_no_tasks_file(
     script: Path, tmp_path: Path
 ) -> None:
-    """The job files carry the tasks; no `TASKS.md`, no PLAN table judge."""
+    """An approved SPEC and PLAN are enough; no `TASKS.md` is needed."""
     _admits(script, tmp_path, _dag(*_CHAIN[:2]))
 
 
@@ -222,9 +218,9 @@ def test_an_untraced_origin_id_is_an_error_only_once_the_closure_summary_is_logg
                                      "defined": {"sha": "abc1234", "ts": "2026-01-01T00:00:00Z"}}))  # fmt: skip
         lines = _run_text(script, specs).splitlines()
         at = next(n for n, ln in enumerate(lines) if "Origin bugs:half-written" in ln)
-        return lines[at].split(" ", 2)[1], lines[at + 1][:5]
+        return lines[at].split(" ", 2)[1], "".join(lines[at + 1 : at + 2])[:5]
 
-    assert origin_row([]) == ("info", "LEDGE")
+    assert origin_row([]) == ("info", "")
     assert origin_row([summary]) == ("error", "fix: ")
 
 
@@ -319,7 +315,7 @@ _JOB_TABLE = (  # job files' task tables: the `W:` column holds each row's write
 def test_check_judges_each_job_file(
     script: Path, tmp_path: Path, job: str, needle: str | None
 ) -> None:
-    """A job file parses into stages; stage 1 writes tests only."""
+    """A job file an open candidate holds is judged by neither `check` nor `phase`."""
     specs = _specs(tmp_path, _dag(*_CHAIN[:2]))
     (tasks := specs / "releases/0.5.0/rc-1/tasks").mkdir()
     write_text(tasks / "j2.md", job)

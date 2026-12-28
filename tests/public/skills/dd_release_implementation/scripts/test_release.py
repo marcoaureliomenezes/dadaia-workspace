@@ -690,16 +690,6 @@ def test_memory_refuses_a_stranger_atom_whose_file_did_not_move_in_the_window(
     assert "memory" in _fix(result) and "atoms" in _fix(result)
 
 
-def test_memory_in_the_wrong_phase_prints_the_phase_verb(script: Path, tmp_path: Path) -> None:
-    root, specs, _ = _memory_repo(tmp_path, script)
-    _release(specs, "0.5.0", phase="IMPLEMENTATION", defined={"ts": _TS})
-
-    result = _memory(script, root, specs, reviewed="alpha", changed="")
-
-    assert result.returncode == 1 and "CLOSURE work" in result.stderr
-    assert "phase CLOSURE" in _fix(result) and "atom" not in _fix(result), _fix(result)
-
-
 def test_memory_refuses_a_changed_slug_whose_atom_never_moved(script: Path, tmp_path: Path) -> None:
     """A `changed` atom git says did not move over since..HEAD changed nothing."""
     root, specs, _ = _memory_repo(tmp_path, script)
@@ -935,8 +925,13 @@ def test_memory_writes_with_no_candidate_in_closure(
 def test_the_window_with_no_earlier_pass_opens_at_the_release_first_implementation(
     script: Path, tmp_path: Path
 ) -> None:
-    """One pass per release covers every candidate: rc-2's drift starts where rc-1 did."""
-    root, specs, base = _memory_repo(tmp_path, script)
+    """One pass per release covers every candidate: the second one's drift starts where the first did."""
+    root, specs, _ = _memory_repo(tmp_path, script)
+    release = specs / "releases" / "0.5.0"
+    write_text(release / "rc-1" / "milestone.md", "x\n")  # the commit touches its release
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "chore(release): rc-1 phase IMPLEMENTATION")
+    base = _git(root, "rev-parse", "HEAD")
     (specs / "releases" / "0.5.0" / "rc-2").mkdir()
     write_text(specs / "releases" / "0.5.0" / "rc-2" / "SPEC.md", "**Origin:** operator-demand\n")
     _git(root, "add", "-A")
