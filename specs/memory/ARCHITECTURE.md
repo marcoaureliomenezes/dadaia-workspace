@@ -18,7 +18,7 @@ Rationale: an upward import closes a cycle.
 Measured by: contract `features-no-subprocess`.
 Rationale: a process behind an adapter can be bounded and faked.
 
-### P-03 · We keep `core` free of OS primitives (`fcntl`, `signal`, `subprocess`, `msvcrt`): the skill kernel's `_platform.py` decides every host fact, and `core/platform.py` is the package's one door to it.
+### P-03 · We keep `core` free of OS primitives (`fcntl`, `signal`, `subprocess`, `msvcrt`): the skill kernel's `_platform.py` decides every host fact, and `core/platform.py` is the package's door to it.
 Measured by: contract `core-no-os-primitives`.
 Rationale: a POSIX-only import in `core` breaks every importer on Windows.
 
