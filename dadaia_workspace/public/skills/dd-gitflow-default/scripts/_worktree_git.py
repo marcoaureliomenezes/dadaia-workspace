@@ -25,6 +25,7 @@ from _worktree_names import (
     LAUNCH,
     LOCK,
     NAME_RE,
+    UNOPENED,
     Refusal,
     base_of,
     branch,
@@ -274,7 +275,8 @@ def state(repo: Path, tree: Path, name: str, ok: tuple[str, ...] = ()) -> tuple[
     land its work and switch it onto the branch (or remove it, with no branch); a tree there detached at or behind
     its own branch (or whose branch is gone) just switches onto it (`-c` when gone); `folder`: files git
     does not list sit at *tree*, move them aside; else no tree holds the branch and the folder is
-    clear: `branch` (merge's no-tree ending), `paused` (a bundle holds it, resume) or `absent` (new; for
+    clear: `branch` (merge's no-tree ending), `paused` (a bundle holds it, resume) or `absent` (new, or a
+    listed path for a kind in `UNOPENED`; for
     a verb that takes `paused`, an Agent rerun with a bundle's tree)."""
     tree, ref = tree.resolve(), branch(name)
     held, has = holder(repo, ref), bool(git(repo, "branch", "--list", ref).strip())
@@ -300,10 +302,7 @@ def state(repo: Path, tree: Path, name: str, ok: tuple[str, ...] = ()) -> tuple[
     )  # fmt: skip
     if kind == "absent" and "paused" in ok:
         return kind, Refusal(f"no bundle at {bundle}", act("agent", f"rerun with the tree of a bundle under {bundle.parents[name.count('/')]}"))  # fmt: skip
-    # `new` opens no task tree, so it is no fix for an absent one
-    fix = (
-        listed_path() if kind == "absent" and kind_of(name) == "task" else command(*LAUNCH, *words)
-    )
+    fix = listed_path() if kind == "absent" and kind_of(name) in UNOPENED else command(*LAUNCH, *words)  # fmt: skip
     return kind, Refusal(why, fix)
 
 

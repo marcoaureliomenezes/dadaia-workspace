@@ -44,17 +44,16 @@ def _creation_refusal(ref: bytes) -> int:
     from pathlib import Path
 
     from dadaia_workspace.core import cli_line
+    from dadaia_workspace.core.skill_owner import load_owner
 
     platform, venv = _kernel(), Path(sys.prefix)
     common = platform.run(["git", "rev-parse", "--git-common-dir"]).stdout.strip()
     ref_name = platform.decode(ref)
     slug, name = Path(common).resolve().parent.name, ref_name.removeprefix("refs/heads/wt/")
     runnable = platform.is_executable(platform.venv_tool(venv, "dadaia"))
-    fix = (
-        cli_line.fix_line(None, "worktree", "new", slug, name)
-        if runnable
-        else cli_line.reinstall_fix(venv)
-    )
+    names = load_owner("dd-gitflow-default", "_worktree_names")
+    words = ("list",) if names.kind_of(name) in names.UNOPENED else ("new", slug, name)
+    fix = cli_line.fix_line(None, "worktree", *words) if runnable else cli_line.reinstall_fix(venv)
     sys.stderr.write(
         f"[ref-gate] BLOCKED {ref_name}: wt/ branches are created by the worktree runner\n"
     )

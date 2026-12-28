@@ -15,6 +15,8 @@ SCRIPT = Path(__file__).parent / "worktree.py"
 #: The words that run this script: `command(*LAUNCH, verb, …)` is a finished fix line.
 LAUNCH = (sys.executable, str(SCRIPT.resolve()))
 LOCK = "dadaia:"
+#: The kinds `new` refuses to open: no fix line offers it for one.
+UNOPENED = ("task", "hotfix")
 _WORD = load_schema("backlog-v1")["$defs"]["slug"]["pattern"].removeprefix("^").removesuffix("$")
 #: One leaf grammar; a tree's branch is wt/ plus its path.
 NAME_RE = re.compile(
