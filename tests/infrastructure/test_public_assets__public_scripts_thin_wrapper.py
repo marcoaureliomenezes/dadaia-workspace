@@ -147,7 +147,7 @@ _GRAMMAR_HEADS = {r"\*\*Origin:\*\*": set(), r"\*\*Status:\*\*": set()}
 #: Each owner's pinned file and top-level names.
 _SCHEMA = "public/skills/dd-release-implementation/scripts/_release_schema.py"
 _OWNERS = {
-    _SCHEMA: {"origin", "writes"},
+    _SCHEMA: {"origin"},
     "public/skills/dd-bug-resolution/scripts/_grammar.py": {
         "STATE",
         "STATUS_RE",
