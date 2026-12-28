@@ -1,5 +1,5 @@
-"""Repository checks: the workflows, the release canon, canonical memory, the ADR ledger and
-the specs canon's git visibility.
+"""Repository checks: the workflows, the release canon, canonical memory and the
+specs canon's git visibility.
 
 Each check reads tracked files of the tree it is given; ``CONTROL`` copies the library's own
 tracked files, so a green control is the checkout's truth and every plant edits one line.
@@ -34,7 +34,6 @@ from dadaia_workspace.core.gitflow import (  # noqa: E402
 from dadaia_workspace.core.specs_version import state as specs_state  # noqa: E402
 from dadaia_workspace.features.specs.canon import CANON  # noqa: E402
 from dadaia_workspace.features.specs.memory_canon import is_forbidden_memory_heading  # noqa: E402
-from dadaia_workspace.infrastructure.ledger_scripts import load_owner  # noqa: E402
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -108,11 +107,6 @@ def _steps(tree: Tree) -> list[tuple[str, str, dict[str, Any]]]:
         for jid, job in _jobs(doc).items()
         for s in job.get("steps") or []
     ]
-
-
-def _records(tree: Tree) -> list[dict[str, Any]]:
-    path = tree.root / "specs" / "ADRs" / "decisions.jsonl"
-    return list(load_owner("dd-bug-resolution", "_ledger").records(path))
 
 
 def _anthropic(uses: str) -> bool:
@@ -616,15 +610,6 @@ def memory_canonical_shape(tree: Tree) -> list[str]:
     return out
 
 
-def adr_superseded_successor(tree: Tree) -> list[str]:
-    records = _records(tree)
-    named = {i for r in records for i in (r.get("supersedes") or "").split(",") if i}
-    orphans = sorted(
-        r["id"] for r in records if r["status"] == "superseded" and r["id"] not in named
-    )
-    return [f"orphan-superseded: {orphans} named by no successor's supersedes"] if orphans else []
-
-
 def ci_triggers_gitflow(tree: Tree) -> list[str]:
     """The literal triggers are the library constitution's gitflow."""
     flow, warning = read_gitflow(tree.root / "specs")
@@ -830,7 +815,7 @@ def tests_mirror_the_package(tree: Tree) -> list[str]:
 
 # --- plants: CONTROL is the library's own files; each plant edits one line of it ---------
 
-_COPIED = (".github", ".gitignore", "specs/constitution.md", "specs/memory", "specs/ADRs",
+_COPIED = (".github", ".gitignore", "specs/constitution.md", "specs/memory",
            "pyproject.toml", "CHANGELOG.md", ".release-please-manifest.json",
            "release-please-config.json", "README.md", "llms.txt", "docs", "evals", "scripts/ci.py",
            "specs/releases/*/_RELEASE.json", "specs/releases/*/rc-*/SPEC.md",
@@ -859,8 +844,6 @@ def CONTROL(root: Path) -> None:
     (root / _WF / "zz.yml").write_text(
         _ROGUE + "        run: echo ${{ secrets.ANTHROPIC_KEY }}\n", "utf-8"
     )
-    with (root / _A).open("a", encoding="utf-8") as arch:
-        arch.write(_GENERATED)
 
 
 def _edit(rel: str, old: str, new: str) -> Plant:
@@ -953,12 +936,6 @@ def _unlink(rel: str) -> Plant:
 
 
 _A, _Q, _G = "specs/memory/ARCHITECTURE.md", "specs/memory/QUALITY.md", f"{_WF}/ci.yml"
-# a generated section names what the operator's rules ban: the control stays green around it
-_GENERATED = (
-    "\n<!-- dadaia:fixed adr-list -->\n"
-    "- 0904 — No dadaia-skills repository is published: see [[spec-tree]]\n"
-    "<!-- /dadaia:fixed adr-list -->\n"
-)
 # a clean job first, so a plant is judged among clean expressions and jobs
 _CLEAN = (
     "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n"
@@ -969,7 +946,6 @@ _ON = r"(?ms)^on:.*?(?=^permissions:)"
 _STEPS = "    steps:\n      - run: echo\n"
 _GATED_JOB = f"  rogue:\n    needs: [release-please, ghost]\n    if: {_GATE}\n    runs-on: x\n"
 _ROW = "        include:\n          - harness: claude-code\n"
-_SUPERSEDED = json.dumps({"id": "9999", "status": "superseded", "supersedes": None}) + "\n"
 
 CHECKS: dict[str, Check] = {
     "no-model-api-in-ci": (
@@ -1298,10 +1274,6 @@ CHECKS: dict[str, Check] = {
     "features-map-matches-architecture": (
         features_map_matches_architecture,
         {"stale-node": _edit(_A, 'pkgs["backlog', 'pkgs["ghost · backlog')},
-    ),
-    "adr-superseded-successor": (
-        adr_superseded_successor,
-        {"orphan-superseded": _edit("specs/ADRs/decisions.jsonl", "", _SUPERSEDED)},
     ),
     "ci-triggers-gitflow": (
         ci_triggers_gitflow,
