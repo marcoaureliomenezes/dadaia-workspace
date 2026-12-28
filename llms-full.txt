@@ -140,7 +140,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 | Intake, grill, dispatch, the review checkpoint, gates | the main thread (the operator's session) |
 | Backlog, SPEC, the product-memory pass at closure | `dd-product-engineer` |
 | The as-is review, PLAN, job files, production code and tests for new behaviour | `dd-sw-engineer-sr` |
-| Tasks fully stated by their AC and `W:` | `dd-sw-engineer-jr` |
+| Jobs whose every task is fully stated by its AC and `W:` | `dd-sw-engineer-jr` |
 | Read-only findings, each a `path:line` or URL | `dd-researcher` |
 | Three-axis review + six lenses (architecture, security, QA, product, audit, AI surface) | `dd-code-reviewer` |
 
@@ -511,7 +511,7 @@ task commits are the trace.
 After `context baseline`, each step writes inside a worktree that then merges into its
 parent, all under `worktrees/<repo>/<M.m.p>/`: a `wt-backlog-<slug>` lane for step 1;
 the candidate's `rc-<N>/wt-rc`, its integration branch, for steps 2, 3, 4 and 6; a job's
-`rc-<N>/job-<n>/wt-main` and its `wt-task-<kkk>` trees from step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
+`rc-<N>/job-<n>/wt-main` for a parallel job in step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
 runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `pause`, `resume`.
 
 1. **Demand enters the backlog.** An entry is the operator's demand, or the one line a review or an implementation names;
@@ -532,12 +532,12 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
 4. **Open implementation.** `release.py phase IMPLEMENTATION --specs <specs-dir>` requires
    `SPEC.md` and `PLAN.md` `**Status:** Approved`, PLAN's `## DAG` with wave and exact
    `W:` sets, and lean job files containing task id, AC and exact `W:`, then stamps `defined`.
-5. **Run the jobs.** Each job opens its `wt-main` by `.dadaia/.venv/bin/dadaia worktree new`
-   once the `wt-rc` reads `IMPLEMENTATION`. Each behavior gets two task worktrees: the
-   first commits its acceptance test RED; a fresh second task implements without
-   touching a test path. Task merge into `wt-main` checks hygiene and that separation.
-   Job merge into `wt-rc` runs the tracked `verify:` once and requires the reviewer's
-   one `APPROVED`, bound to the exact diff. When a lane lands meanwhile,
+5. **Run the jobs.** Jobs run in sequence in the `wt-rc`, one fresh agent each; a job the
+   PLAN marks parallel, with a disjoint write set, opens its `wt-main` by
+   `.dadaia/.venv/bin/dadaia worktree new`. A task is a commit, and a behavior's RED test
+   is committed before its code. Each job gets one review; a `wt-main` merge into `wt-rc`
+   runs the tracked `verify:` once and requires the reviewer's `APPROVED`, bound to the
+   exact diff. When a lane lands meanwhile,
    `.dadaia/.venv/bin/dadaia worktree sync <wt-rc path>` rebases the rc and its trees,
    parents first.
 6. **Close the candidate.** The Reconciliation, as the last commits of the `wt-rc`:
@@ -628,7 +628,7 @@ open unless the operator authorizes that exact id and the authorization is recor
 | `bug-ledger` | bug-ledger | BUGS.jsonl stores one lean record per defect that stays open; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line. |
 | `release-lifecycle` | release-lifecycle | One live release grows through closed-scope candidates; _RELEASE.json holds current phase, milestones and a lean append-only narrative. |
 | `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch, canon and privacy checks at push; a ref gate on raw ref moves. |
-| `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, job, task; backlog and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |
+| `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, parallel job; backlog and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |
 
 # docs/index.md
 

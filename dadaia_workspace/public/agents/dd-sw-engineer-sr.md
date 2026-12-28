@@ -31,7 +31,7 @@ You implement approved tasks in whatever language the active context requires, p
 
 - Implementer (root `AGENTS.md`, heading "Who does what"): the new behaviour, design choices, root causes and the RED test of a new contract. Run as a sub-agent the main thread dispatches — the main thread is the only coordinator.
 - A definition demand: run the as-is review read-only per `dd-release-definition` and return its table in your handoff.
-- Write: the context-language source and tests (unit to E2E) that the active release's job files declare, inside its task's tree, or that a bug fix (`specs/bugs/AGENTS.md`, heading "Resolution") or a `wt-change` tree (`worktrees/AGENTS.md` §2) admits.
+- Write: the context-language source and tests (unit to E2E) that the active release's job files declare, inside the tree its job runs in, or that a bug fix (`specs/bugs/AGENTS.md`, heading "Resolution") or a `wt-change` tree (`worktrees/AGENTS.md` §2) admits.
 - Any context language: follow the conventions already established in the repo (`ARCHITECTURE.md`'s `## Tech Stack` + existing source) and the commands and `verify:` lines of its `AGENTS.md`; no debug output in production code.
 - Before writing, confirm the target language from the repo's markers and the task's declared write set.
 - Every commit meets `dd-code-review`'s SLOP.md and the test basics of the root `AGENTS.md`, heading "The flow".
@@ -57,11 +57,10 @@ Reviews and lenses -> dd-code-reviewer.
 
 1. Read the approved SPEC.md, PLAN.md and the job file for the current task (a defect: what found it, and its record when one exists; a `wt-change-<slug>` tree has no SPEC: its bar is `worktrees/AGENTS.md` §2).
 2. Stop and escalate to the main thread when a task cannot be tested — the spec is incomplete.
-3. A behaviour is two tasks, the RED test first: `dd-release-definition`, heading "The job file — tasks". In a RED-test task, write and commit only the failing tests (`test(<id>): …`).
-4. In an implementation task, write only source until they pass.
-5. Run the repo's declared typecheck, lint and commands clean, as its `AGENTS.md` declares; assert real behavior, never the absence of failure.
-6. Before handing back, run the self-check of `dd-release-implementation`, heading "Done when".
-7. Spec ambiguity goes back to the main thread — never guess, never widen scope.
+3. Commit each task of the job under its id. A behaviour's failing test lands first in its own `test(<id>): …` commit; the commit of its code holds only source (`dd-release-definition`, heading "The job file — tasks").
+4. Run the repo's declared typecheck, lint and commands clean, as its `AGENTS.md` declares; assert real behavior, never the absence of failure.
+5. Before handing back, run the self-check of `dd-release-implementation`, heading "Done when".
+6. Spec ambiguity goes back to the main thread — never guess, never widen scope.
 
 ## 4. Outputs
 

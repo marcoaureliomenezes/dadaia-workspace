@@ -37,7 +37,7 @@
 | Intake, grill, dispatch, the review checkpoint, gates | the main thread (the operator's session) |
 | Backlog, SPEC, the product-memory pass at closure | `dd-product-engineer` |
 | The as-is review, PLAN, job files, production code and tests for new behaviour | `dd-sw-engineer-sr` |
-| Tasks fully stated by their AC and `W:` | `dd-sw-engineer-jr` |
+| Jobs whose every task is fully stated by its AC and `W:` | `dd-sw-engineer-jr` |
 | Read-only findings, each a `path:line` or URL | `dd-researcher` |
 | Three-axis review + six lenses (architecture, security, QA, product, audit, AI surface) | `dd-code-reviewer` |
 

@@ -37,6 +37,7 @@ from _worktree_git import (
     flow_for,
     git,
     holder,
+    listed_path,
     not_a_name,
     ours,
     reattach,
@@ -61,7 +62,7 @@ def target(root: Path, path: str) -> tuple[Path, Path, str, str]:
     rel = tree.relative_to(root).as_posix() if tree.is_relative_to(root) else ""
     repo_name, name, tail = locate(rel) or ("", None, ())
     if tail or not repo_name:
-        raise Refusal(f"{path} is not a worktrees/<repo>/<name> path", act("agent", f"rerun with a tree path `{inline(*LAUNCH, 'list')}` prints"))  # fmt: skip
+        raise Refusal(f"{path} is not a worktrees/<repo>/<name> path", listed_path())
     if name is None or not NAME_RE.match(name):
         raise not_a_name(name or rel.split("/", 2)[-1])
     repo = root / "repos" / repo_name
@@ -76,8 +77,8 @@ def refuse_dirty(tree: Path) -> None:
             act(
                 "agent",
                 f"stage the paths `{git_inline(tree, 'status', '--short')}` lists and commit them"
-                f" in their commit shape (`{git_inline(tree, 'commit')}`) or remove them (`{git_inline(tree, 'clean', '-fd')}`"
-                f" and `{git_inline(tree, 'restore', '-SW', '.')}`) — never a stash every worktree shares",
+                f" in their commit shape (`{git_inline(tree, 'commit')}`), unfinished work as work in progress"
+                " — never a stash every worktree shares",
             ),
         )
 
@@ -169,13 +170,18 @@ def _undo(tree: Path, work: str, rel: str) -> str:
                f"`{git_inline(tree, 'restore', '-s', work, '-SW', '--', rel)}` and `{git_inline(tree, 'commit')}`")  # fmt: skip
 
 
+def _changed(tree: Path, work: str) -> list[str]:
+    """The paths HEAD changed since *work*, a moved path counted at both ends."""
+    return git(tree, "diff", "--name-only", "--no-renames", f"{work}...HEAD").splitlines()
+
+
 def _check_specs_only(root: Path, repo: Path, tree: Path, work: str) -> None:
     """A backlog tree lands `specs/`, the repo's `AGENTS.md` and the paths merging the principal into
     *work* yields (`git merge-tree`, the principal as the gitflow's step 2 resolves it): its merge runs no test."""
     principal = flow_for(root, repo)["principal"]
     ref = f"origin/{principal}" if git(tree, "remote").split() else principal
     merged = git(tree, "merge-tree", "--write-tree", work, ref, check=False).split("\n")[0]
-    for rel in git(tree, "diff", "--name-only", f"{work}...HEAD").splitlines():
+    for rel in _changed(tree, work):
         if rel == "AGENTS.md" or rel.startswith("specs/"):
             continue
         held = git(tree, "rev-parse", "-q", "--verify", f"HEAD:{rel}", check=False)
@@ -256,17 +262,13 @@ def _gate(tree: Path, work: str) -> None:
     print(done.stdout + done.stderr, end="")
     if done.returncode:
         name = (locate(tree.relative_to(root).as_posix()) or ("", ""))[1]
-        match kind_of(name or ""):
-            case "main":
-                tail = "commit the fix in a task of this job"
-            case "rc":
-                sync = inline(*cli_words(root, "worktree", "sync", str(tree)))
-                tail = (
-                    "commit the fix in this worktree when a reconcile commit is at fault or only this release's job code fails"
-                    f", or through a wt-change tree when the work branch's verify: fails too, then `{sync}`"
-                )
-            case _:
-                tail = "commit the fix in this worktree"
+        tail = "commit the fix in this worktree"
+        if kind_of(name or "") == "rc":
+            sync = inline(*cli_words(root, "worktree", "sync", str(tree)))
+            tail += (
+                " when a reconcile commit is at fault or only this release's job code fails"
+                f", or through a wt-change tree when the work branch's verify: fails too, then `{sync}`"
+            )
         raise Refusal(f"{key} exited {done.returncode}",
                       act("agent", f"make `{inline(*argv)}` exit 0 in {tree} and {tail}"))  # fmt: skip
 
@@ -305,7 +307,7 @@ def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
                     f"test commit {commit[:12]} touches source path {source}",
                     act(
                         "agent",
-                        f"move {source} to the implementation task and keep this test commit tests-only",
+                        f"move {source} out of this test( commit into the implementation commit after it",
                     ),
                 )
         elif test:
@@ -313,7 +315,7 @@ def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
                 f"implementation commit {commit[:12]} touches test path {test}",
                 act(
                     "agent",
-                    f"move {test} to the separate RED test dispatch and keep this implementation commit source-only",
+                    f"move {test} to a test( commit before this one and keep this commit source-only",
                 ),
             )
 
@@ -438,8 +440,10 @@ def _check_past_ledgers(root: Path, tree: Path, work: str, name: str) -> None:
     """`_check_approved`, skipped for a diff confined to `specs/backlog/` and `specs/bugs/` with
     neither folder's `AGENTS.md` in it; a moved path counts at both ends."""
     ledger = ("specs/backlog/", "specs/bugs/")
-    changed = git(tree, "diff", "--name-only", "--no-renames", f"{work}...HEAD").splitlines()
-    if any(not p.startswith(ledger) or p in {f"{d}AGENTS.md" for d in ledger} for p in changed):
+    if any(
+        not p.startswith(ledger) or p in {f"{d}AGENTS.md" for d in ledger}
+        for p in _changed(tree, work)
+    ):
         _check_approved(root, tree, work, name)
 
 

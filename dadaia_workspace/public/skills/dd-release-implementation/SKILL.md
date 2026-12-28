@@ -1,7 +1,7 @@
 ---
 name: dd-release-implementation
 description: >
-  Run an Approved candidate to its merge: job and task worktrees, the RED-test then implementation task pair,
+  Run an Approved candidate to its merge: tasks as commits, the RED test before its code,
   the job review and merge, the reconcile on the rc's `wt-rc` (phase CLOSURE, memory pass, disposition sweep, doctor)
   and _RELEASE.json entries. Use when working a task or job, closing a candidate, or writing release state.
   Defining a candidate is dd-release-definition's; merges, promote and the next work branch are dd-gitflow-default's.
@@ -26,7 +26,7 @@ description: >
 7. At `RC-FLOW.md` step 4, run `MEMORY-UPDATE.md`'s full protocol before touching any memory atom.
 8. A test enters the suite only under the root map §The flow test basics.
 9. Before growing any module, run the deletion test (`dd-code-review` SLOP.md) — a diff that only adds justifies itself against replace-don't-layer.
-10. Implement each task inside its own `wt-task-<kkk>` tree (`worktrees/AGENTS.md` §The tree), cut from its job's `wt-main` (`dd-gitflow-default` §The branch contract).
+10. Commit each task in the tree its job runs in (`worktrees/AGENTS.md` §The tree), a RED test in its `test(` commit before the code.
 11. Before claiming a bug, unused code or done, cite file:line or a grep; reproduce from a clean state; done needs user-side evidence.
 12. After any tool error, re-read the real state; return a deferral to the main thread as one line for the backlog, never written into it yourself.
 13. A red not caused by the change is proven at the merge-base before it is called pre-existing; an env-sensitive change is reproduced in a clean environment first.
@@ -41,7 +41,7 @@ description: >
 ## 3. Done when
 
 - Live release resolved (`dd-spec-navigator` Phase 3).
-- Task committed under its id in its `wt-task-<kkk>` tree; the main thread runs its `WT merge` (`worktrees/AGENTS.md` §Merges, gates, review).
+- Every task of the job committed under its id and the tree clean.
 - The implementer hands back with no process of its own still running (no background command, `jobs` empty).
 - Current step (`RC-FLOW.md`) identified before attempting its unlock action.
 - Self-check before every hand-back: run the repo's `verify:` line and the test directories the change reaches, then read your own `git diff <base>...HEAD` for removed assertions, newly skipped tests, hand-typed fix-line labels, platform literals in assertions and the sweep greps the job file names; a hit is fixed or reported, never handed back silently.

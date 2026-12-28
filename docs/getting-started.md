@@ -133,7 +133,7 @@ task commits are the trace.
 After `context baseline`, each step writes inside a worktree that then merges into its
 parent, all under `worktrees/<repo>/<M.m.p>/`: a `wt-backlog-<slug>` lane for step 1;
 the candidate's `rc-<N>/wt-rc`, its integration branch, for steps 2, 3, 4 and 6; a job's
-`rc-<N>/job-<n>/wt-main` and its `wt-task-<kkk>` trees from step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
+`rc-<N>/job-<n>/wt-main` for a parallel job in step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
 runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `pause`, `resume`.
 
 1. **Demand enters the backlog.** An entry is the operator's demand, or the one line a review or an implementation names;
@@ -154,12 +154,12 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
 4. **Open implementation.** `release.py phase IMPLEMENTATION --specs <specs-dir>` requires
    `SPEC.md` and `PLAN.md` `**Status:** Approved`, PLAN's `## DAG` with wave and exact
    `W:` sets, and lean job files containing task id, AC and exact `W:`, then stamps `defined`.
-5. **Run the jobs.** Each job opens its `wt-main` by `.dadaia/.venv/bin/dadaia worktree new`
-   once the `wt-rc` reads `IMPLEMENTATION`. Each behavior gets two task worktrees: the
-   first commits its acceptance test RED; a fresh second task implements without
-   touching a test path. Task merge into `wt-main` checks hygiene and that separation.
-   Job merge into `wt-rc` runs the tracked `verify:` once and requires the reviewer's
-   one `APPROVED`, bound to the exact diff. When a lane lands meanwhile,
+5. **Run the jobs.** Jobs run in sequence in the `wt-rc`, one fresh agent each; a job the
+   PLAN marks parallel, with a disjoint write set, opens its `wt-main` by
+   `.dadaia/.venv/bin/dadaia worktree new`. A task is a commit, and a behavior's RED test
+   is committed before its code. Each job gets one review; a `wt-main` merge into `wt-rc`
+   runs the tracked `verify:` once and requires the reviewer's `APPROVED`, bound to the
+   exact diff. When a lane lands meanwhile,
    `.dadaia/.venv/bin/dadaia worktree sync <wt-rc path>` rebases the rc and its trees,
    parents first.
 6. **Close the candidate.** The Reconciliation, as the last commits of the `wt-rc`:

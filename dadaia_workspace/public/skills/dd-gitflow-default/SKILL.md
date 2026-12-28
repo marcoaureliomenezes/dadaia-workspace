@@ -22,7 +22,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 4. Report a work branch that lacks a change the integration branch holds (step 2's test, B the work branch, A the integration branch) first — it is stale.
 5. Branch count, cut point and name follow §2a.
 6. Definition stage: where a candidate is defined is `specs/releases/AGENTS.md`'s.
-7. Implementation stage: one commit per task, shaped per §3a.
+7. Implementation stage: a task is a commit, shaped per §3a, in the tree its job runs in (`worktrees/AGENTS.md` §1).
 8. Candidate closure is its `wt-rc` merged into the work branch; "finish" means merged there. The work → integration merge is a publication act: it runs on the operator's publication word, green (§3b).
 9. A candidate's merge asks the operator nothing: the next one is `python3 .agents/skills/dd-release-implementation/scripts/release.py new <id> --specs <specs-dir>`, its scope from his queue (`specs/releases/AGENTS.md`). At publication he names the next release `<id>` or none.
 10. Promote: at publication, once, `dd-code-reviewer` makes one security read of the whole release diff, `specs/memory/**` included; then merge integration → principal (the reviewer's `APPROVED` on its head, §3b); the pipeline PR the project's own release pipeline then opens into the principal, if any, is the promote PR whose merge deploys, else the integration → principal merge is.
@@ -40,7 +40,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 | principal | Yes | — | the integration → principal merge (step 10), or the pipeline PR the project's own release pipeline opens |
 | rc `wt/<M.m.p>/rc-<N>/wt-rc` | Yes | work | its merge into the work branch (`worktrees/AGENTS.md` §2) |
 | job `wt/<M.m.p>/rc-<N>/job-<n>/wt-main` | Yes | its `wt-rc` | its merge into `wt-rc` (`worktrees/AGENTS.md` §2) |
-| task `wt/<M.m.p>/rc-<N>/job-<n>/wt-task-<kkk>` | No | its `wt-main` | its merge into `wt-main` (its task gate) |
+| task `wt/<M.m.p>/rc-<N>/job-<n>/wt-task-<kkk>` | No | its `wt-main` | its merge into `wt-main`; a tree already open only, none is cut |
 | lane `wt/<M.m.p>/wt-backlog-<slug>` (Yes), `wt/<M.m.p>/wt-change-<slug>` and a `wt-hotfix-<bug-id>` already open (No, local only) | as named | work | its merge into the work branch (`worktrees/AGENTS.md` §2) |
 
 - No `v` prefix or suffix; leaf names: `worktrees/AGENTS.md` §1.
@@ -52,26 +52,26 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 
 | # | Tree | Write | Message |
 |---|---|---|---|
-| 1 | `wt-main`, `wt-backlog-<slug>`, `wt-change-<slug>`, `wt-rc (closure)` | Bug registration: `specs/bugs/BUGS.jsonl` | `chore(bugs): report <id>` |
+| 1 | `wt-rc`, `wt-main`, `wt-backlog-<slug>`, `wt-change-<slug>` | Bug registration: `specs/bugs/BUGS.jsonl` | `chore(bugs): report <id>` |
 | 2 | `wt-backlog-<slug>`, `wt-rc` (reconcile) | Backlog entry or exit: `specs/backlog/BACKLOG.json`, `specs/backlog/_archive/backlog_histo.jsonl`, `specs/backlog/research/*.md` | `chore(backlog): …` |
 | 2 | `wt-backlog-<slug>`, `wt-rc` (define) | ADR proposal: `specs/ADRs/decisions.jsonl` | `docs(adr): propose <slug>` |
 | 2 | `wt-rc` (define, reconcile), a `wt-backlog-<slug>` lane | ADR acceptance or rejection: `specs/ADRs/decisions.jsonl` | `docs(adr): accept <slug>` or `docs(adr): reject <slug>` |
-| 3 | a `wt-task-<kkk>`, `wt-change-<slug>` or open `wt-hotfix` tree, `wt-rc (closure)` | Defect fix: `<code>` and the tracked `specs/**/AGENTS.md` mirrors its own scaffold or template change re-renders, by the doctor's render; the body carries `Symptom:`, `Cause:` and, when the introducing commit is known, `Caused-by:`; a new regression test lands first as a `test(` commit | `fix(<id>): <cause>`; a recorded bug `fix(bugs): <id> — <cause>`; a group names its N ids |
-| 3 | a `wt-task-<kkk>`, `wt-change-<slug>` or open `wt-hotfix` tree, `wt-rc (closure)` | A fix that is itself a test change: the test files | `test(<id>): …`; body: shape 3's lines, and a recorded bug's fix line |
-| 4 | a `wt-main`, `wt-hotfix`, `wt-backlog-<slug>`, `wt-change-<slug>` tree or `wt-rc (closure)` | Terminal transition without code (`resolve` after its named shape-3 fix commit, `supersede`, `reject`): `specs/bugs/BUGS.jsonl` | `chore(bugs): <verb> <id> — <reason, by task-id, or fix sha>`; per class `chore(bugs): <verb> class <class> — <reason>`, one id per body line |
-| 4 | a `wt-main`, `wt-hotfix`, `wt-backlog-<slug>`, `wt-change-<slug>` tree or `wt-rc (closure)` | Governance update without a status change (`bugs.py update`): `specs/bugs/BUGS.jsonl` | `chore(bugs): update <id> — <field>: <reason>` |
+| 3 | a `wt-rc`, `wt-main`, `wt-change-<slug>` or open `wt-hotfix` tree | Defect fix: `<code>` and the tracked `specs/**/AGENTS.md` mirrors its own scaffold or template change re-renders, by the doctor's render; the body carries `Symptom:`, `Cause:` and, when the introducing commit is known, `Caused-by:`; a new regression test lands first as a `test(` commit | `fix(<id>): <cause>`; a recorded bug `fix(bugs): <id> — <cause>`; a group names its N ids |
+| 3 | a `wt-rc`, `wt-main`, `wt-change-<slug>` or open `wt-hotfix` tree | A fix that is itself a test change: the test files | `test(<id>): …`; body: shape 3's lines, and a recorded bug's fix line |
+| 4 | a `wt-rc`, `wt-main`, `wt-hotfix`, `wt-backlog-<slug>` or `wt-change-<slug>` tree | Terminal transition without code (`resolve` after its named shape-3 fix commit, `supersede`, `reject`): `specs/bugs/BUGS.jsonl` | `chore(bugs): <verb> <id> — <reason, by task-id, or fix sha>`; per class `chore(bugs): <verb> class <class> — <reason>`, one id per body line |
+| 4 | a `wt-rc`, `wt-main`, `wt-hotfix`, `wt-backlog-<slug>` or `wt-change-<slug>` tree | Governance update without a status change (`bugs.py update`): `specs/bugs/BUGS.jsonl` | `chore(bugs): update <id> — <field>: <reason>` |
 | 4 | a `wt-hotfix` or `wt-backlog-<slug>` lane, a `wt-main` job tree or `wt-rc` (reconcile) | Archive terminal bugs: `specs/bugs/BUGS.jsonl`, `specs/bugs/_archive/bugs_histo.jsonl` | `chore(bugs): archive <ids>` |
 | 5 | `wt-rc` (define) | Release definition, and a candidate's birth (`release.py new` writes `_RELEASE.json` and the SPEC stub in one transaction): `specs/releases/<v>/rc-<N>/*`, `specs/releases/<v>/_RELEASE.json` | `feat(specs): define candidate …` |
-| 6 | a task tree, a `wt-change-<slug>` tree, or a `wt-backlog-<slug>` lane (the repo's `AGENTS.md` alone) | Task: its `W:` | `conventional-commit(<id>): description`, a REBUILD `refactor(<id>): REBUILD <unit> — …` |
+| 6 | a `wt-rc`, `wt-main` or `wt-change-<slug>` tree, or a `wt-backlog-<slug>` lane (the repo's `AGENTS.md` alone) | Task: its `W:` | `conventional-commit(<id>): description`, a REBUILD `refactor(<id>): REBUILD <unit> — …` |
 | 7 | a `wt-change-<slug>` or open `wt-hotfix` tree | Specs revert, no code: the `specs/` paths of the culprit commit, put back | `Revert "<subject>"`; body `This reverts commit <sha>.` |
 | 8 | `wt-rc` (define), a `wt-backlog-<slug>` lane | SPEC and PLAN approval: `specs/releases/<v>/rc-<N>/{SPEC,PLAN}.md`; the lane: `specs/constitution.md`, a `specs/AGENTS.md` re-render | `docs(specs): …` |
 | 9 | `wt-rc` (reconcile) | Memory pass and derived docs: `specs/memory/*`, `README.md`, `docs/*.md` | `docs(memory): …` |
 | 9 | the `wt-backlog-first-pass` lane | Memory pass: `specs/memory/*` | `docs(memory): …` |
 | 9 | a `wt-backlog-<slug>` lane | Canonical-memory rewrite: `specs/memory/ARCHITECTURE.md`, `specs/memory/QUALITY.md` | `docs(memory): …` |
 | 10 | `wt-rc`, a `wt-backlog-<slug>` lane (a `note`; on the next work branch, §2 step 11, `ship`) | Release state: `specs/releases/<v>/_RELEASE.json` and `specs/releases/_archive/**`, only when [`RELEASE-EVENTS.md`](../dd-release-implementation/RELEASE-EVENTS.md) requires a current entry | `chore(release): …` |
-| 11 | the job tree that found the defect (`wt-main`), or a `wt-change-<slug>` tree | Pure law or doc text that no program prints (a fix line, `--help` or a schema stays Arm B, shape 3): the file it corrects; no `BUGS.jsonl` record | `docs(law): <what>`; the body cites the finding; one review |
-| 12 | a `wt-task-<kkk>`, `wt-hotfix` or `wt-change-<slug>` tree | Code revert: the culprit commit's paths, put back; in a task or change tree, source paths only, test paths under `test(<id>)` | `Revert "<subject>"`; body `This reverts commit <sha>.` |
-| 13 | a `wt-task-<kkk>`, `wt-hotfix` or `wt-change-<slug>` tree | Format-only commit: shape 6's `style(<id>): …`, never a `fix(bugs)` or `refactor(bugs)` line (`specs/bugs/AGENTS.md` §2); in a task or change tree, source paths only, test paths under `test(<id>)` | `style(<id>): …` |
+| 11 | the job's tree that found the defect (`wt-rc` or `wt-main`), or a `wt-change-<slug>` tree | Pure law or doc text that no program prints (a fix line, `--help` or a schema stays Arm B, shape 3): the file it corrects; no `BUGS.jsonl` record | `docs(law): <what>`; the body cites the finding; one review |
+| 12 | a `wt-rc`, `wt-main`, `wt-hotfix` or `wt-change-<slug>` tree | Code revert: the culprit commit's paths, put back; in a candidate or change tree, source paths only, test paths under `test(<id>)` | `Revert "<subject>"`; body `This reverts commit <sha>.` |
+| 13 | a `wt-rc`, `wt-main`, `wt-hotfix` or `wt-change-<slug>` tree | Format-only commit: shape 6's `style(<id>): …`, never a `fix(bugs)` or `refactor(bugs)` line (`specs/bugs/AGENTS.md` §2); in a candidate or change tree, source paths only, test paths under `test(<id>)` | `style(<id>): …` |
 | 14 | a `wt-backlog-<slug>` lane | The principal merged into the work line (§2 step 11): the paths that merge yields | `chore(git): merge <principal> (<what it carries>) into the work line` |
 
 ## 3b. The merge gate

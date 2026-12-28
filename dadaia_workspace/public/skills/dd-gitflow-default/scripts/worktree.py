@@ -40,11 +40,11 @@ def main(argv: list[str] | None = None) -> int:
     use_utf8_stdio()
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     verbs = parser.add_subparsers(dest="verb", required=True)
-    make = verbs.add_parser("new", help="open an rc, main, task, backlog or change worktree")
+    make = verbs.add_parser("new", help="open an rc, main, backlog or change worktree")
     make.add_argument("repo")
     make.add_argument(
         "name",
-        help="<M.m.p>/rc-<N>/wt-rc, <M.m.p>/rc-<N>/job-<n>/wt-main or wt-task-<kkk>, <M.m.p>/wt-backlog-<slug>, <M.m.p>/wt-change-<slug>",
+        help="<M.m.p>/rc-<N>/wt-rc, <M.m.p>/rc-<N>/job-<n>/wt-main, <M.m.p>/wt-backlog-<slug>, <M.m.p>/wt-change-<slug>",
     )
 
     def end_args(end: argparse.ArgumentParser) -> None:

@@ -1,6 +1,6 @@
 # Job folder
 
-Holds the `wt-main` tree of one job and its `wt-task-<kkk>` trees.
+Holds the `wt-main` tree of one job.
 
 `.dadaia/.venv/bin/dadaia worktree` manages this folder.
 `new` writes this file when it creates the folder.

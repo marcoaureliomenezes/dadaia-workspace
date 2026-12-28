@@ -32,8 +32,8 @@ Design choices, PLAN, job files, bug work -> dd-sw-engineer-sr. SPEC / memory ->
 
 ## 1. Scope
 
-- Write only the task's `W:`, inside its `wt-task-<kkk>` tree (`worktrees/AGENTS.md`, heading "The tree").
-- Read the SPEC's AC and the task row.
+- Write only the task's `W:`, inside the tree its job runs in (`worktrees/AGENTS.md`, heading "The tree").
+- Read the SPEC's AC and the task rows of your job; commit each task under its id, a RED test in its `test(` commit before the code.
 
 ## 2. Escalate, never decide
 

@@ -16,7 +16,7 @@ from pathlib import Path
 from _git import GitError, git as git, parse_worktrees, scrubbed_env as scrubbed_env  # isort: skip
 from _grammar import SEMVER_RE, TAG_RE, sole_live
 from _ledger import denylist_file
-from _platform import act, command, git_inline, git_line, is_link
+from _platform import act, command, git_inline, git_line, inline, is_link
 from _platform import cli_words as cli_words
 from _refusal import relay
 from _specs import run_cli
@@ -219,11 +219,16 @@ def work_version(repo: Path, flow: dict[str, str], ref: str = "refs/heads") -> s
     )
 
 
+def listed_path() -> str:
+    """The act that reruns a verb on a tree path `list` prints."""
+    return act("agent", f"rerun with a tree path `{inline(*LAUNCH, 'list')}` prints")
+
+
 def not_a_name(name: str, live: str = "") -> Refusal:
     """The refusal of a name the grammar does not take; its fix reruns with the shape it lists."""
     shape = live or "<M.m.p>"
     return Refusal(
-        f"not a worktree name: {name!r} (expected {shape}/rc-<N>/wt-rc, {shape}/rc-<N>/job-<n>/wt-main, {shape}/rc-<N>/job-<n>/wt-task-<kkk>, {shape}/wt-backlog-<slug> or {shape}/wt-change-<slug>)",  # fmt: skip
+        f"not a worktree name: {name!r} (expected {shape}/rc-<N>/wt-rc, {shape}/rc-<N>/job-<n>/wt-main, {shape}/wt-backlog-<slug> or {shape}/wt-change-<slug>)",  # fmt: skip
         act("agent", "rerun with a name shaped as the message lists"),
     )
 
@@ -295,7 +300,11 @@ def state(repo: Path, tree: Path, name: str, ok: tuple[str, ...] = ()) -> tuple[
     )  # fmt: skip
     if kind == "absent" and "paused" in ok:
         return kind, Refusal(f"no bundle at {bundle}", act("agent", f"rerun with the tree of a bundle under {bundle.parents[name.count('/')]}"))  # fmt: skip
-    return kind, Refusal(why, command(*LAUNCH, *words))
+    # `new` opens no task tree, so it is no fix for an absent one
+    fix = (
+        listed_path() if kind == "absent" and kind_of(name) == "task" else command(*LAUNCH, *words)
+    )
+    return kind, Refusal(why, fix)
 
 
 def require(repo: Path, tree: Path, name: str, *ok: str) -> str:

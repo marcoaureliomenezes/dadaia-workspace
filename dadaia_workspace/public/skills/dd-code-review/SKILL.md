@@ -38,6 +38,7 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 - Read the candidate's SPEC (`**Status:** Approved`) and the unit's job file (`dd-release-definition` §The job file — tasks).
 - A `wt-change` tree has no SPEC: its bar, and the rejection of a range outside it, are `worktrees/AGENTS.md` §2's.
 - Does the diff do what they say — nothing more, nothing less?
+- In a candidate, no merge checks that tests and source sit in separate commits, the RED `test(` commit first: read the range for it; a commit mixing both, or code ahead of its test, is a finding.
 - Scope growth beyond the task's declared write set is a finding, even when the code is good.
 - A shape-11 `docs(law)` commit (`dd-gitflow-default` §Commit shapes — each write in its own shape) outside the job's `W:` is accepted only when its body cites the finding and names the file.
 - Acceptance criteria without corresponding evidence (test/assertion) is a finding.

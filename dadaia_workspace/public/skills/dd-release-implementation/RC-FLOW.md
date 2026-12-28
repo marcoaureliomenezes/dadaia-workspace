@@ -6,7 +6,7 @@ candidates. `WT` is `.dadaia/.venv/bin/dadaia worktree` (`worktrees/AGENTS.md`).
 
 ## Gate cadence
 
-Each gate is owned elsewhere: task, job and candidate close at `WT merge` (`worktrees/AGENTS.md` §Merges, gates, review; one review per job, never per task); promote at the merge gate, `dd-gitflow-default` §3b.
+Each gate is owned elsewhere: a job closes at its one review, never one per task, and a parallel job and the candidate at `WT merge` (`worktrees/AGENTS.md` §Merges, gates, review); promote at the merge gate, `dd-gitflow-default` §3b.
 
 - A `REJECTED` verdict or a failed E2E sends the job back to its tree.
 
@@ -15,18 +15,18 @@ Each gate is owned elsewhere: task, job and candidate close at `WT merge` (`work
 An rc is a DAG of jobs the PLAN draws, Job 1 first. Its `wt-rc` carries the define as its first commits and the reconcile as its last.
 
 **Step 1 — Open a job.**
-- `WT new` opens the job's `wt-main` once its PLAN edges are merged (leaf grammar: `worktrees/AGENTS.md` §The tree); its tasks live in its job file (`dd-release-definition` §The job file — tasks).
-- Each task opens its `wt-task-<kkk>` tree (`kkk`: `worktrees/AGENTS.md` §The tree) from its `wt-main`; a sub-agent works it.
-- Done when: the tree exists.
+- A job starts once its PLAN edges are done, in the `wt-rc`; one the PLAN marks parallel opens its `wt-main` by `WT new` (`worktrees/AGENTS.md` §The tree). Its tasks live in its job file (`dd-release-definition` §The job file — tasks).
+- One dispatch works the whole job (`dd-manager-orchestration`, heading "Dispatch protocol").
+- Done when: the job's tree and its agent exist.
 
 **Step 2 — Tasks.**
-- Every task commits under its id and lands by `WT merge` after its task gate.
-- Done when: every job-file task has merged and no `wt-task-<kkk>` tree remains open.
+- Every task is a commit under its id, in the job's tree.
+- Done when: every task of the job file is committed and the agent has handed back a clean tree.
 
-**Step 3 — Job merge.**
-- The reviewer's verdict names the job's HEAD; `WT merge` fast-forwards `wt-rc`.
-- The merge commit and job/task git history record job progress; the merge writes no release-state bookkeeping. [`RELEASE-EVENTS.md`](RELEASE-EVENTS.md) is the current state-entry contract.
-- Done when: the job is on its `wt-rc`.
+**Step 3 — Job review.**
+- The reviewer's verdict names the tree's HEAD; rework is a commit. For a `wt-main`, `WT merge` then fast-forwards `wt-rc`.
+- The git history records job progress; no release-state bookkeeping is written. [`RELEASE-EVENTS.md`](RELEASE-EVENTS.md) is the current state-entry contract.
+- Done when: the job is approved and on its `wt-rc`.
 
 **Step 4 — Reconcile.**
 - The rc's last commits, on its `wt-rc`, taken after the last job's hand-back and before the candidate's last review, the one over the HEAD Step 5 merges, which also uses what the candidate delivered (`dd-code-review`, What a job review reads and uses). Order: `release.py phase CLOSURE --specs <specs-dir>` first (its refusals: `worktrees/AGENTS.md` §Merges, gates, review). Then complete the disposition sweep and artifact GC. Last, run `release.py drift` and the memory pass (`MEMORY-UPDATE.md`) with its derived docs and generated catalog in the same merge.
