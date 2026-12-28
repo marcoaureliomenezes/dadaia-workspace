@@ -4,7 +4,7 @@ description: >
   Use when reviewing a worktree (`wt-main`, `wt-rc`, a lane), PR, branch or commit range, or when an audit
   verdict needs the Bug-surface axis. Three axes reported side by side —
   Standards (repo conventions, twelve Fowler smells, SLOP.md S1-S14), Spec (the diff does
-  what the approved SPEC and job files say, nothing more), Bug-surface (ledger evidence
+  what the approved SPEC says, nothing more), Bug-surface (ledger evidence
   that the touched feature's bug surface shrank, held or grew) — plus six lenses, ending
   in an APPROVED/REJECTED verdict. Returns findings; the implementer writes the fix.
 compatibility: Standalone Agent Skill; the full lifecycle lives in a dadaia-workspace.
@@ -35,16 +35,14 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 
 ## 3. Axis 2 — Spec
 
-- Read the candidate's SPEC (`**Status:** Approved`) and the unit's job file (`dd-release-definition` §The job file — tasks).
+- Read the candidate's SPEC (`**Status:** Approved`) and, when there is a PLAN, the job's result list (`dd-release-definition` §The PLAN — jobs and results).
 - A `wt-change` tree has no SPEC: its bar, and the rejection of a range outside it, are `worktrees/AGENTS.md` §2's.
 - Does the diff do what they say — nothing more, nothing less?
 - In a candidate, no merge checks that tests and source sit in separate commits, the RED `test(` commit first: read the range for it; a commit mixing both, or code ahead of its test, is a finding.
-- Scope growth beyond the task's declared write set is a finding, even when the code is good.
-- A shape-11 `docs(law)` commit (`dd-gitflow-default` §Commit shapes — each write in its own shape) outside the job's `W:` is accepted only when its body cites the finding and names the file.
+- Scope growth beyond the job's results, or beyond a parallel job's `W:`, is a finding, even when the code is good.
+- A shape-11 `docs(law)` commit (`dd-gitflow-default` §Commit shapes — each write in its own shape) outside the job's scope is accepted only when its body cites the finding and names the file.
 - Acceptance criteria without corresponding evidence (test/assertion) is a finding.
-- Read the PLAN's As-is review beside the SPEC and job files: a DELETE or REBUILD unit the range leaves unchanged is HIGH.
-- A KEEP unit the range grew is a finding.
-- A SPEC, PLAN or job file breaking the root map §The flow gate-cost clause is a finding.
+- A SPEC or PLAN breaking the root map §The flow gate-cost clause is a finding.
 - A worktree's (`worktrees/AGENTS.md`) commits follow the commit-shape rows of `dd-gitflow-default` §Commit shapes — each write in its own shape.
 
 ## 4. Axis 3 — Bug-surface
@@ -84,7 +82,7 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 
 One reviewer, six checklists applied on every verdict; the engineer anticipates them.
 
-- **Architecture** — root cause named; the diff shrinks or keeps the feature; per the PLAN's Authorities row, every `deleted` gone and every `consults` calls the authority (S4/S5/S10); a duplicated decider is flagged on the first pass; no component imports another's internals or forms a cycle, it reaches the other by running its entry point.
+- **Architecture** — root cause named; the diff shrinks or keeps the feature; one authority per decision, every replaced copy gone (S4/S5/S10); a duplicated decider is flagged on the first pass; no component imports another's internals or forms a cycle, it reaches the other by running its entry point.
 - **Security** — OWASP top 10, secrets, dependency CVEs (the ecosystem's dependency audit), CWE id per finding.
 - **QA** — every acceptance scenario has evidence; the pyramid holds; tests keep the root map §The flow basics; a deleted or skipped test, or a removed or skipped assert, is HIGH, REJECTED, unless the operator ordered it (root map §The flow); a loosened assert in a fix is HIGH, REJECTED; a move or narrowing outside a fix is HIGH unless root map §The flow's ruling line admits it; each line of `git diff --output-indicator-old='<' -U0 <base>...HEAD -- <the repo's test globs> | grep -E '^<.*<assertion keywords>'` is a candidate, cleared as a tightening only by an added assert with the same call and arguments that tightens its expectation, else judged by the classes above; a fix whose test stays green with the fix reverted is HIGH, REJECTED; the `SLOP.md` S3 signals are QA-lens items.
 - **QA, platform and claims** — the diff holds on Windows, platform facts read from one module; each negative claim in a verdict carries its grep and hit count; a new assert holds no platform literal and a child process copies the parent's env; the verdict names its platform proof.

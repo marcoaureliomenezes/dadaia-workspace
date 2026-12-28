@@ -22,8 +22,8 @@ description: >
 4. Reports land where the root `AGENTS.md`, heading "Where things are written", says; a report feeding another agent gets a handoff under `.dadaia/handoff/<context>/`.
 5. Open, merge and clean worktrees with `.dadaia/.venv/bin/dadaia worktree` (verbs: its `--help`; rules: `worktrees/AGENTS.md`).
 6. One fresh agent per job, its whole scope in its first prompt; a changed scope is a new dispatch, and an agent that stops early leaves the rest to a new dispatch against the same tree (who writes in a tree and when: `worktrees/AGENTS.md`, heading "The tree").
-7. Dispatch by the job file's `who:` (shape rule: `dd-release-definition`, heading "The job file — tasks"): a job with an `sr` task → dd-sw-engineer-sr, else `jr` → dd-sw-engineer-jr; a `pe`/`cr` task → the owning persona. Pass no model; the installed template decides.
-8. The rework of a REJECTED `jr` job goes to dd-sw-engineer-sr.
+7. Pick the persona per job at dispatch: dd-sw-engineer-sr, unless every result of the job is fully stated by the SPEC's acceptance criteria, then dd-sw-engineer-jr; work another role owns goes to it. Where the candidate holds job files, their `who:` cells decide: a job with an `sr` task → dd-sw-engineer-sr, else `jr` → dd-sw-engineer-jr; a `pe`/`cr` task → the owning persona. Pass no model; the installed template decides.
+8. The rework of a REJECTED junior job goes to dd-sw-engineer-sr.
 9. A ruling carries its reproduction and a consumer sweep across every repo of the context.
 10. A rework brief names the finding's contract class, requires its RED test first and a sweep of every other site of the class, and carries the bug history to read, the seams with evidence and the merge hazards with sibling jobs.
 11. Check commits, files and test runs yourself; a handoff reported but not written does not count.
@@ -36,7 +36,7 @@ description: >
 1. Resolve a decision by domain with the "Decision authority" table below; evidence
    means `file:line`, spec citation, command output, or handoff field.
 2. On a two-agent deadlock: each agent states its position with evidence in the `findings` of its handoff or verdict; the main thread writes a synthesis naming the exact decision point.
-3. Still unresolved: call `dd-grill-me` where no defensible default exists and reflect the operator's answer in SPEC, PLAN, job files, ADR, or memory per the phase; else decide by law, ADRs and rulings (a failing old test: the root `AGENTS.md`, heading "The flow", test line) and note it.
+3. Still unresolved: call `dd-grill-me` where no defensible default exists and reflect the operator's answer in SPEC, PLAN, ADR, or memory per the phase; else decide by law, ADRs and rulings (a failing old test: the root `AGENTS.md`, heading "The flow", test line) and note it.
 
 ## 3. What reaches the operator
 
@@ -55,17 +55,17 @@ description: >
 | Domain | Primary authority | May object with evidence | Tie-breaker |
 |---|---|---|---|
 | Scope, SPEC, memory, backlog | dd-product-engineer | any agent | main thread; operator for a product-contract change |
-| PLAN, job files, implementation, tests | dd-sw-engineer-sr | dd-code-reviewer | main thread |
+| PLAN, implementation, tests | dd-sw-engineer-sr | dd-code-reviewer | main thread |
 | Every review lens (architecture, security, QA, product, audit, AI surface) | dd-code-reviewer | dd-sw-engineer-sr | main thread |
 
 ### Escalation triggers — a report line, not a wait
 
-1. Required SPEC/PLAN/job files or a resolvable `_RELEASE.json` `phase` missing or not
+1. The required SPEC or a resolvable `_RELEASE.json` `phase` missing or not
    approved (the `specs/AGENTS.md` precondition, heading "Before implementing", fails).
 2. A CRITICAL security issue.
 3. A dispatched agent returns `[SCOPE ERROR]`.
 4. Three or more unresolved conflicts open.
-5. The demand cannot decompose into tasks without changing an approved SPEC.
+5. The demand cannot decompose into jobs without changing an approved SPEC.
 
 ### Main-thread discipline
 

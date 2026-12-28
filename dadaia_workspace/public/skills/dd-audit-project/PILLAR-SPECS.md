@@ -37,15 +37,14 @@ Also input: `.dadaia/.venv/bin/dadaia doctor --context <ctx> --json` at HEAD.
 2. Confirm each picked entry left `active[]` exactly once, at that release's closure, as one `backlog_histo.jsonl` record.
 3. Flag a consumed entry with no histo record, or with two — the one-exit contract is unmet.
 
-## Job files — the checks the code leaves to the audit
+## Jobs — the checks the code leaves to the audit
 
-Input: every `rc-<N>/tasks/job<n>.md` the window touches and the job commits behind it (`dd-release-definition` §5 teaches the rules).
+Input: the graph table of every PLAN the window touches and the job commits behind it (`dd-release-definition` §5 teaches the rules).
 
-1. Tasks with overlapping `W:` sets that ran in parallel (`worktrees/AGENTS.md` §2) are MEDIUM.
-2. A cancelled task keeps its row and states why; one deleted, or kept without a reason, is MEDIUM.
-3. Every path changed by a job is in its PLAN `W:` set; a breach is MEDIUM.
-4. Each AC names its test level (unit, integration, E2E, or no test with its reason); one that names none is LOW.
-5. Post-approval changes: an approved SPEC or PLAN is never amended (`specs/releases/AGENTS.md` §2); an edit after `**Status:** Approved` is MEDIUM.
+1. Jobs marked parallel with overlapping `W:` sets are MEDIUM.
+2. Every path changed by a parallel job is in its `W:` set; a breach is MEDIUM.
+3. Each AC names its test level (unit, integration, E2E, or no test with its reason); one that names none is LOW.
+4. Post-approval changes: an approved SPEC or PLAN is never amended (`specs/releases/AGENTS.md` §2); an edit after `**Status:** Approved` is MEDIUM.
 
 ## Slop readout
 
@@ -57,7 +56,7 @@ Input: the ratchet modules and the window `from-sha..HEAD`. Output: the "Slop re
 3. Read the density of every SPEC in the window: bytes, words, codes per 1,000 words, numbered families outside FR/AC/`J<n>.T<k>`.
 4. Read the GC: the findings of `.dadaia/.venv/bin/dadaia doctor --context <ctx>` at HEAD, and `archive/` tags whose branch survives.
 5. Sample the ten commits with the most additions; apply `SLOP.md` S1-S5 to each diff — the audit proves the review worked, it never redoes it.
-6. Fixed hunt, every audit: for each question in the window's PLAN §1.1 tables, search code and law for a second answer — a restated rule, a second symbol; each is an S10 finding, HIGH.
+6. Fixed hunt, every audit: for each decision the window's diff touches, search code and law for a second answer — a restated rule, a second symbol; each is an S10 finding, HIGH.
 7. One `FINDINGS-FORMAT.md` record per ratchet that rose or signal hit; ratchet rose HIGH, S4/S5 in a sample HIGH, S10 HIGH.
 
 ## Findings

@@ -11,11 +11,11 @@
     },
     {
       "id": "dd-sw-engineer-sr",
-      "mandate": "Senior implementer: the as-is review, PLAN and job files (fills who), new behaviour, design choices, root causes and the RED test of a new contract, in any context language."
+      "mandate": "Senior implementer: PLAN, new behaviour, design choices, root causes and the RED test of a new contract, in any context language."
     },
     {
       "id": "dd-sw-engineer-jr",
-      "mandate": "Junior implementer: a fully-stated task to its stated outcome inside its declared write set; escalates any open design choice."
+      "mandate": "Junior implementer: a job the SPEC's acceptance criteria fully state, inside its scope; escalates any open design choice."
     },
     {
       "id": "dd-researcher",

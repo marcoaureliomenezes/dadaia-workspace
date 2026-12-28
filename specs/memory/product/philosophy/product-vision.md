@@ -21,7 +21,7 @@ sources:
 
 - Simplicity and lightness are the first law: the lightest solution that works wins, and a heavier one is chosen only when a lighter one was tried and failed. A requirement applied to every task, job or deletion is a gate, states its measured cost per run, and that cost never exceeds one run of the job's `verify:` gate as it stood before the change without the operator's ruling. The `verify:` line and the merge checks are gates: a change to one states its measured cost against the line it replaces, never against itself, and needs the operator's ruling; no step after the implementer's hand-back reruns a check the merge runs; a heavier gate is never the recommended option. A new gate names the heavier one it deletes.
 - Context is explicit: a bind scopes the session to one context's repository set and injects its constitution and memory.
-- Documents are the lifecycle: backlog, approved definition, job files, release state and record stores carry progress; no workflow engine advances them.
+- Documents are the lifecycle: backlog, approved definition, release state and record stores carry progress; no workflow engine advances them.
 - Mechanical boundaries cover path class, bind scope, root hygiene, the verdict writer and push publication. Each refusal carries one fix line: a runnable command, an `Agent action:` an agent performs (one act may chain up to three steps), or an `Operator action:` only for an act the law reserves to the operator ([[sdd-gate-v3]]).
 - Concurrency remains visible through git; no lock hides overlap.
 - The agentic scorecard runs on the operator's request, every cell at 9 or more by two independent judges.

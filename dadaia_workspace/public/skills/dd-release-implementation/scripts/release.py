@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate and write a release's `_RELEASE.json` and SPEC stub, stdlib only.
 
-Also validates the candidate's SPEC/PLAN/job files and the ship ledger. Every write is validated by `check`
+Also validates the candidate's SPEC and PLAN and the ship ledger. Every write is validated by `check`
 before an atomic replace; `ship` records the promote merge and moves the release to `_archive/<v>/`.
 """
 

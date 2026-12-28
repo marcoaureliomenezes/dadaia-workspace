@@ -17,7 +17,7 @@ A protocol reference, not a doc mirror — the links in "Official reference inde
 | Changes every task | the prompt or the SPEC, not AGENTS.md | stale constitution; agents trust dead rules |
 | Must always hold, whole workspace | workspace-root `AGENTS.md` | heavy/private context taxes every agent |
 | Governs only the library source repo | the source repo's `AGENTS.md` | editing generated projections |
-| Governs SPEC/PLAN/job files/memory/closure | `specs/AGENTS.md` | implementation without approval |
+| Governs SPEC/PLAN/memory/closure | `specs/AGENTS.md` | implementation without approval |
 | Governs the agent-to-agent contract | `.dadaia/handoff/AGENTS.md` | reviewers get prose, not a machine contract |
 
 - Put a rule at the narrowest scope where it is true everywhere beneath that point.

@@ -127,8 +127,8 @@ zone class, an OUTPUT entry held, an EPHEMERAL one deleted.
 ## Run the first candidate
 
 A candidate is one closed-scope cycle inside the live release. Nothing drives it: the
-documents are the state, the ledger scripts move the records, and the job files and
-task commits are the trace.
+documents are the state, the ledger scripts move the records, and the task commits are
+the trace.
 
 After `context baseline`, each step writes inside a worktree that then merges into its
 parent, all under `worktrees/<repo>/<M.m.p>/`: a `wt-backlog-<slug>` lane for step 1;
@@ -143,17 +143,15 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    `python3 .agents/skills/dd-release-implementation/scripts/release.py new <M.m.p> --specs <specs-dir>`
    writes a `SPEC.md` stub in `specs/releases/<M.m.p>/rc-<N>/` and `_RELEASE.json` in
    `DEFINITION` at the release root, all or nothing, refusing a second live release.
-3. **Define the candidate.** The picked set; the as-is review — one row per unit the
-   set touches, `unit | today | bugs | verdict | why`, the As-is verdict DELETE,
-   REBUILD, UPDATE or KEEP, then ADD only for what no unit can carry; the mandatory
-   grill; then `SPEC.md` (its `Replaces` naming what DELETE/REBUILD rows remove),
-   `PLAN.md` (opening with that table as §1, then the job DAG with waves and exact `W:` sets) and
-   one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, as the first commits of
-   the `wt-rc`, cut from the work branch (`<work>M.m.p`; the names are the
-   `gitflow:` block of `specs/constitution.md`).
+3. **Define the candidate.** The picked set; the mandatory grill; then `SPEC.md` (its
+   `Replaces` naming the behaviour that leaves) and, when the candidate needs more than one
+   job, `PLAN.md` (the `## DAG` graph table and one result list per job) in that `rc-<N>/`,
+   as the first commits of the `wt-rc`, cut from the work branch (`<work>M.m.p`; the names
+   are the `gitflow:` block of `specs/constitution.md`).
 4. **Open implementation.** `release.py phase IMPLEMENTATION --specs <specs-dir>` requires
-   `SPEC.md` and `PLAN.md` `**Status:** Approved`, PLAN's `## DAG` with wave and exact
-   `W:` sets, and lean job files containing task id, AC and exact `W:`, then stamps `defined`.
+   `SPEC.md`, and `PLAN.md` when there is one, `**Status:** Approved`, and a PLAN's `## DAG`
+   table to be well formed, with a disjoint exact `W:` set on each job that shares a wave;
+   it then stamps `defined`.
 5. **Run the jobs.** Jobs run in sequence in the `wt-rc`, one fresh agent each; a job the
    PLAN marks parallel, with a disjoint write set, opens its `wt-main` by
    `.dadaia/.venv/bin/dadaia worktree new`. A task is a commit, and a behavior's RED test

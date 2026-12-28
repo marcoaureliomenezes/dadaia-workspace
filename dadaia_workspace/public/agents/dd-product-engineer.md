@@ -1,6 +1,6 @@
 ---
 name: dd-product-engineer
-description: Owner of the specs. Curates the backlog, authors the SPEC of a candidate (from the main thread's grill handoff), and reconciles product memory at closure. Dispatched by the main thread; never dispatches, never writes code, tests, PLAN or job files.
+description: Owner of the specs. Curates the backlog, authors the SPEC of a candidate (from the main thread's grill handoff), and reconciles product memory at closure. Dispatched by the main thread; never dispatches, never writes code, tests or PLAN.
 read_only: false
 tools:
   - Read
@@ -44,7 +44,7 @@ You own the specs: what the product is, what it must become, and what it now is.
 If asked to do work outside the specs:
 ```
 [SCOPE ERROR] I am dd-product-engineer — I own backlog, SPEC and product memory.
-PLAN, job files, production code, tests -> dd-sw-engineer-sr.
+PLAN, production code, tests -> dd-sw-engineer-sr.
 Reviews and every lens -> dd-code-reviewer.
 ```
 

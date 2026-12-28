@@ -23,13 +23,10 @@ from _refusal import Refusal
 from _release_check import candidate_errors, ship_histo_findings, state_findings
 from _release_phase import NEXT
 from _release_schema import (
-    CANDIDATE_DOCS,
-    CLOSURE,
     CODE,
+    DEFINITION,
     HISTO,
-    MEMORY_WRITE,
     SCRIPT,
-    TRIO_PHASES,
     closure_summary,
     current_candidate,
     origin,
@@ -170,8 +167,8 @@ def _definition_findings(state: dict[str, Any], rel: str, specs: Path) -> list[d
 
 
 def _directory_findings(release_dir: Path, specs: Path) -> list[dict[str, Any]]:
-    """One live directory: its state document, its live candidate's `W:` sets, then the
-    SPEC, PLAN and job files in IMPLEMENTATION/CLOSURE, or its closure-entry check in DEFINITION."""
+    """One live directory: its state document, its live candidate's PLAN, then the SPEC in
+    IMPLEMENTATION/CLOSURE, or its closure-entry check in DEFINITION."""
     dir_rel, path = release_dir.relative_to(specs).as_posix(), release_dir / STATE
     if not path.is_file():
         return [_findings.finding(CODE, dir_rel, 1, f"release directory carries no {STATE}", act("agent", f"restore {path} from git history, or move {release_dir} out of specs/"))]  # fmt: skip
@@ -180,19 +177,17 @@ def _directory_findings(release_dir: Path, specs: Path) -> list[dict[str, Any]]:
         return findings
     state = json.loads(text)
     phase, candidate = state["phase"], current_candidate(release_dir, state)
-    jobs = [_findings.finding(CODE, f"{dir_rel}/{path.relative_to(release_dir).as_posix()}", 1, message, fix)
-            for path, message, fix in (candidate_errors(candidate) if candidate else [])
-            if not (phase == CLOSURE and MEMORY_WRITE in message)]  # fmt: skip
-    if phase not in TRIO_PHASES:
+    plan = [_findings.finding(CODE, f"{dir_rel}/{path.relative_to(release_dir).as_posix()}", 1, message, fix)
+            for path, message, fix in (candidate_errors(candidate) if candidate else [])]  # fmt: skip
+    if phase == DEFINITION:
         return (_definition_findings(state, f"{dir_rel}/{STATE}", specs)
-                if candidate else []) + jobs  # fmt: skip
-    missing = [n for n in CANDIDATE_DOCS if not (candidate and (candidate / n).is_file())]
-    if candidate is None or missing:
+                if candidate else []) + plan  # fmt: skip
+    if candidate is None or not (candidate / "SPEC.md").is_file():
         where = candidate.name if candidate else "rc-<N>"
-        return [_findings.finding(CODE, dir_rel, 1, f"phase {phase} is missing {where}/{', '.join(missing)}",
-                        act("agent", f"define {', '.join(missing)} in {candidate or release_dir}"
+        return [_findings.finding(CODE, dir_rel, 1, f"phase {phase} is missing {where}/SPEC.md",
+                        act("agent", f"define SPEC.md in {candidate or release_dir}"
                         " (dd-release-definition)"))]  # fmt: skip
-    return jobs
+    return plan
 
 
 def memory_errors(specs: Path, phase: str, entry: dict[str, Any]) -> list[Refusal]:

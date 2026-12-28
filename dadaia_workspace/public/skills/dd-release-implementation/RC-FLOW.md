@@ -12,16 +12,16 @@ Each gate is owned elsewhere: a job closes at its one review, never one per task
 
 ## The candidate arc, step by step
 
-An rc is a DAG of jobs the PLAN draws, Job 1 first. Its `wt-rc` carries the define as its first commits and the reconcile as its last.
+An rc is the DAG of jobs its PLAN draws, Job 1 first; with no PLAN it is one job. Its `wt-rc` carries the define as its first commits and the reconcile as its last.
 
 **Step 1 — Open a job.**
-- A job starts once its PLAN edges are done, in the `wt-rc`; one the PLAN marks parallel opens its `wt-main` by `WT new` (`worktrees/AGENTS.md` §The tree). Its tasks live in its job file (`dd-release-definition` §The job file — tasks).
+- A job starts once its PLAN edges are done, in the `wt-rc`; one the PLAN marks parallel opens its `wt-main` by `WT new` (`worktrees/AGENTS.md` §The tree). Its results are listed in the PLAN (`dd-release-definition` §The PLAN — jobs and results); with no PLAN they are the SPEC's.
 - One dispatch works the whole job (`dd-manager-orchestration`, heading "Dispatch protocol").
 - Done when: the job's tree and its agent exist.
 
-**Step 2 — Tasks.**
-- Every task is a commit under its id, in the job's tree.
-- Done when: every task of the job file is committed and the agent has handed back a clean tree.
+**Step 2 — Commits.**
+- Every task is a commit under its scope id (`dd-gitflow-default` §Commit shapes — each write in its own shape), in the job's tree.
+- Done when: every result of the job is committed and the agent has handed back a clean tree.
 
 **Step 3 — Job review.**
 - The reviewer's verdict names the tree's HEAD; rework is a commit. For a `wt-main`, `WT merge` then fast-forwards `wt-rc`.

@@ -21,20 +21,21 @@ Scope: this file governs only `specs/releases/`.
 ## 2. Authoring rules
 
 - One `**Origin:**` line per SPEC, the first counting: `operator-demand`, or `backlog:<ids>; bugs:<ids>; findings:<ids>`, each kind at most once, a finding id in full (`<audit-id>-F<nnn>`); `RELEASE_PY check --specs <specs-dir>` judges it and traces each id back.
-- SDD lifecycle order PER CANDIDATE: as-is review -> grill -> SPEC (Draft) -> PLAN -> job files -> operator approval of SPEC and PLAN -> implementation -> closure (`dd-gitflow-default` step 8) -> promote at publication (step 10).
+- SDD lifecycle order PER CANDIDATE: grill -> SPEC (Draft) -> PLAN, when the candidate needs one -> one operator approval per candidate -> implementation -> closure (`dd-gitflow-default` step 8) -> promote at publication (step 10).
 - Full arc, gate cadence, the step-by-step ladder: `dd-release-implementation`'s `RC-FLOW.md`.
 - A candidate is closed: created, implemented, or cancelled into the next; never amended (shape 8 records approval only); a new AC goes to the next rc.
 - A candidate is defined in its own `rc-<N>/`, authored in its `wt-rc` tree (`worktrees/AGENTS.md` §1): rc N+1 is drafted there while rc N implements and enters by `RELEASE_PY new <id> --specs <specs-dir>` at rc N's CLOSURE;
   one rc implements at a time.
 - A release names its scope in one sentence when it opens, a `note`; it has no size cap, and the main thread proposes closing it when that sentence is delivered.
 - The operator picks from the backlog and may leave an ordered queue at any approval, a `note`; when a candidate merges, the main thread defines the next of the queue up to his approval and lists it under what waits for him (`dd-manager-orchestration`, heading "What reaches the operator").
-- Recommended size, never a gate: SPEC.md within 24 KiB, each job file within 12 KiB.
+- Recommended size, never a gate: SPEC.md within 24 KiB.
 - Release ids are bare SemVer (`^\d+\.\d+\.\d+$`).
 
-## 3. Tasks — the auditable trace
+## 3. Jobs — the auditable trace
 
-- Read SPEC, PLAN and every job file before implementing; the approval precondition's home is `specs/AGENTS.md`. Tasks live in `tasks/job<n>.md` (`dd-release-definition` §5).
-- The `W:` is exact: every file the task touches, with derived files it re-records; the commit body names each file and why. Current task ids are `J<n>.T<k>`.
+- Read the SPEC, and the PLAN when there is one, before implementing; the approval precondition's home is `specs/AGENTS.md`. Jobs and their results: `dd-release-definition` §5.
+- A parallel job's `W:` is exact: every file it touches, with derived files it re-records; the commit body names each file and why.
+- A candidate that holds `rc-<N>/tasks/job<n>.md` files works by them until it closes.
 
 ## 4. _RELEASE.json
 

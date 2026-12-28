@@ -30,7 +30,6 @@ Scope: this file governs only `worktrees/**`.
 - A `wt-change-<slug>` tree carries a fix or a change that needs no SPEC: work that fits one implementer dispatch and one review. A second dispatch, rework aside, is a candidate; a new verb, flag, format or schema is always a candidate. A behaviour change lands its RED test in an earlier `test(` commit. The reviewer REJECTS a range outside this bar.
 - A task, `wt-hotfix`, `wt-backlog` or `wt-change-<slug>` merge also refuses a tree whose `<base>..HEAD` carries a denylisted term (`.dadaia/.venv/bin/dadaia ci push-gate-check --onto <base>`, the pre-push content matcher); its fix is an Agent action naming the listed paths: remove the term from them in the unpublished commits, reworded or split by hand, so a verdict on the old HEAD no longer binds.
 - A lane that lands during an open rc moves `<work><v>`: `WT sync <wt-rc path>` rebases `wt-rc`, each `wt-main` and each task, parents first, never pushing; it stops at the first conflict with one fix line and a re-run finishes. A ledger conflict is redone by the ledger's own writer, never hand-merged. `WT merge` re-runs after any stop short of landing; a path a verb cannot act on is refused, never reported done, with the one fix line its state names.
-- Jobs of one PLAN wave run in parallel only with disjoint exact `W:` sets.
 
 ## 3. Environment and hygiene
 

@@ -48,7 +48,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 
 ## 3a. Commit shapes — each write in its own shape
 
-`<code>` is any path outside `specs/`; `<id>` is the bug id in shapes 1 and 4 and in a `(bugs)` line of shape 3, and in shape 6 the current task id `J<n>.T<k>` (in a lane or a change tree, its `<slug>`; shape 3 without a record takes it too). A `wt-backlog-<slug>` lane writes these only on the operator's order: shape 2's ADR acceptance or rejection (`specs/ADRs/decisions.jsonl`), shape 8, shape 9's canonical-memory rewrite.
+`<code>` is any path outside `specs/`; `<id>` is the bug id in shapes 1 and 4 and in a `(bugs)` line of shape 3, and in shape 6 a candidate commit's scope id — the job's `J<n>`, or the result's id where the PLAN numbers its results (`J<n>.T<k>` in a candidate with job files; `J1` with no PLAN) — and, in a lane or a change tree, its `<slug>` ( shape 3 without a record takes it too). A `wt-backlog-<slug>` lane writes these only on the operator's order: shape 2's ADR acceptance or rejection (`specs/ADRs/decisions.jsonl`), shape 8, shape 9's canonical-memory rewrite.
 
 | # | Tree | Write | Message |
 |---|---|---|---|
@@ -62,7 +62,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 | 4 | a `wt-rc`, `wt-main`, `wt-hotfix`, `wt-backlog-<slug>` or `wt-change-<slug>` tree | Governance update without a status change (`bugs.py update`): `specs/bugs/BUGS.jsonl` | `chore(bugs): update <id> — <field>: <reason>` |
 | 4 | a `wt-hotfix` or `wt-backlog-<slug>` lane, a `wt-main` job tree or `wt-rc` (reconcile) | Archive terminal bugs: `specs/bugs/BUGS.jsonl`, `specs/bugs/_archive/bugs_histo.jsonl` | `chore(bugs): archive <ids>` |
 | 5 | `wt-rc` (define) | Release definition, and a candidate's birth (`release.py new` writes `_RELEASE.json` and the SPEC stub in one transaction): `specs/releases/<v>/rc-<N>/*`, `specs/releases/<v>/_RELEASE.json` | `feat(specs): define candidate …` |
-| 6 | a `wt-rc`, `wt-main` or `wt-change-<slug>` tree, or a `wt-backlog-<slug>` lane (the repo's `AGENTS.md` alone) | Task: its `W:` | `conventional-commit(<id>): description`, a REBUILD `refactor(<id>): REBUILD <unit> — …` |
+| 6 | a `wt-rc`, `wt-main` or `wt-change-<slug>` tree, or a `wt-backlog-<slug>` lane (the repo's `AGENTS.md` alone) | Task: the job's scope (a parallel job: its `W:`) | `conventional-commit(<id>): description`, a REBUILD `refactor(<id>): REBUILD <unit> — …` |
 | 7 | a `wt-change-<slug>` or open `wt-hotfix` tree | Specs revert, no code: the `specs/` paths of the culprit commit, put back | `Revert "<subject>"`; body `This reverts commit <sha>.` |
 | 8 | `wt-rc` (define), a `wt-backlog-<slug>` lane | SPEC and PLAN approval: `specs/releases/<v>/rc-<N>/{SPEC,PLAN}.md`; the lane: `specs/constitution.md`, a `specs/AGENTS.md` re-render | `docs(specs): …` |
 | 9 | `wt-rc` (reconcile) | Memory pass and derived docs: `specs/memory/*`, `README.md`, `docs/*.md` | `docs(memory): …` |

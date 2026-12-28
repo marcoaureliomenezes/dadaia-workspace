@@ -27,9 +27,7 @@ from _release_schema import (
     DELIVERED,
     HISTO,
     SUMMARY,
-    current_job_writes,
     current_plan_jobs,
-    job_errors,
     plan_errors,
 )
 
@@ -168,35 +166,14 @@ def dag_errors(plan: str) -> list[str]:
 
 
 def candidate_errors(candidate: Path) -> list[tuple[Path, str, str]]:
-    """The ONE judge of a candidate's PLAN DAG and `tasks/job<n>.md` files, as
-    ``(file, message, fix)``: the PLAN's own errors, each job file's, then the DAG's jobs
-    and their `W:` against the job files' exact unions. `check` and `phase` both read it."""
-    plan, found = candidate / "PLAN.md", []
-    planned = None
-    if plan.is_file():
-        text = read_text(plan)
-        planned = current_plan_jobs(text)[0]
-        redo = act("agent", f"correct the as-is review and DAG in {plan.resolve()}")
-        found += [(plan, e, redo) for e in plan_errors(text) + (dag_errors(text) if planned is None else [])]  # fmt: skip
-    authorities: dict[str, set[str]] = {}
-    for job in sorted(candidate.glob("tasks/*.md")):
-        rel, fix = f"tasks/{job.name}", act("agent", f"correct {job.resolve()} (dd-release-definition §5)")  # fmt: skip
-        body = read_text(job)
-        found += [(job, e, fix) for e in job_errors(body, rel)]
-        if (writes := current_job_writes(body, rel)[0]) is None:
-            continue
-        number = job.stem.removeprefix("job")
-        if not number.isdigit() or number.startswith("0"):
-            found.append((job, f"current task authority {job.name} has no positive-numbered job filename",
-                          act("agent", f"rename {job.resolve()} to its canonical positive-numbered job filename")))  # fmt: skip
-        else:
-            authorities[f"Job {int(number)}"] = writes
-    if planned:
-        jobs = {name: row for name, row in planned.items() if name != "Reconciliation"}
-        if set(jobs) != set(authorities):
-            found.append((plan, "PLAN.md DAG jobs do not equal the current tasks/job<n>.md authorities",
-                          act("agent", f"make every current job appear exactly once in {plan.resolve()}")))  # fmt: skip
-        found += [(plan, f"PLAN.md DAG {name} `W:` is not its exact task-file union",
-                   act("agent", f"set {name}'s exact `W:` in {plan.resolve()} from tasks/job{name.split()[-1]}.md"))  # fmt: skip
-                  for name, (_, owned) in jobs.items() if name in authorities and owned != authorities[name]]  # fmt: skip
-    return found
+    """The ONE judge of a candidate's PLAN, when it has one, as ``(file, message, fix)``;
+    `check` and `phase` both read it."""
+    plan = candidate / "PLAN.md"
+    if not plan.is_file():
+        return []
+    text = read_text(plan)
+    errors = plan_errors(text)
+    if current_plan_jobs(text)[0] is None:
+        errors += dag_errors(text)
+    redo = act("agent", f"correct the DAG in {plan.resolve()}")
+    return [(plan, error, redo) for error in errors]

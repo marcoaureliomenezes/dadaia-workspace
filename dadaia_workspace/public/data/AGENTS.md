@@ -15,7 +15,7 @@
 ## 1. The flow
 
 - Classify every demand: Arm A (feature) or Arm B (bug); state the arm before acting.
-- Arm A: `demand -> backlog -> as-is review -> release candidate (SPEC/PLAN/job files) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
+- Arm A: `demand -> backlog -> release candidate (SPEC, PLAN when needed) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
 - Arm B: `lowest-level RED test -> root-cause fix -> GREEN -> review`, in the tree that found the defect; a record only for a defect that stays open.
 - Test: does the tool break its own contract? Yes -> Arm B. No -> Arm A.
 - A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a defect is fixed per `specs/bugs/AGENTS.md` (Resolution).
@@ -36,8 +36,8 @@
 |---|---|
 | Intake, grill, dispatch, the review checkpoint, gates | the main thread (the operator's session) |
 | Backlog, SPEC, the product-memory pass at closure | `dd-product-engineer` |
-| The as-is review, PLAN, job files, production code and tests for new behaviour | `dd-sw-engineer-sr` |
-| Jobs whose every task is fully stated by its AC and `W:` | `dd-sw-engineer-jr` |
+| PLAN, production code and tests for new behaviour | `dd-sw-engineer-sr` |
+| Jobs whose every result the SPEC's acceptance criteria fully state | `dd-sw-engineer-jr` |
 | Read-only findings, each a `path:line` or URL | `dd-researcher` |
 | Three-axis review + six lenses (architecture, security, QA, product, audit, AI surface) | `dd-code-reviewer` |
 
@@ -88,7 +88,7 @@
 |---|---|
 | `dd-grill-me` | the mandatory questioning session before any SPEC |
 | `dd-backlog-definition` | curating the backlog from operator demand |
-| `dd-release-definition` | SPEC -> PLAN -> job files for a candidate |
+| `dd-release-definition` | SPEC -> PLAN for a candidate |
 | `dd-release-implementation` | tasks, push green, closure order |
 | `dd-code-review` | three axes, six lenses, slop detection |
 | `dd-bug-registration`, `dd-bug-resolution` | Arm B end to end |

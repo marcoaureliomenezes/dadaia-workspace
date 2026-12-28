@@ -19,7 +19,7 @@ description: >
 
 1. Open `specs/releases/AGENTS.md` (the area's scoped law) and follow it.
 2. Resolve the live release: `dd-spec-navigator` Phase 3.
-3. The live candidate's job files: `dd-release-definition` §The job file — tasks; a lower `rc-<N>/` is closed history.
+3. The live candidate's jobs: `dd-release-definition` §The PLAN — jobs and results; a lower `rc-<N>/` is closed history.
 4. Full navigation protocol: `dd-spec-navigator`.
 5. Read `RC-FLOW.md` for the candidate arc before acting past opening a task.
 6. Change `_RELEASE.json` only through `release.py` verbs; its hand-written entries are `RELEASE-EVENTS.md`'s.
@@ -41,7 +41,7 @@ description: >
 ## 3. Done when
 
 - Live release resolved (`dd-spec-navigator` Phase 3).
-- Every task of the job committed under its id and the tree clean.
+- Every result of the job committed and the tree clean.
 - The implementer hands back with no process of its own still running (no background command, `jobs` empty).
 - Current step (`RC-FLOW.md`) identified before attempting its unlock action.
 - Self-check before every hand-back: run the repo's `verify:` line and the test directories the change reaches, then read your own `git diff <base>...HEAD` for removed assertions, newly skipped tests, hand-typed fix-line labels, platform literals in assertions and the sweep greps the job file names; a hit is fixed or reported, never handed back silently.

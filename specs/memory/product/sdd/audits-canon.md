@@ -14,7 +14,7 @@ sources:
 
 - An audit is the full-tree inspection lane and always runs bug history, spec compliance and memory drift together.
 - The bug pillar reads current resolution facts and each fix, found by its `fix(bugs)` or `refactor(bugs)` id line (a group line lists several ids; the recorded `fix_sha` is only a hint a rewrite may orphan, and a release squash is reported as coarse evidence), reads a unit's history by the id-line query, never a stored fix-file field, derives recurrence (a later record whose `component` names a path a prior fix commit touches, registered after that fix's resolution) and diff direction from code, groups re-bugs by the paths each fix commit touches, and reports the forensic metrics `PILLAR-BUGS.md` lists, each against the previous audit's `AUDIT.md` read from git history. Audit coverage lives in the audit record rather than a field copied into each bug.
-- The spec pillar combines the doctor's findings at HEAD with commit shapes and job-file checks: tasks with overlapping write sets that ran in parallel, every changed path inside its job's PLAN write set, AC test levels, cancellation reasons and post-approval immutability.
+- The spec pillar combines the doctor's findings at HEAD with commit shapes and job checks: parallel jobs with overlapping write sets, every path a parallel job changed inside its write set, AC test levels, cancellation reasons and post-approval immutability.
 - The memory pillar runs each canonical principle's measurement and compares product atoms with their source window.
 
 ## Findings

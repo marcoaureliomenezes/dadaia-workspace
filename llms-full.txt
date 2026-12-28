@@ -20,7 +20,7 @@ associated repos; a single-repo context is the minimal case. Eight pillars:
 
 - **Current context** — agents bind explicitly and receive only the relevant project,
   memory, release and task state.
-- **Documents are the lifecycle** — backlog, SPEC, PLAN, the job files, `_RELEASE.json` and
+- **Documents are the lifecycle** — backlog, SPEC, PLAN, `_RELEASE.json` and
   `BUGS.jsonl` carry ordered work; no runtime drives agents through steps.
 - **Deterministic boundaries** — path class, bind scope, root hygiene, the verdict
   writer and the push gate are mechanical, each refusal carrying one fix line; what cannot
@@ -118,7 +118,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 ## 1. The flow
 
 - Classify every demand: Arm A (feature) or Arm B (bug); state the arm before acting.
-- Arm A: `demand -> backlog -> as-is review -> release candidate (SPEC/PLAN/job files) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
+- Arm A: `demand -> backlog -> release candidate (SPEC, PLAN when needed) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
 - Arm B: `lowest-level RED test -> root-cause fix -> GREEN -> review`, in the tree that found the defect; a record only for a defect that stays open.
 - Test: does the tool break its own contract? Yes -> Arm B. No -> Arm A.
 - A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a defect is fixed per `specs/bugs/AGENTS.md` (Resolution).
@@ -139,8 +139,8 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 |---|---|
 | Intake, grill, dispatch, the review checkpoint, gates | the main thread (the operator's session) |
 | Backlog, SPEC, the product-memory pass at closure | `dd-product-engineer` |
-| The as-is review, PLAN, job files, production code and tests for new behaviour | `dd-sw-engineer-sr` |
-| Jobs whose every task is fully stated by its AC and `W:` | `dd-sw-engineer-jr` |
+| PLAN, production code and tests for new behaviour | `dd-sw-engineer-sr` |
+| Jobs whose every result the SPEC's acceptance criteria fully state | `dd-sw-engineer-jr` |
 | Read-only findings, each a `path:line` or URL | `dd-researcher` |
 | Three-axis review + six lenses (architecture, security, QA, product, audit, AI surface) | `dd-code-reviewer` |
 
@@ -191,7 +191,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 |---|---|
 | `dd-grill-me` | the mandatory questioning session before any SPEC |
 | `dd-backlog-definition` | curating the backlog from operator demand |
-| `dd-release-definition` | SPEC -> PLAN -> job files for a candidate |
+| `dd-release-definition` | SPEC -> PLAN for a candidate |
 | `dd-release-implementation` | tasks, push green, closure order |
 | `dd-code-review` | three axes, six lenses, slop detection |
 | `dd-bug-registration`, `dd-bug-resolution` | Arm B end to end |
@@ -505,8 +505,8 @@ zone class, an OUTPUT entry held, an EPHEMERAL one deleted.
 ## Run the first candidate
 
 A candidate is one closed-scope cycle inside the live release. Nothing drives it: the
-documents are the state, the ledger scripts move the records, and the job files and
-task commits are the trace.
+documents are the state, the ledger scripts move the records, and the task commits are
+the trace.
 
 After `context baseline`, each step writes inside a worktree that then merges into its
 parent, all under `worktrees/<repo>/<M.m.p>/`: a `wt-backlog-<slug>` lane for step 1;
@@ -521,17 +521,15 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    `python3 .agents/skills/dd-release-implementation/scripts/release.py new <M.m.p> --specs <specs-dir>`
    writes a `SPEC.md` stub in `specs/releases/<M.m.p>/rc-<N>/` and `_RELEASE.json` in
    `DEFINITION` at the release root, all or nothing, refusing a second live release.
-3. **Define the candidate.** The picked set; the as-is review — one row per unit the
-   set touches, `unit | today | bugs | verdict | why`, the As-is verdict DELETE,
-   REBUILD, UPDATE or KEEP, then ADD only for what no unit can carry; the mandatory
-   grill; then `SPEC.md` (its `Replaces` naming what DELETE/REBUILD rows remove),
-   `PLAN.md` (opening with that table as §1, then the job DAG with waves and exact `W:` sets) and
-   one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, as the first commits of
-   the `wt-rc`, cut from the work branch (`<work>M.m.p`; the names are the
-   `gitflow:` block of `specs/constitution.md`).
+3. **Define the candidate.** The picked set; the mandatory grill; then `SPEC.md` (its
+   `Replaces` naming the behaviour that leaves) and, when the candidate needs more than one
+   job, `PLAN.md` (the `## DAG` graph table and one result list per job) in that `rc-<N>/`,
+   as the first commits of the `wt-rc`, cut from the work branch (`<work>M.m.p`; the names
+   are the `gitflow:` block of `specs/constitution.md`).
 4. **Open implementation.** `release.py phase IMPLEMENTATION --specs <specs-dir>` requires
-   `SPEC.md` and `PLAN.md` `**Status:** Approved`, PLAN's `## DAG` with wave and exact
-   `W:` sets, and lean job files containing task id, AC and exact `W:`, then stamps `defined`.
+   `SPEC.md`, and `PLAN.md` when there is one, `**Status:** Approved`, and a PLAN's `## DAG`
+   table to be well formed, with a disjoint exact `W:` set on each job that shares a wave;
+   it then stamps `defined`.
 5. **Run the jobs.** Jobs run in sequence in the `wt-rc`, one fresh agent each; a job the
    PLAN marks parallel, with a disjoint write set, opens its `wt-main` by
    `.dadaia/.venv/bin/dadaia worktree new`. A task is a commit, and a behavior's RED test
@@ -786,10 +784,10 @@ the document is written in a `<v>/wt-backlog-<slug>` lane.
 `release.py new` is one birth act, all or nothing: a `SPEC.md` stub in
 `specs/releases/<id>/rc-1/` plus `_RELEASE.json` in `DEFINITION` at the release root, refusing a second live
 release or a non-SemVer id with a `fix:` line. From there, author
-`SPEC.md`, `PLAN.md` and one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, `PLAN.md`
-opening with the As-is review table (`unit | today | bugs | verdict | why`) and carrying the
-`## DAG` of jobs with waves and exact write sets; `release.py phase IMPLEMENTATION --specs <specs-dir>` opens
-implementation once SPEC and PLAN carry `**Status:** Approved` and every job file is well formed.
+`SPEC.md` and, when the candidate needs more than one job, `PLAN.md` in that `rc-<N>/`,
+`PLAN.md` carrying the `## DAG` table of jobs and one result list per job;
+`release.py phase IMPLEMENTATION --specs <specs-dir>` opens implementation once the SPEC,
+and the PLAN when there is one, carry `**Status:** Approved`.
 
 Next: [positioning](positioning.md) for why this shape, [the bug loop](bug-loop.md)
 for the path a defect takes.
