@@ -681,15 +681,12 @@ def workspace_rules(
 ) -> tuple[Rule[DoctorService], ...]:
     """This section's contribution to the ONE rule registry.
 
-    Two rules, the service's two existing reads: the context invariants (`check()`,
-    always error-class, outside the scored entry set) and the instance walk (`scan()`,
-    one finding per entry, carrying its own `canon|operator|slop|expired|missing`
-    verdict word — this section never translates into the specs/ledgers
-    `error|warning|info` vocabulary, and neither does any renderer).
+    Each finding carries the service's own verdict word
+    (`canon|operator|slop|expired|missing` for an instance entry), never translated into
+    the specs/ledgers `error|warning|info` vocabulary.
 
-    ``expired_only`` SCOPES the section to the TTL lane: the invariants are skipped and
-    only expired entries are scanned, so the score line reports that lane rather than
-    the whole instance.
+    ``expired_only`` SCOPES the section to the TTL lane: only expired entries are
+    scanned and every other rule returns nothing.
     """
 
     def invariants(service: DoctorService) -> list[SectionFinding]:

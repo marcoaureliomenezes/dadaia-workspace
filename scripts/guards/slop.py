@@ -260,7 +260,7 @@ def v40(tree: Tree) -> list[str]:
 
 def v41(tree: Tree) -> list[str]:
     """A call with ``text=True`` or ``universal_newlines=True`` and no ``encoding``: the
-    locale decodes its output; CI's ``PYTHONUTF8=1`` hides it. A ``**`` spread is not judged."""
+    locale decodes its output. A ``**`` spread is not judged."""
     out = []
     for rel, text in _files(tree, PKG, "scripts", py=True).items():
         for node in ast.walk(ast.parse(text)):

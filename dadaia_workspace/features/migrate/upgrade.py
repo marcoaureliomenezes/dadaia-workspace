@@ -2,9 +2,9 @@
 
 Sequence: read the tree through ``specs_version.state`` -- an absent, malformed or
 foreign tree raises :class:`UpgradeRefused` carrying that state's fix, without touching
-the filesystem; an upgradable tree walks the hops (:func:`fold_tech_stack`, the doctor's repair set) and is re-stamped;
-a tree already at canonical is a no-op except for the empty ``_ideas/`` removal.
-Every other repair is the doctor's (``specs upgrade`` runs its repair set).
+the filesystem; an upgradable or canonical tree walks the hops (the flat candidate documents, the
+empty ``_ideas/``, the retired status tokens, ``TECHSTACK.md``, ``catalog.json``), and only an
+upgradable one is re-stamped. Every other repair is the doctor's, run by the ``specs upgrade`` verb.
 """
 
 from __future__ import annotations

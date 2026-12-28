@@ -1,7 +1,7 @@
 # Consumer Validation Recipe — dadaia-workspace
 
 - Read first: memory atoms `platform/consumer-agent-support`, `distribution/pypi-distribution` and `QUALITY.md`; they hold the behavior, this file only lists the checks.
-- Run every check against the INSTALLED candidate wheel, in throwaway dirs under `/tmp`, never the production workspace; read this copy from that wheel.
+- Run every check against the INSTALLED candidate wheel, in throwaway dirs under `/tmp`, never the production workspace.
 - Setup: `python3 -m venv /tmp/val && /tmp/val/bin/pip install <wheel>`; `D=/tmp/val/bin/dadaia`; `export DADAIA_BOOTSTRAP_PACKAGE=<wheel>` except where a check unsets it.
 - A workspace: `$D init /tmp/w<NN> --harness claude && cd /tmp/w<NN>`; skill scripts: `S=.agents/skills`.
 - Assert every exit code directly, never through a pipe; capture command, exit code and output as evidence.
@@ -35,7 +35,7 @@
 
 - R-02 `python3 $S/dd-backlog-definition/scripts/backlog.py new <slug> --specs <specs>`; `$D doctor --specs-dir <specs>` stays clean.
 - R-03 `$D specs init --specs-dir /tmp/r03/specs`; `$D doctor --specs-dir /tmp/r03/specs` → 0 errors, 0 warnings.
-- R-04 a legacy placeholder atom (a memory atom whose frontmatter keeps a template token such as `SLUG_PLACEHOLDER`): `$D doctor --fix --specs-dir <specs>` leaves the file byte for byte and exits 1 with `MEM-PLACEHOLDER-1`, not auto-fixable, its fix line naming fill or delete only when slug and title are both tokens (`doctor_memory.py:53-56,96-99`), else the token replacement; `$D specs upgrade --specs-dir <specs>` leaves it too; a filled atom is never flagged.
+- R-04 a legacy placeholder atom (a memory atom whose frontmatter keeps a template token such as `SLUG_PLACEHOLDER`): `$D doctor --fix --specs-dir <specs>` leaves the file byte for byte and exits 1 with `MEM-PLACEHOLDER-1`, not auto-fixable, its fix line naming fill or delete only when slug and title are both tokens, else the token replacement; `$D specs upgrade --specs-dir <specs>` leaves it too; a filled atom is never flagged.
 - R-06 `bugs.py append`, then `bugs.py resolve <id>` with its evidence flags, then `bugs.py status` → the record reads resolved; `bugs.py check --specs <specs>` → exit 0.
 - R-08 `export KIMI_CODE_HOME=<tmp>`; `$D init ws --harness kimi-code` → `.kimi-code/AGENTS.md` and four `dadaia-kimi-*` shims; the pre-gate shim blocks a root-law write with exit 2; `$D public doctor` → exit 0, a tampered shim flagged and healed by `$D public install`.
 - R-13 `python3 $S/dd-release-implementation/scripts/release.py new 0.1.0 --specs <specs>`; `backlog.py new`; `$D context create` → `$D context bind` → `$D specs init --context` → `$D context baseline` → `$D doctor` 0/0 after each; a gate never accepts what the doctor rejects.

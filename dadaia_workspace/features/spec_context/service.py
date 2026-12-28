@@ -159,8 +159,8 @@ def hook_state(installed: Path, source: str) -> tuple[HookState, str]:
 
 
 def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
-    """Copy every ``INSTALLED_GIT_HOOKS`` row into :func:`git_hooks_dir`; the ONE installer
-    (`ci install-hook`, `context create`, `context alive`). A hook is written when absent or an
+    """Copy every ``INSTALLED_GIT_HOOKS`` row into :func:`git_hooks_dir`; the ONE installer.
+    A hook is written when absent or an
     earlier shipped version (:func:`hook_state`), or with *force*, which also sets what it
     cannot read aside as ``<hook>.unreadable``; a shipped version of a ``RETIRED_GIT_HOOKS`` row
     is set aside as ``<hook>.disabled``, which git never runs; the operator's own hook is never
