@@ -156,6 +156,7 @@ def test_a_fold_appends_inside_the_tech_stack_section_already_there(
     tmp_path: Path, architecture: str, folded: str
 ) -> None:
     """One `## Tech Stack`, never two: the doctor refuses a duplicated heading."""
+    (tmp_path / "memory").mkdir()
     write_text(tmp_path / "memory" / "ARCHITECTURE.md", architecture)
     write_text(tmp_path / "memory" / "TECHSTACK.md", "# Tech\n\npython\n")
 
