@@ -934,14 +934,14 @@ _BLOCKS = {
         "gate-protected-glob", "gate-scope-names-the-bind", "gate-id-less-session-relaunch",
         "hook-missing-venv", "push-malformed-stdin",
         "push-invalid-name", "push-not-a-branch-head", "push-refspec",
-        "push-specs-canon", "push-denylist", "push-git-read-failure",
+        "push-denylist", "push-git-read-failure",
     )
 }  # fmt: skip
 
 
 @pytest.mark.parametrize(
     ("site", "path"),
-    [("push-denylist", "b.md"), ("push-specs-canon", "specs/not-a-canon-entry.md")],
+    [("push-denylist", "b.md")],
 )
 def test_a_push_refusal_fix_names_only_the_act_that_clears_the_block(
     workspace: Path, site: str, path: str

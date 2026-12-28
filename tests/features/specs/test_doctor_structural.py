@@ -15,7 +15,7 @@ from dadaia_workspace.core.template_history import (
     SHIPPED_HASHES_FILENAME,
     was_shipped,
 )
-from dadaia_workspace.core.workspace_layout import render_registry_tables
+from dadaia_workspace.core.workspace_layout import RETIRED_GIT_HOOKS, render_registry_tables
 from dadaia_workspace.features.specs import canon
 from dadaia_workspace.features.specs.doctor import SpecsDoctor
 from dadaia_workspace.features.specs.doctor_types import finding_path
@@ -95,6 +95,9 @@ def test_shipped_history_records_the_current_canonical_template(tmp_path: Path) 
 _PROJECT_FILLED = {"scaffold/memory/ARCHITECTURE.md", "scaffold/memory/QUALITY.md"}
 
 
+_NO_LONGER_SHIPPED = {f"scripts/{source}" for _, source in RETIRED_GIT_HOOKS}
+
+
 def _held_text(asset: str) -> str:
     """The bytes a workspace of the current host holds for *asset*: hook scripts are installed
     as they are, every other asset through the installer's render."""
@@ -113,7 +116,7 @@ def test_shipped_history_records_every_shipped_asset_for_every_host(
     history = json.loads(read_text(_REAL_TEMPLATES_DIR / SHIPPED_HASHES_FILENAME))
     unknown = [
         asset
-        for asset in sorted(history.keys() - _PROJECT_FILLED)
+        for asset in sorted(history.keys() - _PROJECT_FILLED - _NO_LONGER_SHIPPED)
         if not was_shipped(_held_text(asset), asset, _REAL_TEMPLATES_DIR)
     ]
     assert unknown == []
