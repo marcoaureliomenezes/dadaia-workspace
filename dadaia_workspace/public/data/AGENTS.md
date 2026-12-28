@@ -75,7 +75,7 @@
 | bugs | `specs/bugs/AGENTS.md` | what a bug is, when it is recorded, resolution |
 | memory | `specs/memory/AGENTS.md` | product truth, atoms, ownership |
 | ADRs | `specs/ADRs/AGENTS.md` | decisions.jsonl, acceptance |
-| audits | `specs/audits/AGENTS.md` | three pillars, remediation release |
+| audits | `specs/audits/AGENTS.md` | three pillars, on request |
 | runtime | `.dadaia/AGENTS.md` | zones, doctor, reprojection, chokepoints |
 | handoff | `.dadaia/handoff/AGENTS.md` | emission, schema, ack |
 | tmp / states | `.dadaia/tmp/AGENTS.md`, `.dadaia/states/AGENTS.md` | TTL, state files |
@@ -94,7 +94,7 @@
 | `dd-bug-registration`, `dd-bug-resolution` | Arm B end to end |
 | `dd-gitflow-default` | branches, merges and PRs, commit shapes |
 | `dd-handoff-emitter` | machine-readable completion records |
-| `dd-audit-project` | the periodic three-pillar audit |
+| `dd-audit-project` | the three-pillar audit, on request |
 | `dd-spec-navigator` | finding truth in `specs/` |
 | `dd-cli-library` | the `dadaia` verbs, skill scripts, dev servers |
 | `dd-ai-eng-knowhow` | harness literacy and AI-entity authoring |

@@ -87,8 +87,8 @@ def close(specs: Path, audit: str, sha: str) -> str:
     if len(releases) > 1:
         other = next(r["id"] for r in records if r.get("release") and r["release"] != releases[0])
         raise Refusal(
-            f"audit {audit!r} names {len(releases)} remediation releases "
-            f"({', '.join(releases)}); an audit generates at most one",
+            f"audit {audit!r} names {len(releases)} releases "
+            f"({', '.join(releases)}); close records at most one",
             SCRIPT(
                 "disposition", audit, other, "--disposition", "resolved", "--release", releases[0]
             ),

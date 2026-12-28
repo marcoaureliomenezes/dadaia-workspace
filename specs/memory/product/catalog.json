@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T04:19:31Z",
+  "generated_at": "2026-12-28T04:51:33Z",
   "features": [
     {
       "rank": 1,
@@ -383,7 +383,7 @@
         "paradigm",
         "pillars"
       ],
-      "token_estimate": 850,
+      "token_estimate": 834,
       "depends_on": [
         "context-management",
         "worktrees",

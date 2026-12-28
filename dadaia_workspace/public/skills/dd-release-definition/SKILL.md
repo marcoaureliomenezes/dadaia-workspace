@@ -16,8 +16,7 @@ description: >
 1. Open `specs/releases/AGENTS.md` (the area's scoped law) and follow it.
 2. Inspect `specs/bugs/BUGS.jsonl` via `python3 .agents/skills/dd-bug-resolution/scripts/bugs.py status --specs <specs-dir>`/`stats --specs <specs-dir>`; read the ledger slice of `.agents/skills/dd-bug-resolution/LINEAGE.md` §The window and §The filter.
 3. Read `specs/backlog/BACKLOG.json`'s `active[]`; audit each entry before scheduling it (gain, cost, trade-offs, product fit, no new gate, no layer on an existing feature) and take open doubts to the grill.
-4. Each undispositioned `specs/audits/**` finding enters the SPEC's Origin as `findings:<id>`.
-5. Name the SPEC's `**Origin:**` per `specs/releases/AGENTS.md` §Authoring rules.
+4. Name the SPEC's `**Origin:**` per `specs/releases/AGENTS.md` §Authoring rules.
 
 ## 2. As-is review
 

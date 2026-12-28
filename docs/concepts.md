@@ -48,7 +48,7 @@ The backlog is the operator's active demand queue; its law is
 
 ## Audits
 
-An *audit* is the full-tree inspection lane. Its law, its three pillars and its one
-remediation release are in `dadaia_workspace/public/scaffold/audits/AGENTS.md`. The bug
+An *audit* is the full-tree inspection lane, run when the operator asks. Its law and its
+three pillars are in `dadaia_workspace/public/scaffold/audits/AGENTS.md`. The bug
 pillar's forensic metrics are in `dadaia_workspace/public/skills/dd-audit-project/PILLAR-BUGS.md`,
 heading *The nine forensic metrics*.

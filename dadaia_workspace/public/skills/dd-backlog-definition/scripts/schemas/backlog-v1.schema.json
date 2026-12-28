@@ -56,7 +56,7 @@
         "provenance": {
           "type": "string",
           "minLength": 1,
-          "description": "Where this entry came from (operator request, or an intake-report item id + approval date) — the retired '**Provenance:**' bullet."
+          "description": "Where this entry came from: the operator's demand, or the line a review or an implementation names."
         },
         "intents": {
           "type": "array",

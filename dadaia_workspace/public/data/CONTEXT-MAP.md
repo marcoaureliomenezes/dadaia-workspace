@@ -40,7 +40,7 @@ One row per registered harness: the `HARNESS_RECORDS` row names it, `.dadaia/.ve
 | `specs/bugs/AGENTS.md` | what a bug is, when it is recorded, how it is resolved | bug procedure and the redaction rule |
 | `specs/memory/AGENTS.md` | current product truth and who writes it | atoms, ownership |
 | `specs/ADRs/AGENTS.md` | the decision record | `decisions.jsonl` shape, acceptance |
-| `specs/audits/AGENTS.md` | the periodic three-pillar review | audit procedure, findings, closure |
+| `specs/audits/AGENTS.md` | the on-request three-pillar review | audit procedure, findings, closure |
 | `.dadaia/AGENTS.md` | the runtime tree: zones, doctor, reprojection, context | zone registry rules, chokepoints |
 | `.dadaia/handoff/AGENTS.md` | the handoff lane | emission, schema, ack-on-consume |
 | `.dadaia/tmp/AGENTS.md` | the TTL scratch lane | what may be written there and for how long |

@@ -24,7 +24,7 @@ sources:
 - Documents are the lifecycle: backlog, approved definition, job files, release state and record stores carry progress; no workflow engine advances them.
 - Mechanical boundaries cover path class, bind scope, root hygiene, the verdict writer and push publication. Each refusal carries one fix line: a runnable command, an `Agent action:` an agent performs (one act may chain up to three steps), or an `Operator action:` only for an act the law reserves to the operator ([[sdd-gate-v3]]).
 - Concurrency remains visible through git; no lock hides overlap.
-- The version's agentic scorecard, every cell at 9 or more by two independent judges, is the final candidate's last implementation job, before the promote and never after the closure summary.
+- The agentic scorecard runs on the operator's request, every cell at 9 or more by two independent judges.
 - Evidence is produced by the mechanism that judged the artifact and binds to the judged sha.
 - Features and fixes spend future options when they add coupling. Delivery alternates with deletion, simplification or decoupling that restores options.
 - Mechanisms without a current demand are removed, and runtime state, reports, handoffs, caches and projections stay in their canonical homes.

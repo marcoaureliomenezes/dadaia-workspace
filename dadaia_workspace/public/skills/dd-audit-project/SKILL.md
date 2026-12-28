@@ -1,7 +1,7 @@
 ---
 name: dd-audit-project
 description: >
-  The periodic three-pillar drift audit of a whole context (one diff's review is dd-code-review's) — bug history, spec compliance, memory
+  The on-request three-pillar drift audit of a whole context (one diff's review is dd-code-review's) — bug history, spec compliance, memory
   drift — over the sha window read from audits_histo.jsonl. Use when dispatched to
   audit a context or to run an onboarding first pass.
 ---

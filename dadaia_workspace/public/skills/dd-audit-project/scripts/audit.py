@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
             command.add_argument("finding", help="the finding id, e.g. 20260101-slug-F003")
             command.add_argument("--disposition", required=True, choices=DISPOSITIONS,
                                  help=f"one of {'|'.join(DISPOSITIONS)}")  # fmt: skip
-            command.add_argument("--release", help="the remediation release that closed it")
+            command.add_argument("--release", help="the release that closed it")
             command.add_argument("--reason", help="why the finding was not fixed")
         if verb == "close":
             command.add_argument("--sha", required=True, help="the window-end commit sha")
