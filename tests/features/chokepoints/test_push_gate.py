@@ -20,7 +20,6 @@ from dadaia_workspace.core.gitflow import DEFAULT
 from dadaia_workspace.core.models.git_scan import GitObjectReadError, GitRunError, ScannedObject
 from dadaia_workspace.features.chokepoints import push_gate_decision
 from dadaia_workspace.features.chokepoints.branch_policy import parse_push_stdin
-from dadaia_workspace.features.specs.canon import canon_violations
 from dadaia_workspace.infrastructure.git_objects import GitSubprocessObjectReader
 from dadaia_workspace.infrastructure.ledger_scripts import load_owner
 from tests.fakes import gate_fixes
@@ -49,7 +48,6 @@ def _decide(repo: PushRepo, *lines: str, source: Any = None, **kw: Any) -> Any:
         gitflow=DEFAULT,
         object_source=source or GitSubprocessObjectReader(),
         repo=repo.path,
-        canon_violations_fn=canon_violations,
         **kw,
     )
 

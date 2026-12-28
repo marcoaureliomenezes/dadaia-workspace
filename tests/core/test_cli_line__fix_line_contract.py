@@ -42,7 +42,6 @@ from dadaia_workspace.features.chokepoints import push_gate_decision
 from dadaia_workspace.features.chokepoints.branch_policy import parse_push_stdin
 from dadaia_workspace.features.spec_context.service import install_git_hooks
 from dadaia_workspace.features.specs import canon
-from dadaia_workspace.features.specs.canon import canon_violations
 from dadaia_workspace.features.specs.citations import dead_verb_citations
 from dadaia_workspace.features.specs.rules import RULES as SPECS_RULES
 from dadaia_workspace.features.workspace.service import WorkspaceService
@@ -139,7 +138,6 @@ def _push(ws: Path, line: str = "", files: dict[str, str] | None = None, **kwarg
         fixes=replace(gate_fixes(), head="feature/0.0.1"),
         object_source=GitSubprocessObjectReader(),
         repo=repo.path,
-        canon_violations_fn=canon_violations,
         **{"malformed_lines": 0, "denylist_terms": (), **kwargs},
     )
     assert not decision.allowed, "expected a refusal"
@@ -181,7 +179,6 @@ SITES: dict[str, Callable[[Path], str | None]] = {
     "push-refspec": lambda ws: _push(
         ws, "refs/heads/feature/0.0.1 {sha} refs/heads/develop {zero}"
     ),
-    "push-specs-canon": lambda ws: _push(ws, _FEATURE, {"specs/not-a-canon-entry.md": "x\n"}),
     "push-denylist": lambda ws: _push(
         ws, _FEATURE, {"b.md": "zz-secret-term\n"}, denylist_terms=[("zz-secret-term", "synthetic")]
     ),

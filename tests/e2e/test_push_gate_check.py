@@ -156,17 +156,11 @@ def test_an_associated_repo_inherits_its_context_gitflow(tmp_path: Path) -> None
     assert result.returncode == 0 and "WARNING" not in result.stderr, result.stderr
 
 
-@pytest.mark.parametrize(
-    "stamp",
-    [f"{CANONICAL_SPECS_VERSION}", f"{CANONICAL_SPECS_VERSION}\ngitflow: {{principal: main"],
-)
-def test_the_pushed_commits_tree_state_governs_the_canon_scan(tmp_path: Path, stamp: str) -> None:
-    """The pushed commit's stamp governs, not a checkout stamped 6; a malformed one still scans."""
+def test_a_push_is_not_judged_by_the_specs_canon(tmp_path: Path) -> None:
     repo, _ = _init_repo(tmp_path, _SLUG)
     (repo / "specs").mkdir()
     write_text(repo / "specs" / "stray-notes.txt", "x\n")
-    _write_constitution(repo, f"---\nspecs_pattern_version: {stamp}\n---\n# C\n")
-    write_text(repo / "specs" / "constitution.md", "---\nspecs_pattern_version: 6\n---\n")
+    _write_constitution(repo, f"---\nspecs_pattern_version: {CANONICAL_SPECS_VERSION}\n---\n# C\n")
     sha = run(["git", "rev-parse", "HEAD"], cwd=repo)
     result = _run_push_gate(repo, tmp_path, _push("feature/0.0.1", sha.stdout.strip()))
-    assert result.returncode != 0 and "BLOCKED" in result.stderr, result.stderr
+    assert result.returncode == 0, result.stderr

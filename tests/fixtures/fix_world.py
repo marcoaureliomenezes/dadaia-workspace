@@ -261,14 +261,13 @@ class World:
             install_git_hooks(self.repo, force=True)
 
     def run(
-        self, argv: list[str] | str, cwd: Path, stdin: str = "", setup: bool = False
+        self, argv: list[str] | str, cwd: Path, stdin: str = ""
     ) -> subprocess.CompletedProcess[str]:
         shell = isinstance(argv, str)
-        env = self.env | {"DADAIA_WT": "1"} if setup else self.env
-        return os_run(["sh", "-c", argv] if shell else argv, cwd=cwd, env=env, input=stdin, timeout=50)  # fmt: skip
+        return os_run(["sh", "-c", argv] if shell else argv, cwd=cwd, env=self.env, input=stdin, timeout=50)  # fmt: skip
 
     def git(self, cwd: Path, *args: str) -> str:
-        done = self.run(["git", *args], cwd, setup=True)
+        done = self.run(["git", *args], cwd)
         assert done.returncode == 0, f"git {args}: {done.stderr}"
         return done.stdout.strip()
 
@@ -520,23 +519,6 @@ def _nothing_reverted(world: World) -> None:
     deleted = world.git(world.repo, "log", "--format=", "--name-only", "--diff-filter=D", tip)
     assert "dep.txt" not in deleted.split()
     assert _TERM not in world.git(world.repo, "log", "-p", tip, "--not", "origin/feature/1.0.0")
-
-
-def _non_canon(world: World) -> str:
-    _published(world)
-    world.commit("specs/junk.md", "j\n", branch="feature/1.0.0")
-    world.commit("notes.md", "n\n")  # real work rides the range
-    return "git push -q origin feature/1.0.0"
-
-
-def _rm_junk(world: World) -> None:
-    world.git(world.repo, "rm", "-q", "specs/junk.md")
-    _reword(world, world.repo, "origin/develop")
-
-
-def _no_junk(world: World) -> None:
-    tip = world.remote_heads()["feature/1.0.0"]
-    assert "specs/junk.md" not in world.git(world.repo, "ls-tree", "-r", "--name-only", tip)
 
 
 def _denylisted_in_a_worktree(world: World) -> str:
@@ -887,50 +869,6 @@ def _drop_readme_term(world: World) -> None:
     write_text(world.repo / "README.md", "a\n")
     world.git(world.repo, "add", "README.md")
     world.git(world.repo, "commit", "-q", "--amend", "--no-edit")
-
-
-def _work_ahead_of_origin(world: World) -> str:
-    """The work branch is ahead of its published self; the command is the hook's ref line
-    for that update, fed to the real ``ci ref-gate-check``."""
-    _published(world)
-    world.commit("w.md", "w\n", branch="feature/0.1.0")
-    world.git(world.repo, "push", "-q", "-u", "origin", "feature/0.1.0")
-    world.commit("more.md", "m\n")
-    return (
-        "printf '%s %s refs/heads/feature/0.1.0\\n' $(git rev-parse HEAD~1) $(git rev-parse HEAD)"
-        f" | {fix_line(world.ws, 'ci', 'ref-gate-check')}"
-    )
-
-
-def _work_forced(world: World) -> list[str]:
-    """The work branch, published, forced to a commit origin does not hold: the real hook refuses."""
-    _published(world)
-    world.git(world.repo, "branch", "feature/0.1.0", "origin/develop")
-    world.git(world.repo, "push", "-q", "origin", "feature/0.1.0")
-    world.git(world.repo, "fetch", "-q", "origin")
-    world.commit("a.txt", "a", branch="other")
-    return ["git", "branch", "-f", "feature/0.1.0", "other"]
-
-
-def _open_a_tree(world: World, fix: str) -> None:
-    """The act the refusal names: the printed runner and repo slug open a tree, which the merge lands."""
-    named = re.search(r"with (.+) and the name of", fix)
-    assert named, f"no runner command in the fix: {fix}"
-    done = world.run(f"{named[1]} 0.1.0/wt-backlog-foo", world.repo)
-    assert done.returncode == 0, done.stderr
-
-
-def _tree_opened(world: World) -> None:
-    assert "wt/0.1.0/wt-backlog-foo" in world.git(world.repo, "branch", "--list", "wt/*")
-
-
-def _land_the_work_branch(world: World) -> None:
-    """What a tree's merge and push leave: origin holds the work branch's tip."""
-    world.git(world.repo, "push", "-q", "origin", "feature/0.1.0")
-
-
-def _work_pushed_0_1_0(world: World) -> None:
-    assert world.remote_heads()["feature/0.1.0"] == world.git(world.repo, "rev-parse", "HEAD")
 
 
 # ── the worktree script's refusals ───────────────────────────────────────────────────
@@ -1295,12 +1233,6 @@ _REFUSALS: dict[str, tuple[Case | WtCase | tuple[Case, ...] | Skip, ...]] = {
     "branch_policy.check_branch_policy": (
         Case(_mismatch, _work_pushed, then="git push -q origin feature/1.0.0"),
     ),
-    "branch_policy.check_ref_policy": (
-        (
-            Case(_work_ahead_of_origin, _work_pushed_0_1_0, before=_land_the_work_branch),
-            Case(_work_forced, _tree_opened, before=_open_a_tree, replaces=True),
-        ),
-    ),
     "push_gate._refusal_fix": (
         (
             Case(_denylisted_not_checked_out, _clean_publish, then=_CLEAN_COMMIT_PUSH),
@@ -1320,7 +1252,6 @@ _REFUSALS: dict[str, tuple[Case | WtCase | tuple[Case, ...] | Skip, ...]] = {
                 before=_reword_advanced,
                 then="git push -q origin feature/1.0.1",
             ),
-            Case(_non_canon, _no_junk, before=_rm_junk, then=_COMMIT_PUSH),
         ),
     ),
     "push_gate._read_failure": (Skip("needs a corrupted object store; `git fsck` names it"),),

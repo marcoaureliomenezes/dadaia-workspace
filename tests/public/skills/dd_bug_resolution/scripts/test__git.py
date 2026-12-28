@@ -81,13 +81,11 @@ def test_the_scrub_drops_repo_selectors_and_keeps_the_callers_identity_and_confi
     assert {"GIT_AUTHOR_NAME", "GIT_CONFIG_GLOBAL"} <= set(kept)
 
 
-def test_the_scrubbed_env_marks_the_child_as_a_worktree_tool_and_still_drops_repo_selectors() -> (
-    None
-):
+def test_the_scrubbed_env_drops_repo_selectors() -> None:
     kept = load_owner("dd-bug-resolution", "_git").scrubbed_env(
         {"GIT_DIR": "x", "GIT_WORK_TREE": "y", "HOME": "h"}
     )
-    assert {k: kept[k] for k in ("DADAIA_WT",)} == {"DADAIA_WT": "1"}
+    assert kept["HOME"] == "h"
     assert {"GIT_DIR", "GIT_WORK_TREE"}.isdisjoint(kept)
 
 
@@ -117,7 +115,7 @@ def test_the_git_bytes_child_env_is_the_scrubbed_one_plus_the_callers_overrides(
         repo, "-c", "alias.dump=!env", "dump", env={"DUMP_PROBE": "on"}
     )
     child = set(done.stdout.decode().splitlines())
-    assert {"DADAIA_WT=1", "DUMP_PROBE=on"} <= child
+    assert "DUMP_PROBE=on" in child
     assert not [k for k in child if k.startswith(("GIT_INDEX_FILE=", "GIT_COMMON_DIR="))]
 
 

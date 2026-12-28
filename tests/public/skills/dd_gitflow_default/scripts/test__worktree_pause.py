@@ -15,12 +15,9 @@ from pathlib import Path
 
 import pytest
 
-import dadaia_workspace
-from tests.fixtures.stores import fake_venv
 from tests.helpers.oslib import (
     PERMISSIONS_ENFORCED,
     command,
-    make_executable,
     make_readonly,
     make_writable,
     read_text,
@@ -192,31 +189,6 @@ def test_a_refused_pause_prints_one_fix_and_touches_nothing(
     assert [p for p in (root / ".dadaia").rglob("tmp*")] == []
     assert git(repo, "for-each-ref", "--format=%(refname) %(objectname)") == refs
     assert git(tree, "status", "--porcelain", "--ignored") == state
-
-
-_HOOK = Path(dadaia_workspace.__file__).parent / "public/scripts/reference-transaction.sh"
-
-
-def _install_ref_gate(root: Path) -> None:
-    """The `reference-transaction` shim in repo `r`, over a venv that can import the package."""
-    fake_venv(root, pth=True)
-    shutil.copy(_HOOK, hook := root / "repos/r/.git/hooks/reference-transaction")
-    make_executable(hook)
-
-
-def test_resume_creates_the_branch_through_the_cli_marker(root: Path) -> None:
-    repo, tree = root / "repos/r", _lane(root)
-    tip = git(tree, "rev-parse", "HEAD").strip()
-    _install_ref_gate(root)
-    assert run(root, "pause", str(tree)).returncode == 0
-
-    raw = os_run(["git", "-C", str(repo), "branch", _branch(BACKLOG), tip])
-
-    assert raw.returncode != 0
-    assert "[ref-gate] BLOCKED" in raw.stderr
-    resumed = run(root, "resume", str(tree))
-    assert resumed.returncode == 0, resumed.stderr
-    assert git(repo, "rev-parse", _branch(BACKLOG)).strip() == tip
 
 
 def test_a_resumed_tree_is_locked_as_new_locks_it(root: Path) -> None:
