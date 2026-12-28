@@ -9,6 +9,7 @@ upgradable one is re-stamped. Every other repair is the doctor's, run by the ``s
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -134,8 +135,8 @@ def fold_flat_trio(specs_dir: Path) -> list[Path]:
     return [source for source, _ in planned]
 
 
-#: The section ``TECHSTACK.md``'s body becomes, appended at the END of ``ARCHITECTURE.md``
-#: so the canonical file's existing sections keep their order and their anchors.
+#: The section ``TECHSTACK.md``'s body goes into; ``ARCHITECTURE.md``'s existing sections
+#: keep their order and their anchors.
 _TECH_STACK_HEADING = "## Tech Stack"
 
 #: The retired two-tier shape: a fold appended to it lands outside both parts, so
@@ -151,8 +152,8 @@ def plan_tech_stack_fold(specs_dir: Path) -> list[Path]:
 
 
 def fold_tech_stack(specs_dir: Path, remove: Callable[[Path], object]) -> list[Path]:
-    """Append ``TECHSTACK.md``'s body under ``## Tech Stack`` at the end of
-    ``ARCHITECTURE.md``, then delete the file.
+    """Append ``TECHSTACK.md``'s body to ``ARCHITECTURE.md``'s ``## Tech Stack`` section,
+    then delete the file.
 
     The body is everything after the document's own H1/frontmatter title block, taken
     verbatim: the hop moves a consumer's authored text, it never rewrites it. A refused
@@ -165,7 +166,7 @@ def _fold(tech: Path, remove: Callable[[Path], object]) -> bool:
     architecture = tech.parent / "ARCHITECTURE.md"
     body = _tech_stack_body(platform.read_text(tech))
     original = platform.read_text(architecture)
-    atomic_write(architecture, f"{original.rstrip(chr(10))}\n\n{_TECH_STACK_HEADING}\n\n{body}\n")
+    atomic_write(architecture, _with_tech_stack(original, body))
     folded = False
     try:
         folded = bool(remove(tech))
@@ -173,6 +174,17 @@ def _fold(tech: Path, remove: Callable[[Path], object]) -> bool:
         if not folded:  # refused, a no-op or raised: the fold lands whole or not at all
             atomic_write(architecture, original)
     return folded
+
+
+def _with_tech_stack(text: str, body: str) -> str:
+    """*text* with *body* at the end of its ``## Tech Stack`` section; without one, under a new
+    heading at the end of *text*."""
+    heading = re.search(r"^##[ \t]+Tech Stack[ \t]*$", text, re.MULTILINE)
+    if heading is None:
+        return f"{text.rstrip(chr(10))}\n\n{_TECH_STACK_HEADING}\n\n{body}\n"
+    following = re.compile(r"^## ", re.MULTILINE).search(text, heading.end())
+    at = len(text[: following.start() if following else None].rstrip("\n"))
+    return f"{text[:at]}\n\n{body}{text[at:]}"
 
 
 def _tech_stack_body(text: str) -> str:
