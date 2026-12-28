@@ -8,7 +8,7 @@ Scope: this file governs only `specs/bugs/`.
 
 ## 1. What a bug is
 
-- A bug is a merged change that reproducibly breaks a documented contract — `--help`, the workspace law, a schema, a promised exit code.
+- A bug is a merged change that reproducibly breaks a documented contract — `--help`, a schema, a promised exit code.
 - A record exists only for a defect that stays open: the operator asks for it; the change that found it merges without fixing it; or someone reproduces it on the published version. No confirmation precedes `bugs.py append`.
 - A CRITICAL or HIGH audit finding of data loss or security, and a live bypass of a gate, are defects a change found and left open, never backlog entries.
 - NOT a bug: a failure inside an unmerged worktree (rework), your own mistake, wrong usage, an environment limit, a designed validation whose `fix:` line runs, a law ambiguity, a missing feature. Unprinted law or doc text is fixed under commit shape 11, without a record.

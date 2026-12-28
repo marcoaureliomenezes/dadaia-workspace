@@ -3,8 +3,9 @@
 ``check()`` reports the context invariants (INV-4/5/6, CTX-URL-1, VENV-1).
 ``scan()`` is the ONE walk over the instance — one traversal primitive
 (``features.spec_context.sweep``) serves both it and ``fix()``, driven by the zone registry
-(``core.workspace_layout.DADAIA_ZONES``): root, harness dirs, the ``.dadaia/`` top level,
-the closed-canon zones, the TTL zones (only expired entries and holds) — each finding one
+(``core.workspace_layout.DADAIA_ZONES``): the root, the first level of ``.dadaia/``, ``repos/``
+and ``worktrees/``, the ALIVE repo trees, the closed-canon zones, the TTL zones (only expired
+entries and holds) — each finding one
 ``WS-<zone>-<verdict>`` code. ``expire()`` — the SessionStart lane and ``fix()``'s first
 step — seeds missing level-1 core and takes each TTL-expired entry by its zone class;
 ``fix()`` then holds the slop.
@@ -89,8 +90,8 @@ _Rules = tuple[tuple[str, ...], frozenset[str], frozenset[str]]
 
 @dataclass(frozen=True)
 class Finding:
-    """One scanned entry. ``path`` is root-relative at the root and inside the harness dirs,
-    ``.dadaia``-relative inside a zone; ``target`` is the absolute path ``fix()`` acts on."""
+    """One scanned entry. ``path`` is ``.dadaia``-relative under ``.dadaia/``, root-relative elsewhere;
+    ``target`` is the absolute path ``fix()`` acts on."""
 
     code: str
     path: str

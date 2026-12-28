@@ -1,6 +1,6 @@
 """CLI command: ``dadaia doctor``, the one compliance surface.
 
-Three sections in fixed order — ``workspace`` (zones, root, harness dirs), ``specs``
+Three sections in fixed order — ``workspace`` (zones, root, repos, worktrees), ``specs``
 (the SPEC-DOC rules), ``ledgers`` (the record ledgers) — collected
 from one rule registry (:mod:`dadaia_workspace.core.doctor_rules`), rendered by one
 grammar, exited by one rule.
@@ -352,12 +352,12 @@ def _apply_fixes(
     fix: bool,
     expired_only: bool,
 ) -> list[str]:
-    """The `--fix` scope: the workspace repairs, the specs rules' own `FIX_BY_CODE`
-    fixes, and the `ledgers` rules that carry one. Fixes run BEFORE the sections are
+    """The `--fix` scope: the workspace repairs and the specs rules' own `FIX_BY_CODE`
+    fixes. Fixes run BEFORE the sections are
     built, so what the run then reports is the post-repair truth.
 
     `--expired-only` runs `service.expire()` — `fix()`'s first step alone — and skips the
-    specs and ledgers repairs: the SessionStart lane costs one lstat per zone entry."""
+    specs repairs: the SessionStart lane costs one lstat per zone entry."""
     if not fix:
         return []
     fixed = [] if service is None else service.expire() if expired_only else service.fix(scope)

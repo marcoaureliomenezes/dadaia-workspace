@@ -1,4 +1,4 @@
-"""SubprocessProcessRunner — the sole subprocess-execution adapter."""
+"""SubprocessProcessRunner — runs an external command for its callers."""
 
 from __future__ import annotations
 

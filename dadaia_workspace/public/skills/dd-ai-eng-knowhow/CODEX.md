@@ -154,7 +154,7 @@ A protocol reference, not a doc mirror — the links in "Official reference inde
 - Consult the live probe (`.dadaia/.venv/bin/dadaia certify --json`'s `codex-live-probe` check) instead of assuming.
 - Rerun the live contract after any Codex CLI upgrade.
 - The git chokepoints remain independent regardless of hook enforcement (pre-push).
-- Context injection is decided by `decide_injection` in `injection_policy.py`; on Codex it fires on `SessionStart` (matcher `startup|resume`), keyed on `session_id`.
+- Context injection is decided by `decide_injection` in `injection_policy.py`; on Codex it fires on `SessionStart` (matcher `startup|resume`) and every `UserPromptSubmit`, keyed on `session_id`.
 
 | Property | Consequence for authoring |
 |---|---|

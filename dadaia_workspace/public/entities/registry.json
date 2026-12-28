@@ -44,7 +44,7 @@
     },
     {
       "id": "tool-cache-env",
-      "mandate": "tool caches land in absolute .dadaia/tmp/<tool>-cache (workspace_layout.tool_cache_env); a harness that cannot carry an env declares the gap, and a run there leaves an in-tree cache the doctor holds in reaped/ (fix: dadaia doctor --fix).",
+      "mandate": "tool caches land in absolute .dadaia/tmp/<tool>-cache (workspace_layout.tool_cache_env); a harness that cannot carry an env declares the gap, and a run there leaves its cache in the tree.",
       "gaps": {
         "kimi-code": "no project-level env in the managed hook block",
         "cursor": ".cursor/hooks.json carries no env",
@@ -60,7 +60,7 @@
     },
     {
       "id": "codex-command-policy",
-      "mandate": "Codex-native executable command policy (Starlark, the only rule dialect Codex executes): allows only the argv-closed readers ls and cat; ordinary public install inherits host policy, while --force, context deletion and destructive commands prompt; work-branch pushes follow the root AGENTS.md Gitflow and shipped pre-push chokepoint; every other command falls to the Codex default."
+      "mandate": "Codex-native executable command policy (Starlark, the only rule dialect Codex executes): allows only the argv-closed readers ls and cat; ordinary public install inherits host policy, while --force, `context dead` and destructive commands prompt; work-branch pushes follow the root AGENTS.md Gitflow and shipped pre-push chokepoint; every other command falls to the Codex default."
     }
   ],
   "universal": {

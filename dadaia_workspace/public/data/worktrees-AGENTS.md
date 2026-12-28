@@ -32,5 +32,5 @@ Scope: this file governs only `worktrees/**`.
 
 - A worktree never holds its own `.venv`, `.dadaia` or tool cache; caches go where the harness env points; every tree uses `<root>/.dadaia/.venv`.
 - Never `git stash` in a worktree: every worktree of a repo shares one stash stack; set work aside as a WIP commit.
-- A tree leaves only by `WT merge`, `WT clean` or `WT pause`, which keep unmerged work. `WT merge` and `WT clean` keep (`--keep`) or drop (`--drop`) ignored files by the operator's word; `WT pause` takes a lane or `wt-rc` tree only, refuses one holding ignored files, and `WT resume` restores it.
+- A tree leaves only by `WT merge`, `WT clean` or `WT pause`, which keep unmerged work. Ignored files go with the tree unasked when a `*.pyc` or under a path naming a cache; any other, `WT merge` and `WT clean` keep (`--keep`) or drop (`--drop`) by the operator's word, and `WT pause` takes a lane or `wt-rc` tree only, refuses a tree holding one, and `WT resume` restores it.
 - Before `context dead`, merge, clean or pause every `wt/*` tree of the context (a job or task tree is never paused); dead refuses an open one.

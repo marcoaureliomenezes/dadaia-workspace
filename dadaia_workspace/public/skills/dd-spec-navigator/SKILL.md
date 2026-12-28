@@ -28,7 +28,7 @@ read or any output written.
 
 ## Phase 3 — resolve the live release and its candidate
 
-1. Read `<specs-dir>/releases/<release-id>/_RELEASE.json` — read its `phase`; the live candidate is the highest `rc-<N>/` beside it (`ls -d <specs-dir>/releases/[0-9]*/rc-* | sort -V | tail -1`).
+1. Read `<specs-dir>/releases/<release-id>/_RELEASE.json` — read its `phase`; the live candidate is the `rc-<N>/` of the last `log` milestone, the next one in `DEFINITION`, the highest folder before any milestone.
 2. No `_RELEASE.json` under `<specs-dir>/releases/`: stop before implementation and report it, unless `specs/AGENTS.md`, heading "Before implementing", exempts the tree.
 3. Read the SPEC; add the PLAN, when there is one, when planning or implementing (with any job file it still holds); read `_RELEASE.json`'s `log` when `phase` is `CLOSURE`.
 4. Before any implementation, the precondition is `specs/AGENTS.md`, heading "Before implementing"; stop and name the missing item otherwise.

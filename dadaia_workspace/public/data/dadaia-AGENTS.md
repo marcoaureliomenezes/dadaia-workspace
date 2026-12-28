@@ -33,6 +33,6 @@
 
 - `.dadaia/.venv/bin/dadaia doctor` scans `workspace`, `specs` and `ledgers`; exit 1 on an error finding.
 - One finding per line, `<CODE> <verdict> <message>`; findings and exit code are the whole report.
-- The workspace scan covers the root, the harness dirs, the zones and every ALIVE repo's top level, plus an excluded name or nested `.dadaia/` at any depth.
+- The workspace scan covers the root, `.dadaia/` and its zones, the first level of `repos/` and `worktrees/`, and a nested `.dadaia/` at any depth of every ALIVE repo.
 - Slop and dead-repo leftovers MOVE to `reaped/<YYYYMMDD>/<path>` (`WS-reaped-reaped`); nothing is deleted directly — an entry dies at its TTL; restore a wrongly held one before then with `mv .dadaia/reaped/<YYYYMMDD>/<path> <path>`.
 - SessionStart reaps TTL-expired entries only; slop moves on `--fix`.

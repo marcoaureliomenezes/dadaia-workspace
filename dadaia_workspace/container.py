@@ -107,9 +107,7 @@ def load_denylist_terms(
 ) -> tuple[tuple[str, str], ...]:
     """Composition-root seam over the operator privacy denylist of the workspace holding *repo*.
 
-    ``push-gate-check`` reads operator terms through here rather than importing
-    ``infrastructure.privacy_check`` directly (``cli-no-infrastructure``). *own* off keeps
-    the repo's own-name drop off.
+    *own* off keeps the repo's own-name drop off.
     """
     from dadaia_workspace.infrastructure.privacy_check import load_privacy_terms
 
