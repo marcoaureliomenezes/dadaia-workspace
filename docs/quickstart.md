@@ -21,7 +21,7 @@ cd demo
 
 After the 3b first pass (below), publish and file the first entry in a backlog lane,
 the worktree `<v>/wt-backlog-<slug>` — besides `specs/audits/`, only `specs init`, `specs upgrade` and `doctor --fix` write
-`specs/` directly (ADR 0154); `context create` (the `--repo` clone) clones and installs the hook. `V` is the work branch's version, read from the repo:
+`specs/` directly; `context create` (the `--repo` clone) clones and installs the hook. `V` is the work branch's version, read from the repo:
 
 ```bash
 V=$(git -C "repos/$SLUG" branch --list 'feature/*' --format='%(refname:short)' | sed 's|^feature/||')
