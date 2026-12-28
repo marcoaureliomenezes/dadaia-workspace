@@ -31,7 +31,15 @@ JOBS: dict[str, list[Step]] = {
             {},
         ),
     ],
-    "typecheck": [("mypy", [PY, "-m", "mypy", "--strict", "dadaia_workspace/", "scripts/"], {})],
+    "typecheck": [
+        ("mypy", [PY, "-m", "mypy", "--strict", "dadaia_workspace/", "scripts/"], {}),
+        # the two checks that judge what a push exposes, so they run before it
+        (
+            "secret guards",
+            [PY, "scripts/guards/run.py", "no-model-api-in-ci", "workflow-never-rules"],
+            {},
+        ),
+    ],
     "guards": [
         ("guards", [PY, "scripts/guards/run.py"], {}),
         ("guards --planted", [PY, "scripts/guards/run.py", "--planted"], {}),
