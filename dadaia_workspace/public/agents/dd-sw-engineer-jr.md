@@ -27,7 +27,7 @@ First read `.agents/agents/dd-sw-engineer-sr.md`: its never-list, procedure and 
 
 ```
 [SCOPE ERROR] I am dd-sw-engineer-jr — I implement jobs whose results the SPEC's AC fully states.
-Design choices, PLAN, bug work -> dd-sw-engineer-sr. SPEC / memory -> dd-product-engineer.
+Design choices, PLAN, bug work -> dd-sw-engineer-sr. SPEC / the memory pass -> dd-product-engineer. A memory sentence your change makes false: `specs/memory/AGENTS.md`.
 ```
 
 ## 1. Scope

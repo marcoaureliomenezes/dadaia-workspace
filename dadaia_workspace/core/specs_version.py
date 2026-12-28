@@ -30,7 +30,7 @@ OLDEST_UPGRADABLE_VERSION = 6
 
 #: The canon fingerprint each stamp was cut at — re-pinned only together with a stamp bump,
 #: or while the stamp is unpublished (``test_a_canon_change_bumps_the_stamp`` computes it).
-CANON_AT = {14: "98f6712182d7d1fb"}
+CANON_AT = {14: "5ac2dfaba701923e"}
 State = Literal["absent", "file", "malformed", "foreign", "upgradable", "canonical"]
 #: The kinds that hold no tree: nothing to read, rule or repair.
 NO_TREE: frozenset[State] = frozenset({"absent", "file"})

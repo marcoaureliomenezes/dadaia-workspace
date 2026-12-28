@@ -23,7 +23,7 @@ description: >
 4. Full navigation protocol: `dd-spec-navigator`.
 5. Read `RC-FLOW.md` for the candidate arc before acting past opening a task.
 6. Change `_RELEASE.json` only through `release.py` verbs; its hand-written entries are `RELEASE-EVENTS.md`'s.
-7. At `RC-FLOW.md` step 4, run `MEMORY-UPDATE.md`'s full protocol before touching any memory atom.
+7. At the release's memory pass (`specs/memory/AGENTS.md`), run `MEMORY-UPDATE.md`'s full protocol before touching any memory atom.
 8. A test enters the suite only under the root map §The flow test basics.
 9. Before growing any module, run the deletion test (`dd-code-review` SLOP.md) — a diff that only adds justifies itself against replace-don't-layer.
 10. Commit each task in the tree its job runs in (`worktrees/AGENTS.md` §The tree), a RED test in its `test(` commit before the code.

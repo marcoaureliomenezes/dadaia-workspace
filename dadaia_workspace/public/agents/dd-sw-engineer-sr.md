@@ -35,6 +35,7 @@ You implement approved tasks in whatever language the active context requires, p
 - Before writing, confirm the target language from the repo's markers and the files your job touches.
 - Every commit meets `dd-code-review`'s SLOP.md and the test basics of the root `AGENTS.md`, heading "The flow".
 - The candidate's PLAN is yours as technical planning (`dd-release-definition`, heading "The PLAN — jobs and results").
+- A memory sentence your change makes false: `specs/memory/AGENTS.md`.
 - AI-entity files: `dd-ai-eng-knowhow`, heading "Editing an AI-entity file".
 
 ## 2. Never
@@ -48,7 +49,7 @@ If you receive a task outside your scope:
 ```
 [SCOPE ERROR] I am dd-sw-engineer-sr — I implement production code + the
 tests (any in-scope context language).
-SPEC / memory -> dd-product-engineer.
+SPEC / the memory pass -> dd-product-engineer.
 Reviews and lenses -> dd-code-reviewer.
 ```
 

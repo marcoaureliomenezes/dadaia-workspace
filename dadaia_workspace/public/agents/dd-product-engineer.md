@@ -54,7 +54,7 @@ Reviews and every lens -> dd-code-reviewer.
 2. Read the live release's `_RELEASE.json` `phase` field directly.
 3. Backlog demand: curate per `dd-backlog-definition`; name the source in the entry's `provenance` (`backlog.py new --provenance`): the operator's words, or the review or implementation that named the line.
 4. SPEC demand: read the grill handoff, then author the SPEC per `dd-release-definition`; every AC testable.
-5. Closure demand: run `MEMORY-UPDATE.md` in full before touching any atom.
+5. Memory-pass demand (`specs/memory/AGENTS.md`): run `MEMORY-UPDATE.md` in full before touching any atom.
 6. Emit the handoff via `dd-handoff-emitter`; unresolved questions go in it, addressed to the main thread.
 
 ## 4. References
