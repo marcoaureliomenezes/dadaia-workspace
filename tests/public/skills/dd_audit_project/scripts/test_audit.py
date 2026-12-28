@@ -134,6 +134,31 @@ def test_disposition_then_close_appends_the_histo_and_removes_the_directory(
     }
 
 
+def test_a_disposition_rewrites_the_whole_governance_triple(script: Path, specs: Path) -> None:
+    """A finding moved from resolved to rejected keeps no release, so close records none."""
+    for index in (1, 2):
+        finding = f"{_AUDIT}-F{index:03d}"
+        for words in (("resolved", "--release", "0.4.8"), ("rejected", "--reason", "r")):
+            done = _run(
+                script, "disposition", _AUDIT, finding,
+                "--disposition", *words, "--specs", str(specs),
+            )  # fmt: skip
+            assert done.returncode == 0, done.stderr
+    findings = load_owner("dd-bug-resolution", "_ledger").records(
+        specs / "audits" / _AUDIT / "FINDINGS.jsonl"
+    )
+    assert [(f["disposition"], f["release"], f["reason"]) for f in findings] == [
+        ("rejected", None, "r"),
+        ("rejected", None, "r"),
+    ]
+
+    result = _run(script, "close", _AUDIT, "--sha", "abc1234", "--specs", str(specs))
+
+    assert result.returncode == 0, result.stderr
+    [record] = _histo(specs)
+    assert (record["disposition"], record["release"]) == ("rejected", None)
+
+
 def test_disposition_refuses_the_retired_deferred_verdict(script: Path, specs: Path) -> None:
     result = _run(
         script, "disposition", _AUDIT, f"{_AUDIT}-F001",
