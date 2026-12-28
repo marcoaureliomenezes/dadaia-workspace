@@ -19,6 +19,7 @@ sources:
 - Every finding carries `fix_recommendation` except one of severity INFO.
 - `.dadaia/agentic/schemas/handoff-v1.schema.json` defines every field: agents assemble a handoff against it and the CLI validates against it. No harness directory gets a copy.
 - Every handoff expires one day after its mtime, with or without an artifact: the session-start reaper moves it to `.dadaia/reaped/` ([[workspace-doctor]]).
+- The main thread deletes a coordination handoff sooner, once the agent it names has acted on it.
 
 ## Verdicts
 
@@ -30,7 +31,7 @@ sources:
 ## Candidate readout
 
 - `verdict.py stats <M.m.p>-rc<N> [--specs <dir>]` prints one candidate's table, each metric with its value and target, from the ledgers, the verdicts and git, never a remote: fix-induced bugs, first-pass approval, closure duration, commits after closure and memory drift.
-- The bug metrics count the bugs closed from the previous candidate's CLOSURE to this one's, or to now while it is open, so each bug counts in one candidate ([[bug-ledger]]).
+- The fix-induced share counts the bugs closed from the previous candidate's CLOSURE to this one's, or to now while it is open, so each bug counts in one candidate ([[bug-ledger]]).
 - First-pass approval is the share of trees, lanes included, whose first verdict between the candidate's birth and its CLOSURE is `APPROVED`; only verdicts of the context that owns the repo count.
 - Closure duration runs from CLOSURE to the first merge on the integration branch that holds the closure commit. Commits after closure leave out ledger, memory, release-state and audit commits and `block:` fixes. Memory drift is read for the newest candidate only.
 - A value the local data cannot give reads `n/a`, as does every value of a candidate the release log never names; the last row dates the oldest verdict read. A release state `release.py check` refuses, or a failing `context list`, stops the command with its fix line ([[release-lifecycle]]).
