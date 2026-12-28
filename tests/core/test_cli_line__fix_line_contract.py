@@ -53,7 +53,6 @@ from dadaia_workspace.infrastructure.public_assets import FileSystemPublicAssetM
 from dadaia_workspace.infrastructure.python_env import VenvPythonEnvironmentManager
 from dadaia_workspace.infrastructure.runtime_transforms.hook_wrappers import VENV_MISSING
 from tests.fakes import gate_fixes
-from tests.features.backlog.test_doctor import _SOURCE, _active_entry
 from tests.features.specs.test_doctor import _make_clean_specs_tree
 from tests.fixtures.fix_world import (
     _TERM,
@@ -424,13 +423,6 @@ AGENT_ACTION: dict[str, Callable[[Path], None]] = {
     "SPEC-DOC-001": lambda r: (r / "specs" / "constitution.md").unlink(),
     "GITFLOW-1": _plant_gitflow_gone,
     "SPEC-DOC-026": lambda r: _write(r / f"specs/releases/_archive/{_RELEASE}/SPEC.md", "# S\n"),
-    "BL-SCHEMA": lambda r: _write(r / "specs/backlog/BACKLOG.json", json.dumps({"schema": "backlog-v1", "active": [
-        _active_entry("xx", "x", "candidate", ref="pkg/m.py#Ghost", change="x")]})),
-    "BL-CONFLICT": lambda r: (
-        _write(r / "pkg/m.py", _SOURCE),
-        _write(r / "specs/backlog/BACKLOG.json", json.dumps({"schema": "backlog-v1", "active": [
-            _active_entry(t, t, "candidate", ref="pkg/m.py#Widget", change=t) for t in ("dd", "ee")]})),
-    ),
 }  # fmt: skip
 
 _AREA_HEADER = "| Area | Members |"

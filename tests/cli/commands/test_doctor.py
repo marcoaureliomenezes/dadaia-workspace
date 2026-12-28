@@ -53,7 +53,6 @@ from dadaia_workspace.features.specs.citations import dead_verb_citations
 from dadaia_workspace.features.specs.doctor import SpecsDoctor
 from dadaia_workspace.features.specs.rules import RULES as SPECS_RULES
 from dadaia_workspace.infrastructure.git_subprocess import GitSubprocessClient
-from tests.features.backlog.test_doctor import _SOURCE, _active_entry
 from tests.features.specs.test_doctor import _make_clean_specs_tree
 from tests.fixtures.harness_env import run_bash, suite_env
 from tests.fixtures.stores import context_store
@@ -423,13 +422,6 @@ AGENT_ACTION: dict[str, Callable[[Path], None]] = {
     "LINT-1": lambda r: _write(r / "specs" / "memory" / "product" / "testarea" / "x.md", "# X\n"),
     "SPEC-DOC-001": lambda r: (r / "specs" / "constitution.md").unlink(),
     "SPEC-DOC-026": lambda r: _write(r / f"specs/releases/_archive/{_RELEASE}/SPEC.md", "# S\n"),
-    "BL-SCHEMA": lambda r: _write(r / "specs/backlog/BACKLOG.json", json.dumps({"schema": "backlog-v1", "active": [
-        _active_entry("xx", "x", "candidate", ref="pkg/m.py#Ghost", change="x")]})),
-    "BL-CONFLICT": lambda r: (
-        _write(r / "pkg/m.py", _SOURCE),
-        _write(r / "specs/backlog/BACKLOG.json", json.dumps({"schema": "backlog-v1", "active": [
-            _active_entry(t, t, "candidate", ref="pkg/m.py#Widget", change=t) for t in ("dd", "ee")]})),
-    ),
 }  # fmt: skip
 
 
@@ -445,6 +437,13 @@ def test_an_agent_action_names_the_file_to_change(code: str, repo: Path) -> None
     for finding in found:
         assert finding.fix.startswith("Agent action: "), finding.fix
         assert str(repo) in finding.fix and not re.search(r"<[^<>]+>", finding.fix)
+
+
+def _active_entry(slug: str, title: str, status: str) -> dict[str, object]:
+    return {
+        "id": slug, "title": title, "opened": "2026-08-10", "status": status,
+        "description": f"{slug} needs a change.", "provenance": "operator request",
+    }  # fmt: skip
 
 
 def test_an_untraced_origin_id_is_cleared_by_its_printed_fix(repo: Path) -> None:

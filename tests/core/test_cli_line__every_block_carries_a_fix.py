@@ -57,12 +57,11 @@ def test_cli_line_and_the_scripts_render_one_argv_as_one_line(
 
 
 def _every_doctor_rule() -> list[tuple[str, doctor_rules.Rule[Any]]]:
-    from dadaia_workspace.features.backlog.doctor import RULES as BACKLOG_RULES
     from dadaia_workspace.features.spec_context.doctor import workspace_rules
     from dadaia_workspace.features.specs.doctor_adr import LEDGER_RULES as ADR_LEDGER_RULES
     from dadaia_workspace.features.specs.rules import RULES as SPECS_RULES
 
-    rules = (*workspace_rules(expired_only=False), *SPECS_RULES, *BACKLOG_RULES, *ADR_LEDGER_RULES)
+    rules = (*workspace_rules(expired_only=False), *SPECS_RULES, *ADR_LEDGER_RULES)
     return [("/".join(rule.codes), rule) for rule in rules]
 
 
