@@ -29,12 +29,14 @@ record the flow; there is no in-repository flow engine. The review gates of a me
 ## The gate
 
 The pre-tool gate and the git chokepoints refuse what the root map's heading *What is
-enforced* lists. Every refusal carries one executable `fix:` line or one operator act.
+enforced* lists. Every refusal carries one `fix:` line: a command, an agent's act, or
+an act the law reserves to the operator.
 
 ## Memory
 
 *Memory* is current product truth: the product atoms, `ARCHITECTURE.md` and `QUALITY.md`.
-A bound session receives the constitution, technical bootstrap and product photo page. Its
+A bound session receives the constitution, technical bootstrap and product photo page,
+and reads the atoms on demand. It is reconciled from the code once per release. Its
 writing rules are the memory law, `dadaia_workspace/public/scaffold/memory/AGENTS.md`.
 
 ## Bugs and backlog
@@ -43,12 +45,14 @@ A defect is fixed in the tree that found it. A bug record in `specs/bugs/BUGS.js
 stays open; when one is due, its statuses, fields and writer are the bug law,
 `dadaia_workspace/public/scaffold/bugs/AGENTS.md`, and `bugs.py --help`.
 
-The backlog is the operator's active demand queue; its law is
+The backlog is the stack the operator picks from: his demands and the lines a review or an
+implementation names, none of them scope until he picks it. Its law is
 `dadaia_workspace/public/scaffold/backlog/AGENTS.md`, and `backlog.py --help` names its verbs.
 
 ## Audits
 
-An *audit* is the full-tree inspection lane, run when the operator asks. Its law and its
-three pillars are in `dadaia_workspace/public/scaffold/audits/AGENTS.md`. The bug
+An *audit* runs three pillars (bug history, spec compliance, memory drift) over a window of
+commits when the operator asks, and ends in a report. Its law and its
+pillars are in `dadaia_workspace/public/scaffold/audits/AGENTS.md`. The bug
 pillar's forensic metrics are in `dadaia_workspace/public/skills/dd-audit-project/PILLAR-BUGS.md`,
 heading *The nine forensic metrics*.

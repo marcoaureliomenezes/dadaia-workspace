@@ -29,8 +29,9 @@ refreshes each project's specs law.
 `uvx dadaia-workspace init <dir> --harness claude|codex|kimi-code|cursor|devin|copilot
 [--repo <url>] [--associated-repo <url>]… [--skip-assets]` is the only verb that works
 on an empty directory. `<dir>` is created if absent, refused with one `fix:` line if it
-holds a foreign tree, never resolved from the cwd; every `fix:` line repeats the
-invocation's `--repo` and `--associated-repo` flags. It lays down:
+holds a foreign tree, never resolved from the cwd; the `fix:` line of a refused directory,
+harness or venv bootstrap repeats the invocation's `--repo` and `--associated-repo` flags.
+It lays down:
 
 - `.dadaia/.venv`, every `.dadaia/` zone whose creator is init or install, and
   `.agents/skills`; the harness's own directory comes from its projection. The tree is
@@ -108,7 +109,7 @@ branches; a re-run is a no-op.
 `doctor` is the one instance validator, and three sections run in fixed order:
 `workspace` (the root, the harness dirs, the `.dadaia/` zones, every ALIVE repo tree —
 only the scoped context's when the run is scoped — the installed git hook), `specs` (the rules over one `specs/` tree) and `ledgers` (the
-backlog document, the ADR ledger and the ledger scripts' own `check`).
+ADR ledger and the own `check` of the bug, backlog, release and audit scripts).
 
 The `specs` and `ledgers` tree resolves from `--context`, `--specs-dir` or the bound
 context; with none, those sections are empty and `workspace` still runs. With no
@@ -163,11 +164,15 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
 6. **Close the candidate.** The Reconciliation, as the last commits of the `wt-rc`:
    `release.py phase CLOSURE --specs <specs-dir>` (no `wt/*` tree or branch open but the `wt-rc`), the
    closure `log` entries, the disposition sweep (`backlog.py exit`, `audit.py
-   disposition`/`close`, `bugs.py archive`), artifact GC, and last the memory
-   reconciliation with its derived docs; after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
+   disposition`/`close`, `bugs.py archive`), and artifact GC;
+   after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and anything else is one line in
+   the backlog. When the candidate concludes the release, or the operator orders it, the memory pass comes
+   last: once per release, atoms, photo page and derived docs. Then the `wt-rc` merges into the work branch through the job gate plus
    the ledger checks; the work → integration merge is publication's (`dd-gitflow-default` step 8).
 7. **Continue, then promote.** A candidate's merge asks nothing: `release.py new` with the
-   same id stacks the next candidate, reopening `DEFINITION`. Promote, at publication: merge the integration branch into the
+   same id stacks the next candidate, reopening `DEFINITION`. Publication is the operator's word: its question
+   lists each open bug record by its id, and the reviewer makes one security read of the whole release
+   diff first. Promote, at publication: merge the integration branch into the
    principal, through a PR when the host has one; when the project's own release pipeline then opens a PR into the
    principal, that PR's merge is the deploy, else this merge is. The old work tip is tagged
    `archive/<work-branch>` and the work branch is renamed to the next release id

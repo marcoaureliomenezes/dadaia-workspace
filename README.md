@@ -16,8 +16,8 @@ dadaia-workspace is the operating environment around repositories developed with
 agents. Its unit is the context: one main repo, where `specs/` lives, plus its
 associated repos; a single-repo context is the minimal case. Eight pillars:
 
-- **Current context** — agents bind explicitly and receive only the relevant project,
-  memory, release and task state.
+- **Current context** — agents bind explicitly and receive the project's constitution, tech
+  stack, one-page product photo and open worktrees; everything else is read on demand.
 - **Documents are the lifecycle** — backlog, SPEC, PLAN, `_RELEASE.json` and
   `BUGS.jsonl` carry ordered work; no runtime drives agents through steps.
 - **Deterministic boundaries** — path class, bind scope, root hygiene, the verdict

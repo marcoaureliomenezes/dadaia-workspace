@@ -52,7 +52,7 @@ python3 .agents/skills/dd-bug-resolution/scripts/bugs.py resolve <bug-id> --spec
 
 - `resolve` requires `cause`, `caused_by` and `solution`, derives `fix_sha`, then stamps
   `status: resolved` and `closed_at`.
-- `caused_by` names a live or archived bug, a known release task, or `none`; `resolve`
+- `caused_by` names a live or archived bug, a known task id, or `none`; `resolve`
   refuses a bare task id several candidates carry, naming its `<M.m.p>-rc<N>/<id>` forms, and
   `check` refuses a dangling link or loop.
 - `supersede --by` and `reject --reason` are the other terminal transitions.

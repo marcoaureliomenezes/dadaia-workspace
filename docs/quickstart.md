@@ -20,7 +20,7 @@ cd demo
 ```
 
 After the 3b first pass (below), publish and file the first entry in a backlog lane,
-the worktree `<v>/wt-backlog-<slug>` — only `context create` (the `--repo` clone) and the first `specs init` write
+the worktree `<v>/wt-backlog-<slug>` — besides `specs/audits/`, only `context create` (the `--repo` clone) and the first `specs init` write
 `specs/` directly (ADR 0154). `V` is the work branch's version, read from the repo:
 
 ```bash
@@ -33,8 +33,8 @@ git -C "$B" commit -qam "chore(backlog): new my-first-idea"
 ```
 
 `.dadaia/.venv/bin/dadaia worktree merge "$B"` lands it
-on the work branch. The release is born in its `<M.m.p>/rc-<N>/wt-rc` worktree, the rc's
-integration branch that its jobs' `job-<n>/wt-main` trees merge into; the block keeps the
+on the work branch. The release is born in its `<M.m.p>/rc-<N>/wt-rc` worktree, where its
+jobs run in sequence (only a job the PLAN marks parallel opens a `job-<n>/wt-main` that merges into it); the block keeps the
 default origin, because `--origin backlog:my-first-idea` names an entry that is not on the work
 branch until that merge lands:
 
@@ -113,7 +113,7 @@ entry held, an EPHEMERAL one deleted.
 ## 5. The first backlog entry
 
 `backlog.py new` appends one entry, born `idea`, to `specs/backlog/BACKLOG.json`'s
-`active[]` — the operator's demand queue; from the workspace root `--specs` names the
+`active[]` — the stack the operator picks from; from the workspace root `--specs` names the
 context's specs tree, since no `specs/` sits at or above the cwd. The script is the
 document's one writer and validator: every write validates the bytes it is about to
 commit. An entry is the operator's demand, or the one line a review or an implementation names, and
