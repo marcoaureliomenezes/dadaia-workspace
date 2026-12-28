@@ -378,6 +378,126 @@
       "status": "idea",
       "description": "The 63 shipped Markdown files hold 222,923 bytes against 223,736 at the 0.5.0 tag, and the root map grew from 12,619 to 12,807 bytes: 0.5.1 removed steps, gates and records, not text. `dd-gitflow-default/SKILL.md` (12,048 bytes), `dd-code-review/SKILL.md` (8,965) and `dd-manager-orchestration/SKILL.md` (6,785) grew most.",
       "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: main-thread measurement of `v0.5.0` against 1206aedbf"
+    },
+    {
+      "id": "parked-candidate-resumes-without-a-live-session",
+      "title": "A parked candidate resumes without a live session",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "Nothing resumes a parked candidate once its session ends. The first lifecycle audit ranked this first among the causes: 1,232 of the 1,317 calendar hours of two demands were silence, most of it absence on other work, and in 15 of 16 stops the subagents stopped together. ADR 0287 accepts the cost (`specs/ADRs/decisions.jsonl:287`, \"Nothing resumes without a live session\") and no entry held it.",
+      "provenance": "second lifecycle audit, 2026-12-28: row O01"
+    },
+    {
+      "id": "candidate-cost-is-measured",
+      "title": "A candidate's cost is measured: trees, merges, `verify:` runs, dispatches and review rounds",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "0.5.1's lightness is measured only as text size (`shipped-law-text-shrinks`). `verdict.py stats`, the per-candidate readout, has no cost row (`dd-handoff-emitter/scripts/_stats.py:23`). ADR 0287's figures for a candidate of 8 jobs and 55 tasks (64 trees to 1 or 3, at least 64 `verify:` runs to 9, at least 68 dispatches to 18) are arithmetic of the rules, not a measurement.",
+      "provenance": "second lifecycle audit, 2026-12-28: row O02"
+    },
+    {
+      "id": "audit-closes-without-evidence-per-finding",
+      "title": "An audit closes without a release or a reason for each finding",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`audit.py disposition` refuses `resolved` or `superseded` without `--release` and `rejected` without `--reason` (`dd-audit-project/scripts/_audit_check.py:31`, `_audit_verbs.py:58`), and `close` refuses while one finding has no disposition (`_audit_verbs.py:83`). An audit now runs only on request and ends in a report (ADR 0287 (8)). `audit-close-release-cap-and-lineage-window` holds only the one-release cap and the lineage window.",
+      "provenance": "second lifecycle audit, 2026-12-28: row O12"
+    },
+    {
+      "id": "published-version-fix-outside-the-open-release",
+      "title": "A fix to a published version is published outside the open release",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "A fix reaches users only with the open release: the law allows one live release directory (`scaffold/releases/AGENTS.md:8`) and one live work branch (`dd-gitflow-default/SKILL.md:47`). For a defect reproduced on the published version the bugs law names a record and, after closure, a block list, and no publication path (`scaffold/bugs/AGENTS.md:12`, `:23`). The last version tag is `v0.5.0`.",
+      "provenance": "second lifecycle audit, 2026-12-28: row O20"
+    },
+    {
+      "id": "job-trees-and-sync-are-read-again",
+      "title": "A reading decides whether job trees and `WT sync` leave",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The first lifecycle audit left this to a later reading: if job trees are almost never opened, they leave together with the sync. Today a `wt-main` opens only for a job the PLAN marks parallel (`worktrees-AGENTS.md:15`), and `WT sync` still rebases `wt-rc`, each `wt-main` and each task (`worktrees-AGENTS.md:29`). No measurement of how often a job tree opens under that rule exists.",
+      "provenance": "second lifecycle audit, 2026-12-28: row D01"
+    },
+    {
+      "id": "rules-effect-measured-in-three-arms",
+      "title": "The effect of the rules is measured in three arms: the full set, a minimal file, none",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The first lifecycle audit (its section 16) proposed this measurement as a backlog idea and no entry held it: 10 to 20 past tasks with a known acceptance test, model and effort fixed, each arm run at least three times, recording success rate, tokens, steps and time. No measurement compares the shipped rules with a smaller set.",
+      "provenance": "second lifecycle audit, 2026-12-28: row D02"
+    },
+    {
+      "id": "publication-chain-loses-one-pull-request",
+      "title": "The publication chain has one pull request fewer and runs the platform legs once",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "A publication passes three pull requests: the work branch into `develop`, `develop` into `main`, and release-please's into `main`. The Windows and macOS legs run on every pull request into either branch (`.github/workflows/ci.yml:19`, `:37`, `:190`, `:216`). The first lifecycle audit counted 48 CI runs to promote 0.5.0.",
+      "provenance": "second lifecycle audit, 2026-12-28: row D03"
+    },
+    {
+      "id": "area-law-is-copied-into-each-repository",
+      "title": "An area law changes without a migration of each repository",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "Each project's `specs/` holds its own copy of the area laws, the six files of `dadaia_workspace/public/scaffold/*/AGENTS.md`, and the copy governs there. Every law change is then one `dadaia specs upgrade` and one reviewed lane per repository (`worktrees-AGENTS.md:23`): seven repositories of this workspace held copies on 2026-12-28, the library's included.",
+      "provenance": "second lifecycle audit, 2026-12-28: row D04"
+    },
+    {
+      "id": "hotfix-lane-leftovers-leave",
+      "title": "The hotfix lane's leftovers leave the worktree code and the commit shapes",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`worktree new` refuses a hotfix tree (`dd-gitflow-default/scripts/_worktree_new.py:86`), yet the merge row (`_worktree_end.py:488`), `UNOPENED` and `NAME_RE` (`_worktree_names.py:19`, `:22`), `CARRIED` (`_worktree_pause.py:39`) and ten branch and commit rows of `dd-gitflow-default/SKILL.md` still judge one. They serve trees opened under 0.5.0; on 2026-12-28 no repository of this workspace held such a tree.",
+      "provenance": "second lifecycle audit, 2026-12-28: row P01"
+    },
+    {
+      "id": "plan-graph-asks-w-only-of-parallel-jobs",
+      "title": "The PLAN's job graph asks `W:` only of parallel jobs",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The graph carries a `W:` column on every row, and a job alone in its wave writes `\u2014` in it (`dd-release-definition/SKILL.md:45`, `:52`); `release.py` refuses a graph with waves and no such column (`_release_schema.py:236`). The law asks an exact `W:` set only of jobs that share a wave (`worktrees-AGENTS.md:15`).",
+      "provenance": "second lifecycle audit, 2026-12-28: row P02"
+    },
+    {
+      "id": "backlog-schema-drops-relates",
+      "title": "The backlog schema drops `relates`",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "Nothing reads `relates`; the schema keeps it so that older entries stay valid (`dd-backlog-definition/scripts/schemas/backlog-v1.schema.json:65`). At 8b044e29d 26 of the 37 live entries carried the key, 22 of them with at least one id.",
+      "provenance": "second lifecycle audit, 2026-12-28: row P18"
+    },
+    {
+      "id": "accepted-records-changed-without-a-reverses-line",
+      "title": "The accepted records 0.5.1 changed with no `Reverses:` line are proven or cleared",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "Unproven leads from a read of 2026-12-28, 14 accepted records that 0.5.1 commits may have changed in part: 0083, 0152, 0158, 0159, 0178, 0217, 0228, 0230, 0235, 0247, 0256, 0267, 0271, 0273. No commit of `v0.5.0..8b044e29d` names one in a `Reverses:` line, and ADR 0288 names only what such a line proves. `decision-record-schema-follows-the-adr-law` holds 0158 and 0247 for another fact, a deleted check in `measured_by`.",
+      "provenance": "second lifecycle audit, 2026-12-28: ADR leads"
+    },
+    {
+      "id": "denylist-scan-step-before-the-reviewer",
+      "title": "The denylist scan before each reviewer dispatch earns its place or leaves",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`dd-manager-orchestration/SKILL.md:32` (step 12) orders `ci push-gate-check --onto <base>` before each reviewer dispatch, and every merge now runs the same scan before its kind's own checks (`dd-gitflow-default/scripts/_worktree_end.py:493`). What the step alone gives: a term found only at the merge is removed by rewording commits, and the verdict no longer binds (`worktrees-AGENTS.md:28`).",
+      "provenance": "second lifecycle audit, 2026-12-28: review of item 15"
+    },
+    {
+      "id": "eval-artifact-scan-misses-secret-forms",
+      "title": "The eval artifact scan catches the secret forms it misses, in linear time",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "Reproduced on 8b044e29d with synthetic values: `evals/scripts/scan.py` exits 0 on a GitHub token after `_`, after an ANSI colour code or after a literal `\\n` in non-JSON text (left word bound, `:21`), and on a value of no known shape named `apiKey`, `privateKey` or `ACCESS_KEY` (`:16`). The JWT shape (`:20`) takes quadratic time: a repeated `eyJ-` took 4.1 s at 64 KB and 17.5 s at 128 KB.",
+      "provenance": "second lifecycle audit, 2026-12-28: second read of item 15"
+    },
+    {
+      "id": "merge-shows-the-denylist-scan-warnings",
+      "title": "A merge shows the warnings of a passing denylist scan",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`_relay` prints a check's output only on a non-zero exit (`dd-gitflow-default/scripts/_worktree_end.py:363`). Reproduced on 8b044e29d: with a 6 MB file and a binary one in the range the scan exits 0 and warns that it read only the first 5 MB of the one (`infrastructure/git_objects.py:42`) and skipped the other, and `_relay` prints nothing. The pre-push hook prints both warnings.",
+      "provenance": "second lifecycle audit, 2026-12-28: second read of item 15"
     }
   ]
 }
