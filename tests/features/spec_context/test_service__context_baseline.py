@@ -256,14 +256,23 @@ def test_baseline_adopts_origin_and_publishes_the_draft(
     assert then(repo, bare, seed_heads), _heads(bare)
 
 
-@pytest.mark.parametrize("seeded", [(), ("main",)], ids=["empty", "principal-only"])
-def test_every_publish_passes_the_shipped_pre_push_gate(env, tmp_path: Path, seeded) -> None:
+@pytest.mark.parametrize(
+    ("seeded", "flow"),
+    [
+        ((), ("main", "develop", "feature/")),
+        (("main",), ("main", "develop", "feature/")),
+        ((), ("trunk", "stage", "rel/")),
+    ],
+    ids=["empty", "principal-only", "empty-custom-gitflow"],
+)
+def test_every_publish_passes_the_shipped_pre_push_gate(env, tmp_path: Path, seeded, flow) -> None:
     """The real shipped pre-push gate (this interpreter's CLI) admits the first publish and
     the integration birth at the published principal."""
     svc, repo, bare = env
     if seeded:
         _seed(bare, tmp_path / "seed", *seeded)
     _clone_onboarded(bare, repo)
+    _draft(*flow)(repo)
     runner = tmp_path / ".dadaia" / ".venv" / "bin" / "dadaia"
     runner.parent.mkdir(parents=True)
     write_text(runner, f'#!/bin/sh\nexec "{sys.executable}" -m dadaia_workspace "$@"\n')
@@ -271,8 +280,9 @@ def test_every_publish_passes_the_shipped_pre_push_gate(env, tmp_path: Path, see
     hook = repo / ".git" / "hooks" / "pre-push"
     shutil.copyfile(workspace_layout.public_scripts_dir() / "pre-push-ci-gate.sh", hook)
     make_executable(hook)
-    assert svc.baseline("proj") == "feature/0.1.0"
-    assert {"main", "develop", "feature/0.1.0"} <= set(_heads(bare))
+    work = f"{flow[2]}0.1.0"
+    assert svc.baseline("proj") == work
+    assert {flow[0], flow[1], work} <= set(_heads(bare))
 
 
 @pytest.mark.parametrize("seeded", [(), ("main",)], ids=["empty", "principal-only"])

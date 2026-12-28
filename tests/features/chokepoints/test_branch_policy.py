@@ -120,6 +120,7 @@ def test_the_gate_allows(repo: PushRepo, flow: Gitflow, scenario: Scenario) -> N
                  ["git", "-C", "/repo", "branch", "-m", "work/0.0.1", "work/0.0.2"], id="finding-2-work-branch-to-a-foreign-remote-ref"),
     pytest.param(_C, _feature_to_published_integration, "", None, id="finding-2-work-branch-to-the-integration-ref"),
     pytest.param(_C, lambda r, f: f"HEAD {_A} refs/heads/work/0.0.1 {_ZERO}", "", _land_fix, id="finding-6-detached-head-is-landed-through-a-tree"),
+    pytest.param(_D, lambda r, f: f"refs/notes/x {_A} refs/notes/x {_ZERO}", "is outside the gitflow", _land_fix, id="a-ref-that-is-no-branch-head-is-outside-the-gitflow"),
     pytest.param(_D, lambda r, f: "this line has three fields", "", None, id="finding-1-malformed-stdin-fails-closed"),
 ])
 # fmt: on

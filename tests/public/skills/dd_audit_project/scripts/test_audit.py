@@ -211,3 +211,12 @@ def test_an_unknown_finding_refusal_greps_the_findings_file_by_its_absolute_path
     assert result.returncode == 1
     assert result.stderr.count("fix: ") == 1
     assert f"fix: grep {_AUDIT}-F099 {spell(str(findings))}\n" in result.stderr
+
+
+def test_check_reports_an_audit_directory_without_findings(script: Path, specs: Path) -> None:
+    (specs / "audits" / _AUDIT / "FINDINGS.jsonl").unlink()
+
+    done = _run(script, "check", "--specs", str(specs))
+
+    assert done.returncode == 1
+    assert "an audit directory carries FINDINGS.jsonl; this one does not" in done.stdout

@@ -756,3 +756,15 @@ def test_merge_onto_a_leftover_folder_without_a_branch_ends_through_new(root: Pa
     folder.rename(root / "aside")
 
     assert _run(root, "new", "r", RC).returncode == 0
+
+
+def test_list_prints_one_line_per_tree_with_the_fix_a_ready_one_names(root: Path) -> None:
+    assert _run(root, "new", "r", LANE).returncode == 0
+    tree = root / "worktrees/r" / LANE
+    write_text(tree / "x.py", "x = 1\n")
+    _git(tree, "add", "x.py")
+    _git(tree, "commit", "-qm", "x")
+
+    listed = _run(root, "list")
+
+    assert listed.stdout.splitlines() == [f"ready  {tree}  fix: {_script()} merge {_word(tree)}"]

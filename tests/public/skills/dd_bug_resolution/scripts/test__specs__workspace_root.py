@@ -12,9 +12,10 @@ from pathlib import Path
 
 import pytest
 
+from dadaia_workspace.core.platform import workspace_cli_path
 from dadaia_workspace.infrastructure.ledger_scripts import load_owner
 from tests.fixtures.harness_env import suite_env
-from tests.helpers.oslib import replace, write_text
+from tests.helpers.oslib import command, replace, stub_cli, write_text
 from tests.helpers.oslib import run as os_run
 from tests.helpers.skill_scripts import stage_skill_scripts
 from tests.helpers.worktree_ws import (
@@ -180,3 +181,19 @@ def test_the_closure_run_from_an_old_layout_tree_spares_it_and_waits_for_the_oth
     else:
         with pytest.raises(mod.Refusal, match=rf"repos/r still holds {held} open wt/\* worktree"):
             mod._refuse_open_worktrees(own / "specs")
+
+
+def test_a_missing_specs_tree_of_a_governed_ledger_lists_the_worktrees(ws: Path) -> None:
+    cli = workspace_cli_path(ws)
+    cli.parent.mkdir(parents=True, exist_ok=True)
+    stub_cli(cli.parent, "dadaia", '#!python\nprint(\'{"main_repo": "r"}\')\n')
+    env = suite_env(os.environ, Path.home())
+    kernel = str(ws / ".agents/skills/dd-bug-resolution/scripts")
+    code = f"import sys; sys.path[:0] = [{kernel!r}]; import _specs; _specs.find_specs(None, ledger='specs/bugs/BUGS.jsonl')"  # fmt: skip
+
+    refused = os_run([sys.executable, "-c", code], cwd=ws / "folder", env=env)
+
+    assert refused.returncode == 1
+    assert [x for x in refused.stderr.splitlines() if x.startswith("fix: ")] == [
+        f"fix: {command(str(cli), 'worktree', 'list')}"
+    ]

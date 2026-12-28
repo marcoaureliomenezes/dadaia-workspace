@@ -1124,3 +1124,13 @@ def test_check_reports_a_histo_record_that_is_not_valid_json(script: Path, tmp_p
     _release(specs, "0.5.0", phase="IMPLEMENTATION")
     write_text(specs / "releases" / "_archive" / "releases_histo.jsonl", "{\n")
     assert _run(script, "check", "--specs", str(specs)).returncode == 1
+
+
+def test_check_reports_a_release_directory_without_its_state(script: Path, tmp_path: Path) -> None:
+    specs = _specs(tmp_path)
+    (_release(specs, "0.5.0") / "_RELEASE.json").unlink()
+
+    done = _run(script, "check", "--specs", str(specs))
+
+    assert done.returncode == 1
+    assert "release directory carries no _RELEASE.json" in done.stdout

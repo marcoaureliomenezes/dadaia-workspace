@@ -1,7 +1,6 @@
 """A doctor fix line CLEARS its own finding.
 
-``tests/core/test_cli_line__every_block_carries_a_fix.py`` proves the fix line is one
-executable command that the gate lets through. That grammar says nothing about what the
+A fix line that is one runnable command says nothing about what the
 command DOES: ``rm -rf specs/audits/<audit>`` is one executable command, passes the
 gate, and destroys the record the finding exists to protect. This module closes the gap
 by EXECUTING each fix line against a tree where the finding was planted, and re-running
@@ -29,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import site
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -49,13 +49,14 @@ from dadaia_workspace.core.doctor_rules import Rule, SectionFinding, rule_fix, r
 from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
 from dadaia_workspace.core.workspace_layout import LEVEL1_SEEDS, occupied, provisioned_zones
 from dadaia_workspace.features.spec_context.doctor import DoctorService
+from dadaia_workspace.features.specs import canon
 from dadaia_workspace.features.specs.citations import dead_verb_citations
 from dadaia_workspace.features.specs.doctor import SpecsDoctor
 from dadaia_workspace.features.specs.rules import RULES as SPECS_RULES
 from dadaia_workspace.infrastructure.git_subprocess import GitSubprocessClient
 from tests.features.specs.test_doctor import _make_clean_specs_tree
 from tests.fixtures.harness_env import run_bash, suite_env
-from tests.fixtures.stores import context_store
+from tests.fixtures.stores import context_store, own_venv_python, own_venv_workspace
 from tests.helpers import worktree_ws
 from tests.helpers.cli_root import live_root
 from tests.helpers.oslib import link, read_text, run, write_text
@@ -591,3 +592,36 @@ def test_the_session_lane_re_creates_missing_core_and_rewrites_none(
     assert all(occupied(tmp_path / name) for name in LEVEL1_SEEDS) and not outside.exists()
     assert all((tmp_path / ".dadaia" / zone.name).is_dir() for zone in provisioned_zones())
     assert _identity(tmp_path / present) == planted
+
+
+@pytest.mark.slow(reason="a real doctor child process")
+def test_the_real_doctor_prints_every_fix_as_one_whole_line(tmp_path: Path) -> None:
+    """A workspace, a specs and a ledger finding, through a `dadaia doctor` subprocess at a long
+    root with COLUMNS unset: no `fix:` line wraps."""
+    ws = own_venv_workspace(tmp_path / ("w" * max(1, 61 - len(str(tmp_path)))))
+    expired = ws / ".dadaia" / "tmp" / "agent" / "20200101"
+    expired.mkdir(parents=True)
+    os.utime(expired, (0, 0))
+    specs = ws / "repos" / "demo" / "specs"
+    canon.scaffold(specs, project_name="demo")
+    outside = tmp_path / "outside.md"
+    write_text(outside, "# Quality\n")
+    (specs / "memory" / "QUALITY.md").unlink()
+    assert link(str(outside), specs / "memory" / "QUALITY.md", is_dir=False)
+    write_text(specs / "backlog" / "BACKLOG.json", "{}\n")
+    env = {k: v for k, v in os.environ.items() if k != "COLUMNS"}
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(Path(canon.__file__).parents[3]), *site.getsitepackages()]
+    )
+    argv = [str(own_venv_python(ws)), "-m", "dadaia_workspace", "doctor", "--specs-dir", str(specs)]
+
+    done = run(argv, cwd=ws, env=env, timeout=120)
+
+    assert done.returncode == 1, done.stdout + done.stderr
+    lines = done.stdout.splitlines()
+    assert {"WS-tmp-expired", "FIXED-1", "LEDGER-BACKLOG-SCHEMA"} <= {
+        ln.split(" ", 1)[0] for ln in lines
+    }
+    assert [ln for ln in lines if ln.startswith("fix: ")], done.stdout
+    # a wrapped fix would leave a continuation line that is neither a finding nor a `fix:` line
+    assert [ln for ln in lines if ln and not re.match(r"(fix: |[A-Z][A-Za-z0-9-]+ )", ln)] == []
