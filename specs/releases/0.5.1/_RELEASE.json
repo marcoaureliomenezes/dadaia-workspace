@@ -96,6 +96,46 @@
         "harness-codex",
         "harness-claude-code"
       ]
+    },
+    {
+      "ts": "2026-12-28T15:57:28Z",
+      "agent": "release.py memory",
+      "kind": "memory",
+      "text": "Memory reconciled over 3eb69b1b202f61e8f97b25b4d129976b9618a138..850816af6498: 0 reviewed, 29 changed.",
+      "since": "3eb69b1b202f61e8f97b25b4d129976b9618a138",
+      "until": "850816af649874790bdc694b9818340c28014ac1",
+      "reviewed": [],
+      "changed": [
+        "agent-comms",
+        "agent-orchestration",
+        "agentic-entities",
+        "agent-evals",
+        "public-asset-distribution",
+        "pypi-distribution",
+        "harness-claude-code",
+        "harness-codex",
+        "harness-copilot",
+        "harness-cursor",
+        "harness-devin",
+        "harness-kimi-code",
+        "product-vision",
+        "spec-context-project",
+        "capabilities",
+        "consumer-agent-support",
+        "context-management",
+        "context-portability",
+        "cross-platform-portability",
+        "server-registry",
+        "specs-migration",
+        "workspace-doctor",
+        "workspace-init",
+        "audits-canon",
+        "backlog-ledger",
+        "bug-ledger",
+        "release-lifecycle",
+        "sdd-gate-v3",
+        "worktrees"
+      ]
     }
   ]
 }
