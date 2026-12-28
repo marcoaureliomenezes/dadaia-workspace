@@ -188,7 +188,8 @@ def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
     for target, source in workspace_layout.RETIRED_GIT_HOOKS:
         dest = hooks_dir / target
         if hook_state(dest, source)[0] is HookState.STALE:
-            dest.unlink()
+            if failure := sweep.rmtree(dest):
+                raise failure
             written.append(dest)
     return written
 
