@@ -4,7 +4,6 @@ through its registry (check + fix) and the validator's own interface.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from dadaia_workspace.core.doctor_rules import run_section
@@ -12,7 +11,7 @@ from dadaia_workspace.features.specs.doctor import SpecsDoctor
 from dadaia_workspace.features.specs.doctor_adr import LEDGER_RULES
 from dadaia_workspace.features.specs.doctor_memory import MemoryValidator
 from dadaia_workspace.features.specs.doctor_types import finding_path
-from tests.helpers.oslib import read_text, run, write_text
+from tests.helpers.oslib import read_text, write_text
 
 _FRAGMENTS = {
     "slop-law": "## Slop — workspace law (fixed)\n- LAW_BULLET\n",
@@ -127,106 +126,44 @@ def test_fix_inserts_a_missing_block_and_refreshes_a_drifted_one(tmp_path: Path)
 
 
 _STALE = "- 0099 — Stale\n"
-_ADR_LIST = "- 0001 — A kept decision\n"
 
 
-def _adr_specs(tmp_path: Path, *, markers: bool, measured_by: str) -> tuple[Path, Path, Path]:
-    """Specs whose fixed blocks are exact; ARCHITECTURE.md carries a stale `adr-list` block."""
+def _exact_specs(tmp_path: Path, *, tail: str = "") -> tuple[Path, Path, Path]:
+    """Specs whose fixed blocks are exact; *tail* follows ARCHITECTURE.md's."""
     public = _public_dir(tmp_path)
-    architecture = "# A\n\n" + _block("slop-code", _FRAGMENTS["slop-code"])
-    if markers:
-        architecture += "\n" + _block("adr-list", _STALE)
     specs = _specs(
         tmp_path,
         constitution="# C\n\n" + _block("slop-law", _FRAGMENTS["slop-law"]),
-        architecture=architecture,
+        architecture="# A\n\n" + _block("slop-code", _FRAGMENTS["slop-code"]) + tail,
         quality="# Q\n\n" + _block("slop-tests", _FRAGMENTS["slop-tests"]),
     )
-    record = {
-        "id": "0001",
-        "title": "A kept decision",
-        "status": "accepted",
-        "measured_by": measured_by,
-    }
-    (specs / "ADRs").mkdir()
-    write_text(specs / "ADRs" / "decisions.jsonl", json.dumps(record) + "\n")
-    run(["git", "init", "-q", str(tmp_path)], check=True)
-    (tmp_path / "tests").mkdir()
-    write_text(tmp_path / "tests" / "test_x.py", "def test_one():\n    pass\n")
-    run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
     return public, specs, specs / "memory" / "ARCHITECTURE.md"
 
 
-def test_a_stale_adr_list_block_is_fixed_2_and_fix_regenerates_it(tmp_path: Path) -> None:
-    public, specs, architecture = _adr_specs(
-        tmp_path, markers=True, measured_by="tests/test_x.py::test_one"
-    )
+def test_a_retired_adr_list_block_is_one_finding_and_fix_removes_it(tmp_path: Path) -> None:
+    tail = "\n" + _block("adr-list", _STALE) + "\n## Tail\n"
+    public, specs, architecture = _exact_specs(tmp_path, tail=tail)
     doctor = SpecsDoctor(specs, public_dir=public)
-    assert _fixed_issues(doctor) == [("FIXED-2", "ARCHITECTURE.md")]
+    found = [i for i in doctor.check() if i.code.startswith("FIXED-")]
+    assert [(i.code, i.error, i.fixable, finding_path(i)) for i in found] == [
+        ("FIXED-2", True, True, str(architecture))
+    ]
+    assert "retired section `adr-list`" in found[0].message
 
     doctor.fix()
 
-    assert read_text(architecture) == (
-        "# A\n\n"
-        + _block("slop-code", _FRAGMENTS["slop-code"])
-        + "\n"
-        + _block("adr-list", _ADR_LIST)
-    )
+    expected = "# A\n\n" + _block("slop-code", _FRAGMENTS["slop-code"]) + "\n## Tail\n"
+    assert read_text(architecture) == expected
     assert _fixed_issues(doctor) == []
-
-
-def test_a_file_without_the_adr_list_markers_yields_nothing(tmp_path: Path) -> None:
-    public, specs, _ = _adr_specs(tmp_path, markers=False, measured_by="tests/test_x.py::test_one")
-    assert _fixed_issues(SpecsDoctor(specs, public_dir=public)) == []
-
-
-def test_an_unresolved_measured_by_refuses_the_regeneration_and_writes_nothing(
-    tmp_path: Path,
-) -> None:
-    public, specs, architecture = _adr_specs(tmp_path, markers=True, measured_by="tests/missing.py")
-    before = read_text(architecture)
-    doctor = SpecsDoctor(specs, public_dir=public)
-
-    refused = [i for i in doctor.check() if i.code == "FIXED-2"]
-
-    assert len(refused) == 1 and "0001" in refused[0].message
-    assert refused[0].fix == (
-        "Agent action: set the measured_by of ADR 0001 to a tracked path, a path::name test or"
-        " workflow-job id, or a rule code (an in-place `chore(adrs): repair` commit)."
-    )
     doctor.fix()
-    assert read_text(architecture) == before
-
-
-def test_a_refused_adr_list_does_not_withhold_the_other_blocks_of_the_file(tmp_path: Path) -> None:
-    public, specs, architecture = _adr_specs(tmp_path, markers=True, measured_by="tests/missing.py")
-    drifted = read_text(architecture).replace(_FRAGMENTS["slop-code"], "drifted\n")
-    write_text(architecture, drifted)
-    doctor = SpecsDoctor(specs, public_dir=public)
-
-    doctor.fix()
-
-    assert read_text(architecture) == drifted.replace("drifted\n", _FRAGMENTS["slop-code"])
-
-
-def test_markers_without_a_ledger_render_an_empty_list(tmp_path: Path) -> None:
-    public, specs, architecture = _adr_specs(
-        tmp_path, markers=True, measured_by="tests/test_x.py::test_one"
-    )
-    (specs / "ADRs" / "decisions.jsonl").unlink()
-    doctor = SpecsDoctor(specs, public_dir=public)
-    assert _fixed_issues(doctor) == [("FIXED-2", "ARCHITECTURE.md")]
-
-    doctor.fix()
-
-    assert read_text(architecture).endswith(_block("adr-list", ""))
-    assert _fixed_issues(doctor) == []
+    assert read_text(architecture) == expected
 
 
 def test_a_ledger_that_is_not_utf8_is_one_reencode_finding_and_never_a_crash(
     tmp_path: Path,
 ) -> None:
-    public, specs, _ = _adr_specs(tmp_path, markers=True, measured_by="tests/test_x.py::test_one")
+    public, specs, _ = _exact_specs(tmp_path)
+    (specs / "ADRs").mkdir()
     ledger = specs / "ADRs" / "decisions.jsonl"
     ledger.write_bytes(b"\xff\xfe\n")
     restore = f"Agent action: re-encode line 1 of {ledger.resolve()} as UTF-8 in place; every other line stays"
