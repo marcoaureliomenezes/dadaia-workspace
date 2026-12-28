@@ -223,7 +223,8 @@ def test_every_memory_file_is_listed_in_path_order_and_reads_when_nothing_is_com
     script: Path, repo: Path
 ) -> None:
     """The photo page and the canonical files are on the worklist, the scoped law is not;
-    `READ` lines alone exit 0."""
+    `READ` lines alone exit 0. The order is the repo-relative POSIX text's, in the lines
+    and in the changed atoms."""
     memory = repo / "specs" / "memory"
     for name in ("AGENTS.md", "ARCHITECTURE.md", "QUALITY.md", "product/index.md"):
         write_text(memory / name, "# x\n")
@@ -233,6 +234,11 @@ def test_every_memory_file_is_listed_in_path_order_and_reads_when_nothing_is_com
             memory / "product" / "platform" / f"{feature}.md",
             _ATOM.format(slug=feature, sources=f"\n  - dadaia_workspace/{source}/**"),
         )
+    (memory / "product" / "platform-cli").mkdir()
+    write_text(
+        memory / "product" / "platform-cli" / "gamma.md",
+        _ATOM.format(slug="gamma", sources="\n  - dadaia_workspace/hooks/**"),
+    )
     base = _commit(repo, "memory")
 
     result = _run(script, repo, "--since", base)
@@ -246,6 +252,8 @@ def test_every_memory_file_is_listed_in_path_order_and_reads_when_nothing_is_com
         "    READ",
         "  index specs/memory/product/index.md",
         "    READ",
+        "  gamma specs/memory/product/platform-cli/gamma.md",
+        "    READ",
         "  alpha specs/memory/product/platform/alpha.md",
         "    READ",
         "  beta specs/memory/product/platform/beta.md",
@@ -253,6 +261,12 @@ def test_every_memory_file_is_listed_in_path_order_and_reads_when_nothing_is_com
         "  hooks specs/memory/product/platform/hooks.md",
         "    READ",
     ]
+
+    write_text(repo / "dadaia_workspace" / "hooks" / "ctx_inject.py", "y = 2\n")
+    _commit(repo, "touch the hook")
+    report = json.loads(_run(script, repo, "--since", base, "--json").stdout)
+
+    assert [atom["slug"] for atom in report["atoms"]] == ["gamma", "hooks"]
 
 
 def test_a_files_lines_print_delete_update_thin_then_the_uncovered_units_add(
