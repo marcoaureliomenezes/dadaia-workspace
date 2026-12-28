@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import re
+import sys
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
@@ -165,6 +166,19 @@ def test_no_string_outside_the_kernel_spells_a_fix_line_by_hand() -> None:
             and spelled.search(n.value)
         ]
     assert hits == []
+
+
+def test_cli_line_and_the_scripts_specs_render_one_argv_as_one_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pinned pair: a skill script's own line is the package's, blanks and `$` included."""
+    monkeypatch.setattr("sys.executable", str(tmp_path / "py" / "python"))
+    specs = load_owner("dd-bug-resolution", "_specs")
+    script = tmp_path / "s p" / "x$y.py"
+
+    assert specs.script(script).inline() == cli_line.shell_line(
+        sys.executable, str(script.resolve())
+    )
 
 
 _PKG = Path(cli_line.__file__).resolve().parents[1]
