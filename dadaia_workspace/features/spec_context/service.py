@@ -163,7 +163,8 @@ def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
     (`ci install-hook`, `context create`, `context alive`). A hook is written when absent or an
     earlier shipped version (:func:`hook_state`), or with *force*, which also sets what it
     cannot read aside as ``<hook>.unreadable``; a shipped version of a ``RETIRED_GIT_HOOKS`` row
-    is removed; the operator's own hook is never overwritten or removed (HOOKS-DRIFT-1 names it).
+    is set aside as ``<hook>.retired``, which git never runs; the operator's own hook is never
+    overwritten or removed (HOOKS-DRIFT-1 names it).
     Returns the paths written or removed; raises NotAGitRepositoryError off a git repo."""
     hooks_dir = git_hooks_dir(repo_root)
     if hooks_dir is None:
@@ -188,8 +189,7 @@ def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
     for target, source in workspace_layout.RETIRED_GIT_HOOKS:
         dest = hooks_dir / target
         if hook_state(dest, source)[0] is HookState.STALE:
-            if failure := sweep.rmtree(dest):
-                raise failure
+            platform.replace(dest, dest.with_name(f"{dest.name}.retired"))
             written.append(dest)
     return written
 
