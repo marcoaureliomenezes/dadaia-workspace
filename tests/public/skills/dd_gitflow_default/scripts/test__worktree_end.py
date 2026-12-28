@@ -573,7 +573,10 @@ def test_clean_removes_only_an_empty_worktree_of_ours(root: Path) -> None:
     repo, tree = root / "repos/r", root / TREE
     commit(tree, "src/a.py")
     [fix] = fixes(run(root, "clean", TREE))
-    assert fix == f"fix: {command(sys.executable, str(SCRIPT), 'merge', str(tree))}"
+    assert fix == (
+        "fix: Agent action: get the review worktrees/AGENTS.md asks of this diff, if any,"
+        f" then run `{inline(sys.executable, str(SCRIPT), 'merge', str(tree))}`"
+    )
     git(tree, "reset", "-q", "--hard", WORK)
     assert run(root, "clean", TREE).returncode == 0 and not tree.exists()
     # ours is the canonical wt/ branch, locked or not; a tree on another is not
