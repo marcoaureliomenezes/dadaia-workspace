@@ -53,7 +53,7 @@ from _specs import choice, find_specs, refuse, require_governed, workspace_of
 _HELP = {
     "new": "open the next candidate: its rc-<N+1>/SPEC.md stub and _RELEASE.json, in one act",
     "phase": "move the live release to IMPLEMENTATION or CLOSURE, stamping its milestone",
-    "drift": "the closure worklist over the live release's memory window (memory.py drift)",
+    "drift": "the worklist over the live release's memory window (memory.py drift)",
     "memory": "append a structured `kind: memory` entry to the live log",
     "ship": "record the promote merge: shipped, a delivered histo line, the dir archived",
     "origin": "print the ids a SPEC's **Origin:** line carries, one `<kind> <id>` per line",
@@ -139,7 +139,7 @@ def _phase(args: argparse.Namespace, specs: Path) -> int:
 
 
 def _drift(args: argparse.Namespace, specs: Path) -> int:
-    """The worklist over the window `memory` records: from the newest earlier candidate's memory pass HEAD reaches, else the live IMPLEMENTATION commit, else the root commit."""
+    """The worklist over the window `memory` records: from the newest earlier candidate's memory pass HEAD reaches, else the release's first IMPLEMENTATION commit, else the root commit."""
     report = drift.report(
         specs, drift.reach(specs.parent, window_start(specs.parent, live_release(specs)))
     )
@@ -162,7 +162,7 @@ def _memory(args: argparse.Namespace, specs: Path) -> int:
                  "text": f"Memory reconciled over {since}..{until[:12]}: {len(lists[0])} "
                  f"reviewed, {len(lists[1])} changed.", "since": since, "until": until,
                  "reviewed": lists[0], "changed": lists[1]}  # fmt: skip
-        errors = memory_errors(specs, str(live.state.get("phase")), entry)
+        errors = memory_errors(specs, entry)
     except drift.Refusal as refusal:
         raise Refusal(str(refusal), refusal.fix) from refusal
     if errors:

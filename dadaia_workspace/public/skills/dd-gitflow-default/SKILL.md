@@ -48,7 +48,7 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 
 ## 3a. Commit shapes — each write in its own shape
 
-`<code>` is any path outside `specs/`; `<id>` is the bug id in shapes 1 and 4 and in a `(bugs)` line of shape 3, and in shape 6 a candidate commit's scope id — the job's `J<n>`, or the result's id where the PLAN numbers its results (`J<n>.T<k>` in a candidate with job files; `J1` with no PLAN) — and, in a lane or a change tree, its `<slug>` ( shape 3 without a record takes it too). A `wt-backlog-<slug>` lane writes these only on the operator's order: shape 2's ADR acceptance or rejection (`specs/ADRs/decisions.jsonl`), shape 8, shape 9's canonical-memory rewrite.
+`<code>` is any path outside `specs/`; `<id>` is the bug id in shapes 1 and 4 and in a `(bugs)` line of shape 3, and in shape 6 a candidate commit's scope id — the job's `J<n>`, or the result's id where the PLAN numbers its results (`J<n>.T<k>` in a candidate with job files; `J1` with no PLAN) — and, in a lane or a change tree, its `<slug>` ( shape 3 without a record takes it too). A `wt-backlog-<slug>` lane writes these only on the operator's order: shape 2's ADR acceptance or rejection (`specs/ADRs/decisions.jsonl`), shape 8, shape 9's canonical-memory rewrite, memory pass or photo-page decision, and that pass's shape 10 record.
 
 | # | Tree | Write | Message |
 |---|---|---|---|
@@ -67,8 +67,8 @@ The branch contract by role; the names are `specs/constitution.md`'s `gitflow:` 
 | 8 | `wt-rc` (define), a `wt-backlog-<slug>` lane | SPEC and PLAN approval: `specs/releases/<v>/rc-<N>/{SPEC,PLAN}.md`; the lane: `specs/constitution.md`, a `specs/AGENTS.md` re-render | `docs(specs): …` |
 | 9 | `wt-rc` (reconcile) | Memory pass and derived docs: `specs/memory/*`, `README.md`, `docs/*.md` | `docs(memory): …` |
 | 9 | the `wt-backlog-first-pass` lane | Memory pass: `specs/memory/*` | `docs(memory): …` |
-| 9 | a `wt-backlog-<slug>` lane | Canonical-memory rewrite: `specs/memory/ARCHITECTURE.md`, `specs/memory/QUALITY.md` | `docs(memory): …` |
-| 10 | `wt-rc`, a `wt-backlog-<slug>` lane (a `note`; on the next work branch, §2 step 11, `ship`) | Release state: `specs/releases/<v>/_RELEASE.json` and `specs/releases/_archive/**`, only when [`RELEASE-EVENTS.md`](../dd-release-implementation/RELEASE-EVENTS.md) requires a current entry | `chore(release): …` |
+| 9 | a `wt-backlog-<slug>` lane | Canonical-memory rewrite, a release's memory pass or a photo-page decision: `specs/memory/*`, with a pass's derived docs | `docs(memory): …` |
+| 10 | `wt-rc`, a `wt-backlog-<slug>` lane (a `note` or a `memory` entry; on the next work branch, §2 step 11, `ship`) | Release state: `specs/releases/<v>/_RELEASE.json` and `specs/releases/_archive/**`, only when [`RELEASE-EVENTS.md`](../dd-release-implementation/RELEASE-EVENTS.md) requires a current entry | `chore(release): …` |
 | 11 | the job's tree that found the defect (`wt-rc` or `wt-main`), or a `wt-change-<slug>` tree | Pure law or doc text that no program prints (a fix line, `--help` or a schema stays Arm B, shape 3): the file it corrects; no `BUGS.jsonl` record | `docs(law): <what>`; the body cites the finding; one review |
 | 12 | a `wt-rc`, `wt-main`, `wt-hotfix` or `wt-change-<slug>` tree | Code revert: the culprit commit's paths, put back; in a candidate or change tree, source paths only, test paths under `test(<id>)` | `Revert "<subject>"`; body `This reverts commit <sha>.` |
 | 13 | a `wt-rc`, `wt-main`, `wt-hotfix` or `wt-change-<slug>` tree | Format-only commit: shape 6's `style(<id>): …`, never a `fix(bugs)` or `refactor(bugs)` line (`specs/bugs/AGENTS.md` §2); in a candidate or change tree, source paths only, test paths under `test(<id>)` | `style(<id>): …` |

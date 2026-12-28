@@ -48,28 +48,18 @@ def _unwritten(
     return _findings.finding(CODE, path, line, message, fix)
 
 
-def _current_errors(
-    document: dict[str, Any], entries: list[dict[str, Any]], born: int
-) -> list[str]:
+def _current_errors(entries: list[dict[str, Any]], born: int) -> list[str]:
     """The lean-log rules of the current candidate's *entries*, which start at log index *born*."""
-    return (
-        [
-            f"log[{born + index}] kind {entry.get('kind')!r} is legacy; current candidates "
-            f"write only {', '.join(sorted(_CURRENT_LOG_KINDS))}"
-            for index, entry in enumerate(entries)
-            if entry.get("kind") not in _CURRENT_LOG_KINDS
-        ]
-        + [
-            f"log[{born + index}] kind memory is closure-only"
-            for index, entry in enumerate(entries)
-            if entry.get("kind") == "memory" and document.get("phase") != "CLOSURE"
-        ]
-        + [
-            f"log[{born + index}] kind summary must contain delivered, carried and backlog exits"
-            for index, entry in enumerate(entries)
-            if entry.get("kind") == "summary" and not SUMMARY.fullmatch(str(entry.get("text", "")))
-        ]
-    )
+    return [
+        f"log[{born + index}] kind {entry.get('kind')!r} is legacy; current candidates "
+        f"write only {', '.join(sorted(_CURRENT_LOG_KINDS))}"
+        for index, entry in enumerate(entries)
+        if entry.get("kind") not in _CURRENT_LOG_KINDS
+    ] + [
+        f"log[{born + index}] kind summary must contain delivered, carried and backlog exits"
+        for index, entry in enumerate(entries)
+        if entry.get("kind") == "summary" and not SUMMARY.fullmatch(str(entry.get("text", "")))
+    ]
 
 
 def _merge_errors(entries: list[dict[str, Any]]) -> list[str]:
@@ -100,11 +90,7 @@ def _log_errors(document: dict[str, Any]) -> list[str]:
         (index for index, entry in enumerate(entries) if _BIRTH.match(str(entry.get("text", "")))),
         default=len(entries),
     )
-    return (
-        _current_errors(document, entries[born:], born)
-        + _merge_errors(entries)
-        + _order_errors(entries)
-    )
+    return _current_errors(entries[born:], born) + _merge_errors(entries) + _order_errors(entries)
 
 
 def state_findings(text: str, rel: str, root: Path = SPECS) -> list[dict[str, Any]]:

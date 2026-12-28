@@ -226,7 +226,7 @@ class MemoryValidator:
                 "MEM-DRIFT-2",
                 Severity.WARNING,
                 f"memory atom cites what no longer exists: {violation} "
-                "(memory drift — correct the atom at closure).",
+                "(memory drift — correct the atom).",
                 str(path),
             )
             for path, violation in citations.memory_citation_violations(

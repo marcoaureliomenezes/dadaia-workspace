@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The closure worklist: which atoms the window's code changes touched, and which code no
+"""The memory worklist: which atoms the window's code changes touched, and which code no
 atom describes at all.
 
 A pure function of the atom files' `sources`, `git diff --name-only <since>..HEAD` and `git
@@ -56,42 +56,28 @@ def parse(text: str) -> tuple[dict[str, Any] | None, str, str | None]:
 
 
 def atoms(specs: Path) -> list[Path]:
-    """Every feature atom under `product/`, in the alphabetical order `rank` follows."""
+    """Every feature atom under `product/`, in path order."""
     product = specs / PRODUCT
     if not product.is_dir():
         raise Refusal(
-            f"no {PRODUCT}/ under {specs} — there is no catalog to generate",
+            f"no {PRODUCT}/ under {specs} — there is no atom to read",
             mkdir_line(product),
         )
     return sorted(path for path in product.rglob("*.md") if path.name != "index.md")
 
 
-def _depends_on(body: str) -> list[str]:
-    """The body's `[[wikilink]]` slugs, first-occurrence order, deduplicated."""
-    return list(dict.fromkeys(WIKILINK_RE.findall(body)))
-
-
-def feature(path: Path, specs: Path, rank: int) -> dict[str, Any]:
-    """One catalog entry built from *path*'s frontmatter and body."""
-    data, body, error = parse(read_text(path))
+def feature(path: Path, specs: Path) -> dict[str, Any]:
+    """The slug, repo-relative path and ``sources`` globs of the atom at *path*."""
+    data, _body, error = parse(read_text(path))
     if error is not None or data is None:
         fix = script(Path(__file__).parents[2] / "dd-spec-navigator" / "scripts" / "memory.py")(
             "check"
         )
         raise Refusal(f"{path}: {error}", fix)
-    sources = [str(item) for item in data.get("sources") or []]
     return {
-        "rank": rank,
         "slug": str(data.get("slug", path.stem)),
-        "title": str(data.get("title", data.get("slug", path.stem))),
-        "area": "product" if path.parent == specs / PRODUCT else path.parent.name,
-        "tldr": str(data.get("tldr", "")),
-        "summary": str(data.get("summary", "")),
         "path": path.relative_to(specs.parent).as_posix(),
-        "tags": list(data.get("tags") or []),
-        "token_estimate": round(len(body.split()) * 1.35),
-        "depends_on": _depends_on(body),
-        **({"sources": sources} if sources else {}),
+        "sources": [str(item) for item in data.get("sources") or []],
     }
 
 
@@ -99,7 +85,7 @@ def entries(specs: Path) -> list[dict[str, Any]]:
     """The feature entries the atom files declare, in `atoms` order; none without a product tree."""
     if not (specs / PRODUCT).is_dir():
         return []
-    return [feature(path, specs, rank) for rank, path in enumerate(atoms(specs), start=1)]
+    return [feature(path, specs) for path in atoms(specs)]
 
 
 NOT_CODE = frozenset({"specs", "specs-bkp", "tests", "test", "docs"})
@@ -160,9 +146,9 @@ def report(specs: Path, since: str, until: str = "HEAD") -> dict[str, Any]:
         raise Refusal(f"{bound} is not an ancestor of HEAD — a clone of this branch lacks it (a rebase rewrote it)",
                       script(Path(__file__).parents[2] / "dd-spec-navigator" / "scripts" / "memory.py")(
                           "drift", "--since", _root(repo), specs=specs))  # fmt: skip
-    catalog = {"features": entries(specs)}
+    features = entries(specs)
     changed = git(repo, "diff", "--name-only", f"{since}..{until}")
-    return {"since": since, **worklist(catalog, changed, git(repo, "ls-files"))}
+    return {"since": since, **worklist(features, changed, git(repo, "ls-files"))}
 
 
 def _units(tracked: list[str]) -> dict[str, list[str]]:
@@ -186,23 +172,24 @@ def _matches(sources: list[str], paths: list[str]) -> list[str]:
     return sorted({p for p in paths for glob in sources if fnmatch.fnmatch(p, glob)})
 
 
-def worklist(catalog: dict[str, Any], changed: list[str], tracked: list[str]) -> dict[str, Any]:
+def worklist(
+    features: list[dict[str, Any]], changed: list[str], tracked: list[str]
+) -> dict[str, Any]:
     """The two lists: atoms whose sources matched a changed path, and uncovered units.
 
     An atom with no `sources` covers nothing — it matches no change and leaves every unit
     it might have described in the uncovered list, which is exactly the drift to report.
     """
-    features = catalog.get("features", [])
     atoms = [
-        {"slug": str(f["slug"]), "path": str(f["path"]), "matched": matched}
+        {"slug": f["slug"], "path": f["path"], "matched": matched}
         for f in features
-        if (matched := _matches([str(s) for s in f.get("sources") or []], changed))
+        if (matched := _matches(f["sources"], changed))
     ]
     covered = {
         unit
         for unit, inside in _units(tracked).items()
         for f in features
-        if _matches([str(s) for s in f.get("sources") or []], inside)
+        if _matches(f["sources"], inside)
     }
     uncovered = sorted(set(_units(tracked)) - covered)
     return {"atoms": atoms, "uncovered": uncovered}

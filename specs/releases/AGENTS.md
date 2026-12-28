@@ -27,6 +27,7 @@ Scope: this file governs only `specs/releases/`.
 - A candidate is defined in its own `rc-<N>/`, authored in its `wt-rc` tree (`worktrees/AGENTS.md` §1): rc N+1 is drafted there while rc N implements and enters by `RELEASE_PY new <id> --specs <specs-dir>` at rc N's CLOSURE;
   one rc implements at a time.
 - A release names its scope in one sentence when it opens, a `note`; it has no size cap, and the main thread proposes closing it when that sentence is delivered.
+- The memory pass runs once per concluded release (`specs/memory/AGENTS.md`); where the project cannot publish, it runs on the operator's order.
 - The operator picks from the backlog and may leave an ordered queue at any approval, a `note`; when a candidate merges, the main thread defines the next of the queue up to his approval and lists it under what waits for him (`dd-manager-orchestration`, heading "What reaches the operator").
 - Recommended size, never a gate: SPEC.md within 24 KiB.
 - Release ids are bare SemVer (`^\d+\.\d+\.\d+$`).

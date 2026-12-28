@@ -5,11 +5,9 @@ one its sentinel (``ctx-inject-fired-<sid>``) recorded, or the PostCompact marke
 from __future__ import annotations
 
 import contextlib
-import json
 import os
 import sys
 from pathlib import Path
-from typing import Any
 
 from dadaia_workspace.core import clock, invocation, platform, session_store, workspace_layout
 from dadaia_workspace.core.cli_line import spell_fix
@@ -18,10 +16,7 @@ from dadaia_workspace.core.exceptions import SchemaVersionError
 from dadaia_workspace.features.spec_context import injection_policy
 from dadaia_workspace.features.workspace import onboarding
 from dadaia_workspace.hooks import _common
-from dadaia_workspace.infrastructure.ledger_scripts import load_owner
 from dadaia_workspace.infrastructure.runtime_transforms.hook_wrappers import envelope
-
-_DIGEST_FIELDS: tuple[str, ...] = ("slug", "title", "tldr", "path")
 
 _SENTINEL_PREFIX = "ctx-inject-fired-"
 _COMPACT_PREFIX = "ctx-compact-"
@@ -39,28 +34,10 @@ def _emit(payload: str) -> None:
     sys.stdout.write(envelope(os.environ, payload))
 
 
-def _digest(features: list[dict[str, Any]]) -> str:
-    """The atom entries reduced to :data:`_DIGEST_FIELDS`."""
-    digested = [{k: f[k] for k in _DIGEST_FIELDS} for f in features]
-    return json.dumps({"features": digested}, ensure_ascii=False, indent=2)
-
-
-def _product_memory(specs_dir: Path) -> str:
-    """The atom digest; the product index when no atom exists; a refused atom read is its finding."""
-    drift = load_owner("dd-bug-resolution", "_memory_drift")
-    try:
-        features = drift.entries(specs_dir)
-    except drift.Refusal as refusal:
-        return render_finding(
-            SectionFinding(drift.CODE, "error", str(refusal), False, True, refusal.fix)
-        )
-    if features:
-        return _digest(features)
-    index = specs_dir / "memory" / "product" / "index.md"
-    if not index.is_file():
-        return ""
+def _photo_page(specs_dir: Path) -> str:
+    """``memory/product/index.md``, the product photo page; ``""`` when absent or unreadable."""
     with contextlib.suppress(OSError):
-        return platform.read_text(index)
+        return platform.read_text(specs_dir / "memory" / "product" / "index.md")
     return ""
 
 
@@ -75,12 +52,12 @@ def _tech_stack_section(raw: str) -> str:
 
 
 def _build_memory(specs_dir: Path) -> str:
-    """``constitution.md`` + the tech-stack section + the catalog digest (else ``index.md``)
+    """``constitution.md`` + the tech-stack section + the product photo page
     — one hook for every harness, so every harness gets the constitution."""
     memory_dir = specs_dir / "memory"
     if not memory_dir.is_dir():
         return ""
-    parts = ["", "=== workspace memory (constitution + tech + catalog) ==="]
+    parts = ["", "=== workspace memory (constitution + tech + product) ==="]
     with contextlib.suppress(OSError):
         parts.append(platform.read_text(specs_dir / "constitution.md").strip())
     architecture = memory_dir / "ARCHITECTURE.md"
@@ -89,7 +66,7 @@ def _build_memory(specs_dir: Path) -> str:
             section = _tech_stack_section(platform.read_text(architecture))
             if section:
                 parts.append(section)
-    if block := _product_memory(specs_dir):
+    if block := _photo_page(specs_dir):
         parts.append(block)
     parts.append("=== end memory bootstrap ===")
     return "\n".join(parts)

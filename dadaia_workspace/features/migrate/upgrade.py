@@ -52,6 +52,8 @@ class UpgradeResult:
     tech_stack_folded: list[Path] = field(default_factory=list)
     #: A flat live trio moved into the next ``rc-<N>/``.
     trio_folded: list[Path] = field(default_factory=list)
+    #: The retired ``memory/product/catalog.json``, removed (planned-only when ``dry_run``).
+    catalog_removed: list[Path] = field(default_factory=list)
 
 
 def upgrade(
@@ -83,22 +85,25 @@ def upgrade(
         removed = plan_empty_ideas_dir(specs_dir)
         restated = plan_status_token_rewrites(specs_dir)
         folded = plan_tech_stack_fold(specs_dir)
+        catalogs = plan_catalog_removal(specs_dir)
     else:
         trio = fold_flat_trio(specs_dir)
         removed = remove_empty_ideas_dir(specs_dir, remove)
         restated = rewrite_status_tokens(specs_dir)
         folded = fold_tech_stack(specs_dir, remove)
+        catalogs = [path for path in plan_catalog_removal(specs_dir) if remove(path)]
         if kind == "upgradable":
             merge_frontmatter(specs_dir, specs_pattern_version=goal)
     return UpgradeResult(
         stamped=kind == "upgradable",
         to_version=goal,
         dry_run=dry_run,
-        no_op=kind == "canonical" and not (removed or restated or folded or trio),
+        no_op=kind == "canonical" and not (removed or restated or folded or trio or catalogs),
         ideas_removed=removed,
         status_rewritten=restated,
         tech_stack_folded=folded,
         trio_folded=trio,
+        catalog_removed=catalogs,
     )
 
 
@@ -177,6 +182,12 @@ def _tech_stack_body(text: str) -> str:
     while lines and (not lines[0].strip() or lines[0].startswith("# ")):
         lines.pop(0)
     return "\n".join(lines).strip()
+
+
+def plan_catalog_removal(specs_dir: Path) -> list[Path]:
+    """The retired ``memory/product/catalog.json``, when it is still there."""
+    catalog = specs_dir / "memory" / "product" / "catalog.json"
+    return [catalog] if catalog.is_file() else []
 
 
 def plan_empty_ideas_dir(specs_dir: Path) -> list[Path]:

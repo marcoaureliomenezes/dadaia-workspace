@@ -473,7 +473,6 @@ SPECS_CANON: tuple[CanonEntry, ...] = (
     CanonEntry("memory/AGENTS.md", "memory", True),
     *(CanonEntry(f"memory/{name}", "memory", True) for name in MEMORY_TOPLEVEL_FILES),
     CanonEntry("memory/product/index.md", "memory", True),
-    CanonEntry("memory/product/catalog.json", "memory"),  # written by memory.py only
     CanonEntry("memory/product/<area>/<slug>.md", "memory"),
     CanonEntry("releases/AGENTS.md", "releases", True),
     CanonEntry("releases/_archive/releases_histo.jsonl", "releases", True),
@@ -484,11 +483,7 @@ SPECS_CANON: tuple[CanonEntry, ...] = (
     CanonEntry("releases/<M.m.p>/rc-<N>/SPEC.md", "releases"),
     CanonEntry("releases/<M.m.p>/rc-<N>/PLAN.md", "releases"),
     CanonEntry("releases/<M.m.p>/rc-<N>/TASKS.md", "releases", display=""),  # a closed rc's
-    CanonEntry(
-        "releases/<M.m.p>/rc-<N>/tasks/<slug>.md",
-        "releases",
-        display="releases/<M.m.p>/rc-<N>/tasks/job<n>.md",
-    ),  # one per job
+    CanonEntry("releases/<M.m.p>/rc-<N>/tasks/<slug>.md", "releases", display=""),  # an open rc's
     CanonEntry("backlog/AGENTS.md", "backlog", True),
     CanonEntry("backlog/BACKLOG.json", "backlog", True),
     CanonEntry("backlog/_archive/backlog_histo.jsonl", "backlog", True),

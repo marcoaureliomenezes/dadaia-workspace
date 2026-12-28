@@ -26,7 +26,7 @@ sources:
 - Claude Code's pre-tool payload names the running subagent under `agent_type`, its registry record's `subagent_key`, so on `Bash` the gate judges only the verdict-writer act: `verdict.py … --verdict` from any session but the dispatched `dd-code-reviewer` is refused ([[sdd-gate-v3]]).
 - `SessionStart` matchers `startup`, `resume`, `compact` and `clear` re-emit the bootstrap after a compact or `/clear` as well as at a new session.
 - A block answers `hookSpecificOutput.permissionDecision: deny` with its reason, the top-level `decision: block`/`reason` pair riding along for other consumers; an allow carries no permission verdict, so the user's permission prompts are never bypassed.
-- `dadaia context bind <ctx>` records the bind in this session's own record, keyed by Claude Code's native session id (`CLAUDE_CODE_SESSION_ID`); ctx-inject then injects that context's bootstrap — its onboarding next step while one remains, `constitution.md`, tech-stack section, feature catalog and open worktrees — once, and again after a re-bind ([[context-management]]).
+- `dadaia context bind <ctx>` records the bind in this session's own record, keyed by Claude Code's native session id (`CLAUDE_CODE_SESSION_ID`); ctx-inject then injects that context's bootstrap — its onboarding next step while one remains, `constitution.md`, tech-stack section, product photo page and open worktrees — once, and again after a re-bind ([[context-management]]).
 
 ## Dependencies
 

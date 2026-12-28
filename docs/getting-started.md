@@ -81,7 +81,7 @@ is the context's main repo plus its associated repos; a MUTATING file-tool write
 repo outside it is refused with the bind that would allow it, unless the write lands in a
 worktree git linked from a repo of this workspace, and agents write a repo only inside its
 worktrees. After a bind, the ctx-inject hook injects the context header,
-`constitution.md`, `ARCHITECTURE.md`'s `## Tech Stack` section, the memory atom digest
+`constitution.md`, `ARCHITECTURE.md`'s `## Tech Stack` section, the product photo page
 and the open worktrees once.
 
 ## Level 3 — the specs

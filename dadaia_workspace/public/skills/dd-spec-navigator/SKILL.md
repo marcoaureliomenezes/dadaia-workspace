@@ -2,7 +2,7 @@
 name: dd-spec-navigator
 description: >
   Ground a session and load the specs in canonical order: resolve the context,
-  bootstrap memory (tech digest, catalog, 1-3 feature atoms, ARCHITECTURE.md, QUALITY.md),
+  bootstrap memory (tech digest, photo page, 1-3 feature atoms, ARCHITECTURE.md, QUALITY.md),
   resolve the live release via _RELEASE.json, read the SPEC and PLAN and verify Approved. Use as the first act of any implementation,
   review, planning or closure task.
 ---
@@ -20,11 +20,11 @@ read or any output written.
 
 ## Phase 2 — memory bootstrap
 
-1. The ctx-inject hook injects the bootstrap prefix (`constitution.md`, `## Tech Stack`, the `catalog.json` digest) when the bound session starts, re-binds or compacts; running standalone with no prefix, read `specs/memory/product/catalog.json`.
+1. The ctx-inject hook injects the bootstrap prefix (`constitution.md`, `## Tech Stack`, the photo page `product/index.md`) when the bound session starts, re-binds or compacts; running standalone with no prefix, read `specs/memory/product/index.md`.
 2. Read `<specs-dir>/constitution.md`, `<specs-dir>/memory/ARCHITECTURE.md` (its `## Tech Stack` included) and `<specs-dir>/memory/QUALITY.md`.
-3. Scan the catalog's `tldr`/`summary` fields; pick and read the 1-3 feature atoms most relevant to the task — `specs/memory/product/<area>/<slug>.md`, plain Markdown; resolve a `[[slug]]` wikilink by lookup for `<slug>.md` under `specs/memory/`.
+3. Pick from the photo page and read the 1-3 feature atoms most relevant to the task — `specs/memory/product/<area>/<slug>.md`, plain Markdown; resolve a `[[slug]]` wikilink by lookup for `<slug>.md` under `specs/memory/`.
 4. Re-read `ARCHITECTURE.md` deliberately when the decision touches layer boundaries, dependency rules, agent topology or schema contracts; a task self-contained in one well-understood component skips that re-read.
-5. Read memory only, since atoms change at closure from the code diff; its writers: `specs/memory/AGENTS.md`.
+5. Read memory only; who writes it and when: `specs/memory/AGENTS.md`.
 
 ## Phase 3 — resolve the live release and its candidate
 
@@ -41,5 +41,5 @@ read or any output written.
 
 ## References
 
-- `python3 .agents/skills/dd-spec-navigator/scripts/memory.py check --specs <specs-dir>` — run before trusting the catalog digest; `catalog generate` and `drift` are closure verbs (`dd-release-implementation`'s `MEMORY-UPDATE.md`).
+- `python3 .agents/skills/dd-spec-navigator/scripts/memory.py check --specs <specs-dir>` — every atom reads; `drift` is the memory pass's worklist (`dd-release-implementation`'s `MEMORY-UPDATE.md`).
 - `specs/AGENTS.md` — canon and status tokens; `.dadaia/AGENTS.md` — context resolution order.

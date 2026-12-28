@@ -13,11 +13,11 @@ Scope: this file governs only the `specs/` tree of one Spec Context Project.
 |---|---|
 | root | `AGENTS.md constitution.md memory/ releases/ backlog/ bugs/ audits/ ADRs/` |
 | `memory/` | `AGENTS.md ARCHITECTURE.md QUALITY.md product/` |
-| `memory/product/` | `index.md catalog.json <area>/<slug>.md` |
+| `memory/product/` | `index.md <area>/<slug>.md` |
 | `releases/` | `AGENTS.md _archive/ <M.m.p>/` |
 | `releases/_archive/` | `releases_histo.jsonl <M.m.p>/**` |
 | `releases/<M.m.p>/` | `_RELEASE.json rc-<N>/` |
-| `releases/<M.m.p>/rc-<N>/` | `SPEC.md PLAN.md tasks/job<n>.md` |
+| `releases/<M.m.p>/rc-<N>/` | `SPEC.md PLAN.md` |
 | `backlog/` | `AGENTS.md BACKLOG.json _archive/backlog_histo.jsonl research/<slug>.md` |
 | `bugs/` | `AGENTS.md BUGS.jsonl _archive/bugs_histo.jsonl` |
 | `audits/` | `AGENTS.md _archive/audits_histo.jsonl <YYYYMMDD-slug>/` |

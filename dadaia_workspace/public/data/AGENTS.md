@@ -15,7 +15,7 @@
 ## 1. The flow
 
 - Classify every demand: Arm A (feature) or Arm B (bug); state the arm before acting.
-- Arm A: `demand -> backlog -> release candidate (SPEC, PLAN when needed) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
+- Arm A: `demand -> backlog -> release candidate (SPEC, PLAN when needed) -> implementation + review -> closure -> memory, once per release -> promote` (`dd-gitflow-default`, step 10).
 - Arm B: `lowest-level RED test -> root-cause fix -> GREEN -> review`, in the tree that found the defect; a record only for a defect that stays open.
 - Test: does the tool break its own contract? Yes -> Arm B. No -> Arm A.
 - A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a defect is fixed per `specs/bugs/AGENTS.md` (Resolution).
@@ -35,7 +35,7 @@
 | Work | Owner |
 |---|---|
 | Intake, grill, dispatch, the review checkpoint, gates | the main thread (the operator's session) |
-| Backlog, SPEC, the product-memory pass at closure | `dd-product-engineer` |
+| Backlog, SPEC, the product-memory pass of each release | `dd-product-engineer` |
 | PLAN, production code and tests for new behaviour | `dd-sw-engineer-sr` |
 | Jobs whose every result the SPEC's acceptance criteria fully state | `dd-sw-engineer-jr` |
 | Read-only findings, each a `path:line` or URL | `dd-researcher` |

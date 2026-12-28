@@ -140,7 +140,7 @@
           "kind": {
             "type": "string",
             "minLength": 1,
-            "description": "The entry category. The enum retains historical kinds; current candidates write only note, milestone, summary and closure-only memory.",
+            "description": "The entry category. The enum retains historical kinds; current candidates write only note, milestone, summary and memory.",
             "enum": [
               "note",
               "summary",

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The release TREE walk `release.py check` runs: every state document under
-``releases/``, the ship ledger, and the live CLOSURE's memory entry.
+``releases/`` and the ship ledger, and what `ship` demands beyond them.
 
 Split from `_release_check`, which judges DOCUMENT bytes every write validates against;
 this one judges a tree on disk and the history beside it.
@@ -159,7 +159,7 @@ def _definition_findings(state: dict[str, Any], rel: str, specs: Path) -> list[d
     log = state["log"]
     born = max((n for n, e in enumerate(log) if e["agent"] == "release.py new"), default=-1)
     found = [f"closure entry kind {e['kind']!r} logged after the candidate's birth"
-             for e in log[born + 1:] if e["kind"] not in ("note", "milestone", "merge")]  # fmt: skip
+             for e in log[born + 1:] if e["kind"] not in ("note", "milestone", "merge", "memory")]  # fmt: skip
     if not found:
         return []
     fix = SCRIPT(*NEXT["DEFINITION"].split(), specs=specs)
@@ -190,15 +190,12 @@ def _directory_findings(release_dir: Path, specs: Path) -> list[dict[str, Any]]:
     return plan
 
 
-def memory_errors(specs: Path, phase: str, entry: dict[str, Any]) -> list[Refusal]:
+def memory_errors(specs: Path, entry: dict[str, Any]) -> list[Refusal]:
     """Why *entry* reconciles nothing over its own [since, until], each with the act that
     clears it: what the `memory` verb refuses on. A name is valid when its atom matched the
     window's worklist or its own file moved in the window."""
     since, until = str(entry.get("since")), str(entry.get("until"))
     worklist = drift.report(specs, since, until)
-    if phase != "CLOSURE":
-        return [Refusal(f"release is in phase {phase!r} — the memory reconciliation is CLOSURE work",
-                        SCRIPT(*NEXT.get(phase, "check").split(), specs=specs))]  # fmt: skip
     reviewed, changed = (
         [str(s) for s in entry.get(name) or []] for name in ("reviewed", "changed")
     )
@@ -222,21 +219,15 @@ def memory_errors(specs: Path, phase: str, entry: dict[str, Any]) -> list[Refusa
                       for slug in changed if slug in paths and paths[slug] not in moved]  # fmt: skip
 
 
-def _memory_findings(specs: Path) -> list[dict[str, Any]]:
-    """CLOSURE: a `kind: memory` log entry stamped at or after `implemented.ts` exists —
-    memory references the code, never repeats it, so no git re-judges the entry."""
-    try:
-        live = live_release(specs)
-    except Refusal:
-        return []  # the tree walk reports a missing or doubled live release
-    if live.state.get("phase") != "CLOSURE":
-        return []
+def _memory_findings(specs: Path, live: Live) -> list[dict[str, Any]]:
+    """A `kind: memory` log entry stamped at or after `implemented.ts` exists — memory
+    references the code, never repeats it, so no git re-judges the entry."""
     stamp = str((live.state.get("implemented") or {}).get("ts") or "")
     if any(e.get("kind") == "memory" and str(e.get("ts")) >= stamp
            for e in live.state.get("log") or []):  # fmt: skip
         return []
-    message = (f"release is in CLOSURE with no `kind: memory` log entry stamped at or after "
-               f"implemented.ts {stamp!r} — the closure reconciled no memory")  # fmt: skip
+    message = (f"release has no `kind: memory` log entry stamped at or after implemented.ts "
+               f"{stamp!r} — no memory pass covers what it ships")  # fmt: skip
     fix = act("agent", f"run `{SCRIPT.inline('drift', specs=specs)}`, judge its worklist, then run "
            f"`{SCRIPT.inline('memory', specs=specs)}` with the atom slugs the memory pass reviewed as "
            "--reviewed and changed as --changed")  # fmt: skip
@@ -280,14 +271,15 @@ def tree_findings(specs: Path) -> list[dict[str, Any]]:
 
 @_findings.decodable(CODE)
 def check(specs: Path) -> list[dict[str, Any]]:
-    """The ONE release validator (the doctor delegates here): the tree, the live
-    candidate's Origin, then the live CLOSURE's memory record."""
-    return tree_findings(specs) + _origin_findings(specs) + _memory_findings(specs)
+    """The ONE release validator (the doctor delegates here): the tree, then the live
+    candidate's Origin."""
+    return tree_findings(specs) + _origin_findings(specs)
 
 
 def ship_findings(specs: Path) -> list[dict[str, Any]]:
     """What `ship` refuses on: `check`'s errors, a phase short of CLOSURE (fix: that
-    phase's NEXT verb), an archive already holding the id — one readiness authority."""
+    phase's NEXT verb) or a CLOSURE with no memory entry, an archive already holding the
+    id — one readiness authority."""
     live = live_release(specs)
     found = [f for f in check(specs) if f["verdict"] == "error"]
     rel, phase = f"releases/{live.release_id}/{STATE}", str(live.state.get("phase"))
@@ -295,6 +287,8 @@ def ship_findings(specs: Path) -> list[dict[str, Any]]:
         found.append(_findings.finding(CODE, rel, 1, f"release {live.release_id} is in phase {phase!r} — "
                      "only a CLOSURE release ships",
                      SCRIPT(*NEXT.get(phase, "check").split())))  # fmt: skip
+    else:
+        found += _memory_findings(specs, live)
     if (archive := specs / "releases" / "_archive" / live.release_id).exists():
         found.append(_findings.finding(CODE, rel, 1, f"release {live.release_id} is live and already "
                      f"archived at {archive}", act("agent", f"decide which of "

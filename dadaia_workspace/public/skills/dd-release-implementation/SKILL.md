@@ -2,7 +2,7 @@
 name: dd-release-implementation
 description: >
   Run an Approved candidate to its merge: tasks as commits, the RED test before its code,
-  the job review and merge, the reconcile on the rc's `wt-rc` (phase CLOSURE, memory pass, disposition sweep, doctor)
+  the job review and merge, the reconcile on the rc's `wt-rc` (phase CLOSURE, disposition sweep, doctor), the release's memory pass
   and _RELEASE.json entries. Use when working a task or job, closing a candidate, or writing release state.
   Defining a candidate is dd-release-definition's; merges, promote and the next work branch are dd-gitflow-default's.
 ---
@@ -12,7 +12,7 @@ description: >
 ## 1. When
 
 - `dd-sw-engineer-sr` or `dd-sw-engineer-jr` working a task inside an `Approved` candidate.
-- `dd-product-engineer` at each candidate's closure (memory, `_RELEASE.json`).
+- `dd-product-engineer` at each candidate's closure (`_RELEASE.json`) and at the release's memory pass.
 - From the first task through candidate closure (`dd-gitflow-default` step 8); publication and after: steps 9-12.
 
 ## 2. Steps
@@ -44,7 +44,7 @@ description: >
 - Every result of the job committed and the tree clean.
 - The implementer hands back with no process of its own still running (no background command, `jobs` empty).
 - Current step (`RC-FLOW.md`) identified before attempting its unlock action.
-- Self-check before every hand-back: run the repo's `verify:` line and the test directories the change reaches, then read your own `git diff <base>...HEAD` for removed assertions, newly skipped tests, hand-typed fix-line labels, platform literals in assertions and the sweep greps the job file names; a hit is fixed or reported, never handed back silently.
+- Self-check before every hand-back: run the repo's `verify:` line and the test directories the change reaches, then read your own `git diff <base>...HEAD` for removed assertions, newly skipped tests, hand-typed fix-line labels, platform literals in assertions and the consumers of each changed public name; a hit is fixed or reported, never handed back silently.
 - The hand-back carries evidence per item, extending the engineer's evidence line: the consumer sweep for a changed grammar, format, public name or fix line (other repos as a count, never by name) and evidence for each QA-lens item of `dd-code-review` §The six lenses; old asserts follow the root map §The flow test line; a bare PASS goes back unreviewed.
 - At candidate closure: the `wt-rc` carrying the reconcile merged (`RC-FLOW.md` step 4; `dd-gitflow-default` step 8); the main thread's closure report to the operator carries the status of `dd-manager-orchestration` (What reaches the operator).
 
@@ -52,4 +52,4 @@ description: >
 
 - [`RC-FLOW.md`](RC-FLOW.md) — the gate pointers and the candidate arc.
 - [`RELEASE-EVENTS.md`](RELEASE-EVENTS.md) — `_RELEASE.json` shape, milestone ownership, `log` conventions.
-- [`MEMORY-UPDATE.md`](MEMORY-UPDATE.md) — closure memory protocol.
+- [`MEMORY-UPDATE.md`](MEMORY-UPDATE.md) — the memory pass.

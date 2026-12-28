@@ -118,7 +118,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 ## 1. The flow
 
 - Classify every demand: Arm A (feature) or Arm B (bug); state the arm before acting.
-- Arm A: `demand -> backlog -> release candidate (SPEC, PLAN when needed) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
+- Arm A: `demand -> backlog -> release candidate (SPEC, PLAN when needed) -> implementation + review -> closure -> memory, once per release -> promote` (`dd-gitflow-default`, step 10).
 - Arm B: `lowest-level RED test -> root-cause fix -> GREEN -> review`, in the tree that found the defect; a record only for a defect that stays open.
 - Test: does the tool break its own contract? Yes -> Arm B. No -> Arm A.
 - A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a defect is fixed per `specs/bugs/AGENTS.md` (Resolution).
@@ -138,7 +138,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 | Work | Owner |
 |---|---|
 | Intake, grill, dispatch, the review checkpoint, gates | the main thread (the operator's session) |
-| Backlog, SPEC, the product-memory pass at closure | `dd-product-engineer` |
+| Backlog, SPEC, the product-memory pass of each release | `dd-product-engineer` |
 | PLAN, production code and tests for new behaviour | `dd-sw-engineer-sr` |
 | Jobs whose every result the SPEC's acceptance criteria fully state | `dd-sw-engineer-jr` |
 | Read-only findings, each a `path:line` or URL | `dd-researcher` |
@@ -305,7 +305,7 @@ enforced* lists. Every refusal carries one executable `fix:` line or one operato
 ## Memory
 
 *Memory* is current product truth: the product atoms, `ARCHITECTURE.md` and `QUALITY.md`.
-A bound session receives the constitution, technical bootstrap and atom digest. Its
+A bound session receives the constitution, technical bootstrap and product photo page. Its
 writing rules are the memory law, `dadaia_workspace/public/scaffold/memory/AGENTS.md`.
 
 ## Bugs and backlog
@@ -336,7 +336,7 @@ Where dadaia-workspace is published and what each channel carries.
 |---|---|---|
 | PyPI | the wheel; `README.md` is the long description and `pyproject.toml` the metadata | `.github/workflows/release.yml`: merging the release PR creates the tag, and the publish jobs, gated on `release_created` and on the operator's `release-gate` approval, upload under OIDC trusted publishing; a PR into `main` needs the `Eval gate` check, which passes only on a green run of the library's own agent evals over the PR's content |
 | GitHub repository | the repository description, topics and homepage | set from the same tagline and keywords as `pyproject.toml` |
-| Repository root | `llms.txt` — an index whose every line links to a derived document, the law, the CLI reference or the memory catalog; `llms-full.txt` — the full text of every repository page `llms.txt` links, in its order, the changelog excepted | `llms.txt` committed and reconciled from product memory; `llms-full.txt` generated, never hand-edited, from the pages `llms.txt` links |
+| Repository root | `llms.txt` — an index whose every line links to a derived document, the law, the CLI reference or the memory index; `llms-full.txt` — the full text of every repository page `llms.txt` links, in its order, the changelog excepted | `llms.txt` committed and reconciled from product memory; `llms-full.txt` generated, never hand-edited, from the pages `llms.txt` links |
 | Docs | the repository's `docs/` folder on `main`, with no build toolchain or site | every page reconciled from product memory |
 
 ## The PyPI metadata contract
@@ -459,7 +459,7 @@ is the context's main repo plus its associated repos; a MUTATING file-tool write
 repo outside it is refused with the bind that would allow it, unless the write lands in a
 worktree git linked from a repo of this workspace, and agents write a repo only inside its
 worktrees. After a bind, the ctx-inject hook injects the context header,
-`constitution.md`, `ARCHITECTURE.md`'s `## Tech Stack` section, the memory atom digest
+`constitution.md`, `ARCHITECTURE.md`'s `## Tech Stack` section, the product photo page
 and the open worktrees once.
 
 ## Level 3 — the specs

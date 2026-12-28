@@ -169,6 +169,8 @@ pip-wheel-metadata/
 !/specs/backlog/*.md
 !/specs/backlog/*.json
 !/specs/backlog/research/
+/specs/backlog/research/**/local-notes.md
+/specs/backlog/research/**/tmp/
 !/specs/backlog/_archive/
 !/specs/backlog/_archive/**
 # F-20 (T-050-36 security review): see the audits/ADRs comment above — same class,

@@ -33,7 +33,7 @@ The canon — the ONLY members permitted under ``specs/``:
             <YYYYMMDD-slug>/{AUDIT.md, FINDINGS.jsonl}}
     ADRs/{AGENTS.md, decisions.jsonl}
     memory/{AGENTS.md, ARCHITECTURE.md, QUALITY.md,
-            product/index.md, product/catalog.json, product/<area>/<slug>.md}
+            product/index.md, product/<area>/<slug>.md}
 
 Nothing else — no ``.gitkeep``, no dotfiles, no ``remote-bugs/``, no ``reviews/``, no
 ``.md`` ADRs. Every path checked is POSIX-relative to ``specs/`` (e.g.
