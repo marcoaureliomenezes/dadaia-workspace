@@ -1,6 +1,6 @@
 # MEMORY-UPDATE — dd-release-implementation (RC-FLOW step 4 detail)
 
-Disclosed reference reached at `SKILL.md` step 7 — `dd-product-engineer` runs it once per concluded release, before publication, or on the operator's order while the release stays open: in the `wt-rc` reconcile commits (`RC-FLOW.md` step 4) or in a `wt-backlog-<slug>` lane. Memory is reconciled from the code diff, never appended to.
+Disclosed reference reached at `SKILL.md` step 7 — `dd-product-engineer` runs it once per concluded release, before publication, or on the operator's order while the release stays open. Its tree, which holds its `memory` record too: the `wt-rc` reconcile commits (`RC-FLOW.md` step 4) inside a candidate, a `wt-change-<slug>` tree outside one, or, only when the pass writes `specs/` alone, a `wt-backlog-<slug>` lane. Memory is reconciled from the code diff, never appended to.
 
 ## Protocol — delete, update, add
 
