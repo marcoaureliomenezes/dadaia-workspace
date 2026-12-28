@@ -14,7 +14,7 @@ from functools import cache
 from pathlib import Path
 
 from _git import GitError, git as git, parse_worktrees, scrubbed_env as scrubbed_env  # isort: skip
-from _grammar import SEMVER_RE, TAG_RE, sole_live
+from _grammar import SEMVER_RE, TAG_RE, sole_live, version_key
 from _ledger import denylist_file
 from _platform import act, command, git_inline, git_line, inline, is_link
 from _platform import cli_words as cli_words
@@ -195,7 +195,7 @@ def drop_steps(repo: Path, low: str, high: str) -> list[str]:
 
 def several_work(repo: Path, flow: dict[str, str], versions: list[str], ref: str = "refs/heads") -> tuple[str, str]:  # fmt: skip
     """The highest of several *versions* and the unlabeled act over the local branches ("" for an origin read)."""
-    ordered = sorted(versions, key=lambda v: tuple(map(int, v.split("."))))
+    ordered = sorted(versions, key=version_key)
     if ref != "refs/heads":
         return ordered[-1], ""
     low, high = (f"{flow['work']}{ordered[i]}" for i in (0, -1))

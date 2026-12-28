@@ -2,7 +2,7 @@
 slug: audits-canon
 title: audits-canon
 tldr: On the operator's request, an audit runs bug-history, spec-compliance and memory-drift pillars over one measured window and ends in a report and its findings.
-summary: The three-pillar audit on request, reproducible finding evidence, the terminal disposition vocabulary, the all-or-nothing close naming at most one release, and the decision records of specs/ADRs.
+summary: The three-pillar audit on request, reproducible finding evidence, the terminal disposition vocabulary, the all-or-nothing close, and the decision records of specs/ADRs.
 tags: [audit, findings, bugs, specs, memory]
 sources:
   - dadaia_workspace/public/schemas/ADRs/**
@@ -30,9 +30,9 @@ sources:
 
 ## Close
 
-- `audit.py close <audit> --sha <window-end>` refuses while any finding remains open or the findings name more than one release.
+- `audit.py close <audit> --sha <window-end>` refuses while any finding remains open.
 - Close appends one audit-history record with the window sha, pillar counts and disposition counts, then deletes the live audit directory; the record lands first, so the directory is never gone without it.
-- A closed audit whose findings name a release is `resolved`; one that names none is `rejected`.
+- A closed audit whose findings name a release is `resolved` and records the newest one named; one that names none is `rejected`.
 
 ## Decision records
 
