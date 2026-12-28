@@ -314,6 +314,94 @@
         "opencode-harness-support",
         "opencode-eval-transcripts-grading"
       ]
+    },
+    {
+      "id": "audit-close-release-cap-and-lineage-window",
+      "title": "`audit close` drops the one-release cap the audits law no longer states, and the bug lineage window stops depending on a closed audit",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`dd-audit-project/scripts/_audit_verbs.py` refuses more than one release, and its fix line re-dispositions a finding to the first release, archiving the wrong one. With audits on request, decide what the history record's single `release` field holds, or drop it. `dd-bug-resolution/LINEAGE.md` starts its window at the newest archived audit; an audit that ends in a report and is never closed does not move it.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: review of item 8"
+    },
+    {
+      "id": "task-tree-and-old-plan-leftovers-leave",
+      "title": "The task leaf, its merge row, the `tasks/job<n>.md` canon and the old PLAN dialect leave once no project holds an open task tree",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The task leaf of the name grammar, the task row of the merge table with its two checks and the `task` entry of `UNOPENED` stay only for task trees other projects still hold open. The canon still admits `rc-<N>/tasks/job<n>.md` for candidates already open. The old PLAN dialect (no wave or `W:` columns, \"### Hot files\", `dag_errors`, the 8-job cap) has no reader among the candidates of six repos.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: hand-backs of items 9 and 10"
+    },
+    {
+      "id": "bug-caused-by-takes-a-commit-sha",
+      "title": "A bug record's `caused_by` names a commit sha, as the fix commit's `Caused-by:` line does",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`caused_by` resolves a bug id, `none` or a task id read from an older candidate's `TASKS.md` or `tasks/*.md`; a task of a candidate without job files cannot be named. `dd-bug-resolution/LINEAGE.md` says \"known release task\" and the bug-ledger atom \"a known task id\".",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: hand-back of item 10"
+    },
+    {
+      "id": "decision-record-schema-follows-the-adr-law",
+      "title": "`decision-record-v1` asks what the ADR law asks, and accepted records stop naming deleted checks",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The schema requires two or more `options`, has no source field and still requires the `measured_by` key (null allowed); `dd-grill-me/references/adr.md` asks for three sourced options, and no check resolves `measured_by` any more. Six accepted records name tests or checks deleted in 0.5.1 in `measured_by`: 0052, 0158, 0247, 0263, 0266, 0280. `dd-handoff-emitter/scripts/_stats.py` still lists the `chore(adrs)` commit shape.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: hand-backs of items 4 and 12b, review of item 12b"
+    },
+    {
+      "id": "windows-count-literals-pin-a-behaviour",
+      "title": "The Windows-only count literals of the two characterization tests pin a behaviour, not a count",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The staged and installed counts in `test_public__characterization.py` and `test_init__characterization.py` move with every law edit that adds or removes a file's workspace-CLI mention, and the Linux job gate cannot see them. They were patched four times: 75720f790, 9dd383f16, 615cdea4e, 3091697ad.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: red CI after item 7"
+    },
+    {
+      "id": "memory-dead-path-check-false-positives",
+      "title": "`MEM-DRIFT-2` stops calling git-ignored build output and subfolder-relative citations dead",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The dead-path check reads a path cited relative to a subfolder as root-relative and calls a git-ignored build output dead: 12 live lines across four repos on 2026-12-28. `memory.py check` is a candidate for deletion.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: item 11, measured on the live repos"
+    },
+    {
+      "id": "session-start-reads-survive-a-non-utf8-file",
+      "title": "The session-start hook injects the rest when one memory file is not UTF-8",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`hooks/ctx_inject.py` raises on a constitution, tech stack or photo page that is not UTF-8, and the hook injects nothing.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: review of item 11"
+    },
+    {
+      "id": "retired-git-hook-leftovers-leave",
+      "title": "`RETIRED_GIT_HOOKS` and the ref gate's unread leftovers leave once no live repo carries the hook",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`install_git_hooks` sets a retired hook aside over an existing `<hook>.disabled`, replacing it. `RETIRED_GIT_HOOKS`, its two readers and the script's history in `shipped-hashes.json` leave with the last repo that carries the hook. `Decision.listed` and `Decision.messages` have no reader; `_grammar.is_zero_object_id` accepts bytes only the removed hook passed.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: review and hand-back of item 12a"
+    },
+    {
+      "id": "ci-checkout-stall-cancels-a-job",
+      "title": "A stalled `actions/checkout` no longer cancels a CI job at its timeout",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "Twice on 2026-12-28 a checkout stalled and the job hit its timeout: PR CI at a 2-minute timeout, and the push CI's E2E at 12 minutes with a 7-minute checkout. Both were green on a rerun of the same commit.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: CI of items 5 and 11"
+    },
+    {
+      "id": "refusals-without-a-behaviour-test",
+      "title": "Six refusals get a behaviour test",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "No test turns red when one of these is switched off: `features/chokepoints/branch_policy.py:129`, `infrastructure/git_objects.py:119`, `features/spec_context/service.py:524` (a failed clone in `context alive`), `dd-gitflow-default/scripts/_worktree_end.py:65`, `:455`, `:538`. `tests/e2e/test_push_denylist_journey.py:2` still names the deleted census case in its docstring.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: hand-back and review of item 12b"
+    },
+    {
+      "id": "shipped-law-text-shrinks",
+      "title": "The shipped law text shrinks: it is as long as it was in 0.5.0",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "The 63 shipped Markdown files hold 222,923 bytes against 223,736 at the 0.5.0 tag, and the root map grew from 12,619 to 12,807 bytes: 0.5.1 removed steps, gates and records, not text. `dd-gitflow-default/SKILL.md` (12,048 bytes), `dd-code-review/SKILL.md` (8,965) and `dd-manager-orchestration/SKILL.md` (6,785) grew most.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: main-thread measurement of `v0.5.0` against 1206aedbf"
     }
   ]
 }
