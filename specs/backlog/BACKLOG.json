@@ -498,6 +498,14 @@
       "status": "idea",
       "description": "`_relay` prints a check's output only on a non-zero exit (`dd-gitflow-default/scripts/_worktree_end.py:363`). Reproduced on 8b044e29d: with a 6 MB file and a binary one in the range the scan exits 0 and warns that it read only the first 5 MB of the one (`infrastructure/git_objects.py:42`) and skipped the other, and `_relay` prints nothing. The pre-push hook prints both warnings.",
       "provenance": "second lifecycle audit, 2026-12-28: second read of item 15"
+    },
+    {
+      "id": "lineage-window-without-a-closed-audit",
+      "title": "The bug lineage window has a bound that does not wait for a closed audit",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`dd-bug-resolution/LINEAGE.md:9` starts the window at the newest archived audit, and an audit runs only when the operator asks (`specs/audits/AGENTS.md:7`).\nThe newest archived one is `20261022-bug-history-and-single-source` (2026-10-23); until another closes, each bug read covers a longer history, without bound.\nIt carries the lineage half of `audit-close-release-cap-and-lineage-window`.",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: review of item 8, split from audit-close-release-cap-and-lineage-window"
     }
   ]
 }
