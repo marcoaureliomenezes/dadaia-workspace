@@ -334,6 +334,17 @@ def test_new_opens_no_task_tree_and_names_where_the_task_is_committed(root: Path
     assert not _git(root / "repos/r", "branch", "--list", f"wt/{NEW_TASK}").strip()
 
 
+def test_a_task_name_with_no_candidate_tree_open_is_first_told_to_open_it(root: Path) -> None:
+    """The commit act names a folder: with no candidate tree there, the fix opens it first."""
+    refused = _run(root, "new", "r", NEW_TASK)
+
+    assert refused.returncode == 1 and "a task is a commit" in refused.stderr
+    assert _fixes(refused) == [f"fix: {_script()} new r {RC}"]
+    run_fix(root, refused)
+    again = _run(root, "new", "r", NEW_TASK)
+    assert _fixes(again)[0].startswith("fix: Agent action: commit the task in ")
+
+
 def test_no_work_branch_refuses_with_a_fix_that_creates_it(root: Path) -> None:
     repo = root / "repos/r"
     _git(repo, "branch", "-D", "feature/0.5.0")
