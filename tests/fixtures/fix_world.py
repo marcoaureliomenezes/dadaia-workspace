@@ -989,9 +989,8 @@ def _wt_drop_ignored(root: Path) -> None:
 
 
 def _wt_task_unopened(root: Path) -> list[str]:
-    for name in (_RC, wt.NEW_JOB):
-        wt.open_tree(root, name)
-    return ["merge", _TASK]
+    wt.open_tree(root, _RC)
+    return ["merge", f"worktrees/r/{wt.NEW_JOB}"]
 
 
 def _wt_merge_by_hand(tree: Path) -> None:
@@ -1180,9 +1179,10 @@ def _wt_resume_ref_exists(root: Path) -> list[str]:
 
 
 def _wt_branch_exists(root: Path) -> list[str]:
-    """A task tree already open: `new` of its name finds the branch. Its clean frees the name."""
-    _wt_task(root)
-    return ["new", "r", wt.NEW_TASK]
+    """A job tree already open: `new` of its name finds the branch. Its clean frees the name."""
+    for name in (_RC, wt.NEW_JOB):
+        wt.open_tree(root, name)
+    return ["new", "r", wt.NEW_JOB]
 
 
 # ── the census ───────────────────────────────────────────────────────────────────────

@@ -94,6 +94,11 @@ def _run_printed(
     return run(root, "sync", str(tree))
 
 
+def _a_listed_path() -> str:
+    listed = inline(sys.executable, str(SCRIPT), "list")
+    return f"fix: Agent action: rerun with a tree path `{listed}` prints"
+
+
 def _dispatch(tree: Path) -> str:
     """The one dispatch act a verdict refusal prints for *tree* at its HEAD."""
     head = git(tree, "rev-parse", "HEAD").strip()
@@ -186,7 +191,7 @@ def test_a_gone_task_with_its_job_tree_gone_refuses_with_the_fix_that_restores_t
     )
 
 
-def test_a_finished_task_merge_rerun_refuses_with_the_new_that_opens_it(root: Path) -> None:
+def test_a_finished_task_merge_rerun_refuses_and_offers_no_new(root: Path) -> None:
     task = open_tree(root, NEW_TASK)
     commit(task, "src/a.py")
     assert run(root, "merge", str(task)).returncode == 0
@@ -196,15 +201,15 @@ def test_a_finished_task_merge_rerun_refuses_with_the_new_that_opens_it(root: Pa
     )  # the job landed: parent tree and branch gone
     rerun = run(root, "merge", str(task))
     assert rerun.returncode == 1 and "merged" not in rerun.stdout
-    assert _line(rerun) == command(sys.executable, str(SCRIPT), "new", "r", NEW_TASK)
+    assert _line(rerun) == _a_listed_path()
 
 
-def test_merge_of_a_path_with_no_tree_and_no_branch_refuses_with_the_new_that_opens_it(
+def test_merge_of_a_path_with_no_tree_and_no_branch_refuses_and_offers_no_new(
     root: Path,
 ) -> None:
     result = run(root, "merge", str(root / f"worktrees/r/{NEW_TASK}"))
     assert result.returncode == 1 and "merged" not in result.stdout
-    assert _line(result) == command(sys.executable, str(SCRIPT), "new", "r", NEW_TASK)
+    assert _line(result) == _a_listed_path()
 
 
 def test_clean_of_a_task_with_its_job_tree_gone_refuses_with_the_fix_that_restores_it(
@@ -236,7 +241,7 @@ def test_a_git_failure_no_check_named_ends_as_one_refusal(root: Path, verb: str)
     assert fix.endswith(f"worktree.py {verb} {quote(str(root / TREE))}")  # absolute, never `list`
 
 
-def test_a_dirty_tree_refuses_with_one_fix_that_commits_or_removes(root: Path) -> None:
+def test_a_dirty_tree_refuses_with_one_fix_that_only_commits(root: Path) -> None:
     tree = root / TREE
     (tree / "wip").mkdir()  # an untracked directory, and a tracked edit staged:
     write_text(tree / "wip/x.py", "")
@@ -245,17 +250,14 @@ def test_a_dirty_tree_refuses_with_one_fix_that_commits_or_removes(root: Path) -
     git(tree, "rm", "-q", "specs/releases/0.5.0/rc-1/PLAN.md")  # a staged deletion
     dirty = run(root, "merge", TREE)
     assert "uncommitted" in dirty.stderr
-    [dirty_fix] = fixes(dirty)  # Agent action: commit or remove
-    listing, then, *remove = dirty_fix.split("`")[1::2]
+    [dirty_fix] = fixes(dirty)  # Agent action: commit, work in progress included
+    listing, then = dirty_fix.split("`")[1::2]
     assert [listing, then] == [  # the commit takes its own message
         git_line(tree, "status", "--short"),
         git_line(tree, "commit"),
     ]
     assert run_bash(listing).returncode == 0
-    for step in remove:
-        run_bash(step, check=True)
-    assert git(tree, "status", "--porcelain") == ""  # removed, clean,
-    assert not (tree / "wip").exists()
+    assert (tree / "wip").exists()  # nothing a dead writer left is removed
     assert git(tree, "stash", "list") == ""  # never in the stack every worktree shares
 
 
@@ -283,6 +285,24 @@ def test_a_backlog_tree_lands_specs_only_through_the_ledger_checks(root: Path) -
     assert landed.returncode == 0, landed.stderr
     assert git(repo, "rev-parse", "feature/0.5.0").strip() == sha
     assert "ci " not in landed.stdout and not tree.exists()
+
+
+def test_a_backlog_tree_moving_a_source_file_into_specs_is_refused(root: Path) -> None:
+    """A moved path counts at both ends: the deleted source runs no `verify:` in this lane."""
+    repo = root / "repos/r"
+    commit(repo, "src/prod.py", "value = 1\n")
+    lane = open_tree(root, "0.5.0/wt-backlog-a-move")
+    (lane / "specs").mkdir(exist_ok=True)
+    git(lane, "mv", "src/prod.py", "specs/prod.py")
+    git(lane, "commit", "-qm", "docs: move")
+    head = git(repo, "rev-parse", WORK).strip()
+    approve(root, git(lane, "rev-parse", "HEAD").strip(), name="0.5.0/wt-backlog-a-move")
+
+    refused = run(root, "merge", str(lane))
+
+    assert refused.returncode == 1, refused.stdout
+    assert "src/prod.py is code" in refused.stderr
+    assert git(repo, "rev-parse", WORK).strip() == head
 
 
 def test_a_backlog_tree_lands_the_paths_merging_the_principal_yields(root: Path) -> None:
@@ -838,7 +858,7 @@ def test_the_job_gate_runs_scripts_ci_job_as_argv_on_the_head_it_lands(
         act, line, where = result_fix.split("`")
         assert act == "fix: Agent action: make "
         assert line == "python scripts/ci.py job"
-        assert where == f" exit 0 in {tree} and commit the fix in a task of this job"
+        assert where == f" exit 0 in {tree} and commit the fix in this worktree"
 
 
 def test_a_job_merge_needs_an_approved_verdict(root: Path) -> None:
@@ -1077,7 +1097,7 @@ def test_a_test_commit_lands_only_when_every_path_is_a_test(
         assert done.returncode == 1
         assert "src/prod.py" in done.stderr
         [fix] = fixes(done)
-        assert "implementation task" in fix and "implementation commit" not in fix
+        assert "move src/prod.py out of this test( commit" in fix
 
 
 def _step(tree: Path, subject: str, files: dict[str, str]) -> None:
@@ -1787,7 +1807,7 @@ def test_an_unbalanced_quote_in_a_declared_line_is_one_refusal_with_one_fix(tmp_
     assert "\n" not in refused.value.fix
 
 
-def test_a_task_merge_reads_the_gitflow_once(root: Path, tmp_path: Path) -> None:
+def test_a_task_merge_reads_no_gitflow(root: Path, tmp_path: Path) -> None:
     reads = tmp_path / "reads.log"
     patch_cli(
         root,
@@ -1795,7 +1815,7 @@ def test_a_task_merge_reads_the_gitflow_once(root: Path, tmp_path: Path) -> None
         f'if args[:2] == ["context", "list"]:\n    open({str(reads)!r}, "a").write("x")\n',
     )
     land(root, "src/a.py")
-    assert reads.read_text() == "x"
+    assert not reads.exists()
 
 
 def test_clean_drops_an_empty_hotfix_tree_already_open(root: Path) -> None:

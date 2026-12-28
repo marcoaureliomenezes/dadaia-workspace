@@ -182,7 +182,7 @@ def test_new_makes_each_shape_on_its_branch_and_base(root: Path) -> None:
     ahead = _git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "ahead").strip()
     _git(repo, "branch", "-f", "feature/0.5.0", ahead)  # the start point is the work branch
     shas = {}
-    for name in (RC, LANE, NEW_JOB, NEW_TASK):
+    for name in (RC, LANE, NEW_JOB):
         result = _run(root, "new", "r", name)
         assert (result.returncode, result.stdout) == (0, f"[ok] {root / 'worktrees/r' / name}\n")
         shas[name] = _git(repo, "rev-parse", f"wt/{name}").strip()
@@ -191,7 +191,6 @@ def test_new_makes_each_shape_on_its_branch_and_base(root: Path) -> None:
         )  # the child must cut from this
     assert (shas[RC], shas[LANE]) == (ahead, ahead)
     assert shas[NEW_JOB] == _git(repo, "rev-parse", f"wt/{RC}").strip() != ahead
-    assert shas[NEW_TASK] == _git(repo, "rev-parse", f"wt/{NEW_JOB}").strip() != shas[NEW_JOB]
     porcelain = _git(repo, "worktree", "list", "--porcelain").splitlines()
     assert sorted(x for x in porcelain if x.startswith(("locked", "branch"))) == sorted(
         [f"locked dadaia:{n}" for n in shas] + [f"branch refs/heads/wt/{n}" for n in shas]
@@ -320,16 +319,19 @@ def _word(path: Path) -> str:
     return shell_line("x", str(path)).split(" ", 1)[1]
 
 
-def test_a_task_needs_its_job_branch_and_the_sixth_task_opens(root: Path) -> None:
-    """A task is cut from its main tree; the number of open tasks is not capped."""
-    orphan = _run(root, "new", "r", NEW_TASK)
-    [orphan_fix] = _fixes(orphan)
-    assert orphan.returncode == 1 and orphan_fix.endswith(f"worktree.py new r {NEW_JOB}")
-    assert _run(root, "new", "r", RC).returncode == 0
-    assert _run(root, "new", "r", NEW_JOB).returncode == 0
-    for task in range(1, 7):
-        assert _run(root, "new", "r", f"0.5.0/rc-1/job-1/wt-task-{task:03d}").returncode == 0
-    assert _run(root, "new", "r", "0.5.0/rc-1/job-2/wt-main").returncode == 0
+def test_new_opens_no_task_tree_and_names_where_the_task_is_committed(root: Path) -> None:
+    for name in (RC, NEW_JOB):
+        assert _run(root, "new", "r", name).returncode == 0
+
+    refused = _run(root, "new", "r", NEW_TASK)
+
+    assert refused.returncode == 1 and "a task is a commit" in refused.stderr
+    assert _fixes(refused) == [
+        f"fix: Agent action: commit the task in {root / 'worktrees/r' / RC}, or in its job's"
+        " wt-main when the PLAN marks that job parallel"
+    ]
+    assert not (root / "worktrees/r" / NEW_TASK).exists()
+    assert not _git(root / "repos/r", "branch", "--list", f"wt/{NEW_TASK}").strip()
 
 
 def test_no_work_branch_refuses_with_a_fix_that_creates_it(root: Path) -> None:
@@ -489,15 +491,15 @@ def test_a_change_tree_opens_with_no_rc_and_lands_on_the_work_branch_only_review
             "feat(a-small-change): both",
             ("src/x.py", "tests/test_x.py"),
             "implementation commit {sha} touches test path tests/test_x.py",
-            "move tests/test_x.py to the separate RED test dispatch and keep this implementation"
-            " commit source-only",
+            "move tests/test_x.py to a test( commit before this one and keep this commit"
+            " source-only",
             id="test-and-source-in-one-commit",
         ),
         pytest.param(
             "test(a-small-change): red",
             ("src/x.py",),
             "test commit {sha} touches source path src/x.py",
-            "move src/x.py to the implementation task and keep this test commit tests-only",
+            "move src/x.py out of this test( commit into the implementation commit after it",
             id="test-commit-touching-source",
         ),
     ],

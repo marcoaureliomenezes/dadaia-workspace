@@ -192,11 +192,11 @@ def test_the_reviewers_fetch_command_shows_what_a_merge_authored(tmp_path: Path)
     assert "+authored_by_the_merge = 1" in shown
 
 
-def test_the_orchestration_skill_dispatches_a_task_never_a_job() -> None:
-    """The task is the dispatch unit, so step 6 of `dd-manager-orchestration` names no
-    job as a unit of dispatch."""
+def test_the_orchestration_skill_dispatches_a_job_never_a_task() -> None:
+    """The job is the dispatch unit: one fresh agent per job, and no task tree is offered."""
     skill = read_text(_SKILLS / "dd-manager-orchestration/SKILL.md")
-    assert "unit of dispatch is a job" not in skill
+    assert "One fresh agent per job" in skill
+    assert "wt-task" not in skill
 
 
 def test_the_map_cites_the_write_tools_and_a_bash_write_passes_where_a_file_tool_write_blocks(

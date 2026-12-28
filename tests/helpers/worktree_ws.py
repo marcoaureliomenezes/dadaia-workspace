@@ -224,13 +224,12 @@ def _parent(name: str) -> str:
 
 
 def open_tree(root: Path, name: str) -> Path:
-    """The tree *name* opened by `new`, which must succeed; a hotfix tree, which `new` refuses, is
-    added by git under the same lock, as one already open."""
+    """The tree *name* opened by `new`, which must succeed; a task or hotfix tree, which `new`
+    refuses, is added by git under the same lock, as one already open."""
     tree = root / "worktrees/r" / name
-    version, leaf = name.split("/", 1)
-    if leaf.startswith("wt-hotfix-"):
+    if "/wt-task-" in name or "/wt-hotfix-" in name:
         git(root / "repos/r", "worktree", "add", "-q", "--lock", "--reason", f"dadaia:{name}",
-            "-b", f"wt/{name}", str(tree), f"feature/{version}")  # fmt: skip
+            "-b", f"wt/{name}", str(tree), _parent(name))  # fmt: skip
         return tree
     created = run(root, "new", "r", name)
     assert created.returncode == 0, created.stderr

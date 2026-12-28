@@ -223,7 +223,8 @@ def test_a_bound_approval_does_not_land_a_tree_with_uncommitted_changes(root: Pa
 
     assert refused.returncode == 1 and f"{root / TREE} has uncommitted changes" in refused.stderr
     [fix] = fixes(refused)
-    assert fix.startswith("fix: Agent action: stage the paths `") and "clean -fd" in fix
+    assert fix.startswith("fix: Agent action: stage the paths `") and "work in progress" in fix
+    assert "clean" not in fix and "restore" not in fix
     assert git(root / "repos/r", "rev-parse", f"wt/{RC}").strip() != head
 
 
