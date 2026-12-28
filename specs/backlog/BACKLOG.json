@@ -292,14 +292,6 @@
       ]
     },
     {
-      "id": "audit-close-release-cap-and-lineage-window",
-      "title": "`audit close` drops the one-release cap the audits law no longer states, and the bug lineage window stops depending on a closed audit",
-      "opened": "2026-12-28",
-      "status": "idea",
-      "description": "`dd-audit-project/scripts/_audit_verbs.py` refuses more than one release, and its fix line re-dispositions a finding to the first release, archiving the wrong one. With audits on request, decide what the history record's single `release` field holds, or drop it. `dd-bug-resolution/LINEAGE.md` starts its window at the newest archived audit; an audit that ends in a report and is never closed does not move it.",
-      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: review of item 8"
-    },
-    {
       "id": "task-tree-and-old-plan-leftovers-leave",
       "title": "The task leaf, its merge row, the `tasks/job<n>.md` canon and the old PLAN dialect leave once no project holds an open task tree",
       "opened": "2026-12-28",
