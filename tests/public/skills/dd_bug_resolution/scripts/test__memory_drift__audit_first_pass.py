@@ -36,7 +36,7 @@ def test_drift_from_root_lists_units_of_a_consumer_layout(tmp_path: Path) -> Non
     _git(tmp_path, "commit", "-qm", "root")
     result = _drift(tmp_path)
     assert result.returncode == 1, result.stderr
-    listed = [line.split()[1] for line in result.stdout.splitlines() if "uncovered" in line]
+    listed = [line.split()[1] for line in result.stdout.splitlines() if " ADD " in line]
     assert listed == ["app", "src/svc/api"]
 
 
@@ -50,5 +50,5 @@ def test_drift_demands_no_atom_for_the_specs_backup_specs_init_writes(tmp_path: 
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "root")
     result = _drift(tmp_path)
-    listed = [line.split()[1] for line in result.stdout.splitlines() if "uncovered" in line]
+    listed = [line.split()[1] for line in result.stdout.splitlines() if " ADD " in line]
     assert listed == ["app"]

@@ -137,7 +137,144 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
     result = _run(script, repo, "--since", base, "--json")
 
     assert result.returncode == 0, result.stdout
-    assert json.loads(result.stdout) == {"since": base, "atoms": [], "uncovered": []}
+    report = json.loads(result.stdout)
+    assert (report["since"], report["atoms"], report["uncovered"]) == (base, [], [])
+
+
+def _commit(repo: Path, message: str) -> str:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _files(script: Path, repo: Path, since: str) -> dict[str, dict[str, object]]:
+    report = json.loads(_run(script, repo, "--since", since, "--json").stdout)
+    return {f["slug"]: f for f in report["files"]}
+
+
+def test_a_name_the_code_dropped_inside_the_window_is_listed_with_its_line(
+    script: Path, repo: Path
+) -> None:
+    """A name still in the code, a name absent at both ends and a name only `specs/` or
+    `docs/` keep are told apart from a name the window removed."""
+    code = repo / "dadaia_workspace" / "features" / "alpha" / "core.py"
+    write_text(code, "def old_helper(): ...\ndef kept_helper(): ...\nFLAG = '--old-flag'\n")
+    write_text(repo / "dadaia_workspace" / "features" / "alpha" / "gone_module.py", "x = 1\n")
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(
+        atom,
+        _ATOM.format(slug="alpha", sources="\n  - dadaia_workspace/features/alpha/**")
+        + "\n- `kept_helper` and `never_there` stay.\n"
+        + "- Call `alpha.old_helper --old-flag` or read `features/alpha/gone_module.py`.\n",
+    )
+    base = _commit(repo, "cite the code")
+    write_text(code, "def kept_helper(): ...\n")
+    (repo / "dadaia_workspace" / "features" / "alpha" / "gone_module.py").unlink()
+    (repo / "docs").mkdir()
+    write_text(repo / "docs" / "old.md", "old_helper gone_module --old-flag\n")
+    _commit(repo, "drop the helper, the flag and the module")
+
+    listed = _files(script, repo, base)["alpha"]["delete"]
+    shown = _run(script, repo, "--since", base)
+
+    assert listed == [
+        {"line": 14, "name": "--old-flag"},
+        {"line": 14, "name": "gone_module"},
+        {"line": 14, "name": "old_helper"},
+    ]
+    assert shown.returncode == 1
+    assert f"    DELETE :14 old_helper left the code since {base}\n" in shown.stdout
+
+
+def test_an_item_over_the_ceiling_is_listed_with_its_line_and_length(
+    script: Path, repo: Path
+) -> None:
+    """An item is its text with its continuation lines, whitespace collapsed; one at the
+    ceiling, one in a fixed block and one in canonical memory are not listed."""
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(
+        atom,
+        _ATOM.format(slug="alpha", sources="\n  - dadaia_workspace/features/alpha/**")
+        + f"\n- {'a' * 500}\n"
+        + f"- {'b' * 250}\n  {'c' * 250}\n"
+        + f"\n<!-- dadaia:fixed x -->\n- {'d' * 600}\n<!-- /dadaia:fixed x -->\n",
+    )
+    write_text(repo / "specs" / "memory" / "ARCHITECTURE.md", f"- {'e' * 600}\n")
+    base = _commit(repo, "long items")
+
+    files = _files(script, repo, base)
+    shown = _run(script, repo, "--since", base)
+
+    assert files["alpha"]["thin"] == [{"line": 14, "chars": 501}]
+    assert files["ARCHITECTURE"]["thin"] == []
+    assert shown.returncode == 1
+    assert "    THIN :14 501 chars (ceiling 500)\n" in shown.stdout
+
+
+def test_every_memory_file_is_listed_in_path_order_and_reads_when_nothing_is_computed(
+    script: Path, repo: Path
+) -> None:
+    """The photo page and the canonical files are on the worklist, the scoped law is not;
+    `READ` lines alone exit 0."""
+    memory = repo / "specs" / "memory"
+    for name in ("AGENTS.md", "ARCHITECTURE.md", "QUALITY.md", "product/index.md"):
+        write_text(memory / name, "# x\n")
+    for feature in ("beta", "hooks"):
+        source = "hooks" if feature == "hooks" else "features/beta"
+        write_text(
+            memory / "product" / "platform" / f"{feature}.md",
+            _ATOM.format(slug=feature, sources=f"\n  - dadaia_workspace/{source}/**"),
+        )
+    base = _commit(repo, "memory")
+
+    result = _run(script, repo, "--since", base)
+
+    assert result.returncode == 0, result.stdout
+    assert result.stdout.splitlines() == [
+        f"[drift] since {base}",
+        "  ARCHITECTURE specs/memory/ARCHITECTURE.md",
+        "    READ",
+        "  QUALITY specs/memory/QUALITY.md",
+        "    READ",
+        "  index specs/memory/product/index.md",
+        "    READ",
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    READ",
+        "  beta specs/memory/product/platform/beta.md",
+        "    READ",
+        "  hooks specs/memory/product/platform/hooks.md",
+        "    READ",
+    ]
+
+
+def test_a_files_lines_print_delete_update_thin_then_the_uncovered_units_add(
+    script: Path, repo: Path
+) -> None:
+    code = repo / "dadaia_workspace" / "features" / "alpha" / "core.py"
+    write_text(code, "def old_helper(): ...\n")
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(
+        atom,
+        _ATOM.format(slug="alpha", sources="\n  - dadaia_workspace/features/alpha/**")
+        + f"\n- `old_helper` {'a' * 500}\n",
+    )
+    base = _commit(repo, "cite")
+    write_text(code, "x = 2\n")
+    _commit(repo, "drop")
+
+    result = _run(script, repo, "--since", base)
+
+    assert result.returncode == 1, result.stderr
+    assert result.stdout.splitlines() == [
+        f"[drift] since {base}",
+        "  alpha specs/memory/product/platform/alpha.md",
+        f"    DELETE :13 old_helper left the code since {base}",
+        "    UPDATE 1 source files changed: dadaia_workspace/features/alpha/core.py",
+        "    THIN :13 513 chars (ceiling 500)",
+        "  uncovered",
+        "    ADD dadaia_workspace/features/beta",
+        "    ADD dadaia_workspace/hooks",
+    ]
 
 
 def test_an_atom_that_declares_no_sources_covers_nothing(script: Path, repo: Path) -> None:

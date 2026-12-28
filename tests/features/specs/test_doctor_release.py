@@ -88,7 +88,7 @@ def test_ship_demands_a_memory_record_stamped_at_or_after_implemented(
     where = ("--specs", str(specs.resolve()))
     fix = (
         f"fix: Agent action: run `{shell_line(*run, 'drift', *where)}`, judge its worklist, then run "
-        f"`{shell_line(*run, 'memory', *where)}` with the atom slugs the memory pass reviewed as "
+        f"`{shell_line(*run, 'memory', *where)}` with the memory file slugs the pass reviewed as "
         "--reviewed and changed as --changed"
     )
     fixes = [line for line in result.stderr.splitlines() if line.startswith("fix: ")]

@@ -617,13 +617,34 @@ def test_memory_refuses_an_empty_closure_over_a_moved_window(script: Path, tmp_p
     assert _log(specs) == []
 
 
-def test_memory_refuses_a_slug_outside_the_worklist(script: Path, tmp_path: Path) -> None:
+def test_memory_refuses_a_record_that_leaves_one_memory_file_unnamed(
+    script: Path, tmp_path: Path
+) -> None:
+    """The photo page and the canonical files are named like any atom."""
+    root, specs, _ = _memory_repo(tmp_path, script)
+    for name in ("AGENTS.md", "ARCHITECTURE.md", "QUALITY.md", "product/index.md"):
+        write_text(specs / "memory" / name, "# x\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "memory files")
+
+    refused = _memory(script, root, specs, reviewed="alpha,index,QUALITY", changed="")
+
+    assert refused.returncode == 1
+    (fix,) = [ln for ln in refused.stderr.splitlines() if ln.startswith("fix: ")]
+    assert "'ARCHITECTURE'" in fix and "'index'" not in fix, fix
+    assert _log(specs) == []
+    result = _memory(script, root, specs, reviewed="alpha,index,QUALITY,ARCHITECTURE", changed="")
+    assert result.returncode == 0, result.stderr
+    assert _log(specs)[-1]["reviewed"] == ["alpha", "index", "QUALITY", "ARCHITECTURE"]
+
+
+def test_memory_refuses_a_name_that_is_no_memory_file(script: Path, tmp_path: Path) -> None:
     root, specs, _ = _memory_repo(tmp_path, script)
 
     result = _memory(script, root, specs, reviewed="alpha", changed="ghost")
 
     assert result.returncode == 1
-    assert "'ghost' is not in the window's worklist" in result.stderr
+    assert "'ghost' is no memory file's slug" in result.stderr
     assert _log(specs) == []
 
 
@@ -686,8 +707,8 @@ def test_memory_refuses_a_stranger_atom_whose_file_did_not_move_in_the_window(
 
     result = _memory(script, root, specs, reviewed="alpha", changed="ghost")
 
-    assert result.returncode == 1 and "'ghost' is not in the window's worklist" in result.stderr
-    assert "memory" in _fix(result) and "atoms" in _fix(result)
+    assert result.returncode == 1 and "'ghost' is no memory file's slug" in result.stderr
+    assert "memory" in _fix(result) and "drift" in _fix(result)
 
 
 def test_memory_refuses_a_changed_slug_whose_atom_never_moved(script: Path, tmp_path: Path) -> None:
@@ -702,14 +723,14 @@ def test_memory_refuses_a_changed_slug_whose_atom_never_moved(script: Path, tmp_
 
 
 def test_memory_opens_the_next_window_at_the_previous_until(script: Path, tmp_path: Path) -> None:
-    """The second reconciliation starts where the first closed: with no code moved since,
-    its worklist is empty and the empty entry is accepted."""
+    """The second reconciliation starts where the first closed, and names every memory file
+    though no code moved since."""
     root, specs, _ = _memory_repo(tmp_path, script)
     assert _memory(script, root, specs, reviewed="alpha", changed="").returncode == 0
     _git(root, "commit", "-qam", _PASS.replace("rc-1", "rc-0"))  # a previous candidate's pass
     recorded = _git(root, "rev-parse", "HEAD")
 
-    result = _memory(script, root, specs, reviewed="", changed="")
+    result = _memory(script, root, specs, reviewed="alpha", changed="")
 
     assert result.returncode == 0, result.stderr
     assert _log(specs)[-1]["since"] == recorded
@@ -762,7 +783,7 @@ def test_a_commit_rebased_under_the_live_candidates_own_pass_stays_on_the_workli
 
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines()[0] == f"[drift] since {base}"
-    assert "uncovered dadaia_workspace/features/beta" in drift.stdout
+    assert "ADD dadaia_workspace/features/beta" in drift.stdout
 
 
 def test_a_commit_rebased_under_two_own_passes_stays_on_the_worklist(
@@ -788,7 +809,7 @@ def test_a_commit_rebased_under_two_own_passes_stays_on_the_worklist(
 
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines()[0] == f"[drift] since {prior}"
-    assert "uncovered dadaia_workspace/features/beta" in drift.stdout
+    assert "ADD dadaia_workspace/features/beta" in drift.stdout
 
 
 @pytest.mark.parametrize("rewrite", ["rebase", "fold"])
@@ -826,7 +847,8 @@ def test_a_recorded_bound_a_rewrite_unreached_widens_to_the_newest_reachable_bou
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines() == [
         f"[drift] since {base}",
-        "  atom alpha <- dadaia_workspace/features/alpha/core.py, "
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    UPDATE 2 source files changed: dadaia_workspace/features/alpha/core.py, "
         "dadaia_workspace/features/alpha/extra.py",
     ]
     assert memory.returncode == 0, memory.stderr
@@ -852,7 +874,8 @@ def test_a_ledger_with_no_reachable_bound_opens_its_window_at_the_root_commit(
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines() == [
         f"[drift] since {base}",
-        "  atom alpha <- dadaia_workspace/features/alpha/core.py",
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    UPDATE 1 source files changed: dadaia_workspace/features/alpha/core.py",
     ]
     assert memory.returncode == 0, memory.stderr
     assert _log(specs)[-1]["since"] == base
@@ -887,7 +910,8 @@ def test_a_shallow_clone_with_no_reachable_bound_names_the_cut_and_its_fix_clear
     assert cleared.returncode == 1, cleared.stderr
     assert cleared.stdout.splitlines() == [
         f"[drift] since {base}",
-        "  atom alpha <- dadaia_workspace/features/alpha/core.py",
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    UPDATE 1 source files changed: dadaia_workspace/features/alpha/core.py",
     ]
 
 
