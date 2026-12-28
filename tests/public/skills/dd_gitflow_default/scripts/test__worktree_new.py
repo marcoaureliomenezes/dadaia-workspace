@@ -437,6 +437,7 @@ def test_the_one_venv_imports_the_checkout_it_runs_from() -> None:
 def _no_rc(root: Path) -> None:
     """The work branch holds no release folder."""
     repo = root / "repos/r"
+    _git(repo, "checkout", "-q", "feature/0.5.0")
     _git(repo, "rm", "-rq", "specs/releases")
     _git(repo, "commit", "-qm", "no rc", "--allow-empty")
 
