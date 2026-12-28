@@ -137,8 +137,16 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
     result = _run(script, repo, "--since", base, "--json")
 
     assert result.returncode == 0, result.stdout
-    report = json.loads(result.stdout)
-    assert (report["since"], report["atoms"], report["uncovered"]) == (base, [], [])
+    files = [
+        {"slug": s, "path": f"specs/memory/product/platform/{s}.md", "delete": [], "thin": []}
+        for s in ("alpha", "beta")
+    ]
+    assert json.loads(result.stdout) == {
+        "since": base,
+        "atoms": [],
+        "uncovered": [],
+        "files": files,
+    }
 
 
 def _commit(repo: Path, message: str) -> str:
