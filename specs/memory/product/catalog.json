@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T15:42:48Z",
+  "generated_at": "2026-12-28T00:11:47Z",
   "features": [
     {
       "rank": 1,
@@ -14,7 +14,7 @@
         "handoff",
         "schema"
       ],
-      "token_estimate": 1207,
+      "token_estimate": 1214,
       "depends_on": [
         "worktrees",
         "bug-ledger",
@@ -43,7 +43,7 @@
         "dispatch",
         "sdd"
       ],
-      "token_estimate": 1169,
+      "token_estimate": 1177,
       "depends_on": [
         "bug-ledger",
         "worktrees",
@@ -899,7 +899,7 @@
         "merge",
         "review"
       ],
-      "token_estimate": 3923,
+      "token_estimate": 3931,
       "depends_on": [
         "context-management",
         "sdd-gate-v3",
