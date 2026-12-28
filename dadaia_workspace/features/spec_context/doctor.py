@@ -69,8 +69,8 @@ _DETAIL = {
 }
 _CANONICAL = frozenset({FindingVerdict.CANON, FindingVerdict.OPERATOR, FindingVerdict.REAPED})
 
-#: What a TTL expiry does, by the zone's class: an OUTPUT entry may be unseen work (a
-#: no-operator bug proposal), so it is held; an EPHEMERAL one is deleted.
+#: What a TTL expiry does, by the zone's class: an OUTPUT entry may be unseen work, so it
+#: is held; an EPHEMERAL one is deleted.
 _EXPIRY_ACT = {ZoneClass.OUTPUT: sweep.hold, ZoneClass.EPHEMERAL: sweep.remove}
 
 #: What `expire()` and `fix()` do, one phrase each: the CLI help composes them, never restates.

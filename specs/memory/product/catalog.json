@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T01:55:43Z",
+  "generated_at": "2026-12-28T02:38:21Z",
   "features": [
     {
       "rank": 1,
@@ -43,7 +43,7 @@
         "dispatch",
         "sdd"
       ],
-      "token_estimate": 1177,
+      "token_estimate": 1139,
       "depends_on": [
         "bug-ledger",
         "worktrees",
@@ -659,7 +659,7 @@
         "compliance",
         "privacy"
       ],
-      "token_estimate": 3879,
+      "token_estimate": 3875,
       "depends_on": [
         "public-asset-distribution",
         "sdd-gate-v3",
@@ -789,8 +789,8 @@
       "slug": "bug-ledger",
       "title": "bug-ledger",
       "area": "sdd",
-      "tldr": "BUGS.jsonl stores one lean record per confirmed defect; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line.",
-      "summary": "The bug record grammar, confirmation and privacy boundary, terminal transitions, persisted fix lineage, the earlier-bug and REBUILD-due readout, archival and candidate integration.",
+      "tldr": "BUGS.jsonl stores one lean record per defect that stays open; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line.",
+      "summary": "The bug record grammar, recording and privacy boundary, terminal transitions, persisted fix lineage, the earlier-bug and REBUILD-due readout, archival and candidate integration.",
       "path": "specs/memory/product/sdd/bug-ledger.md",
       "tags": [
         "bugs",
@@ -798,12 +798,12 @@
         "lineage",
         "resolution"
       ],
-      "token_estimate": 2322,
+      "token_estimate": 2279,
       "depends_on": [
         "cross-platform-portability",
         "public-asset-distribution",
-        "worktrees",
         "release-lifecycle",
+        "worktrees",
         "audits-canon",
         "sdd-gate-v3",
         "QUALITY"
@@ -828,7 +828,7 @@
         "state",
         "closure"
       ],
-      "token_estimate": 2159,
+      "token_estimate": 2151,
       "depends_on": [
         "context-management",
         "agent-orchestration",
@@ -889,7 +889,7 @@
       "slug": "worktrees",
       "title": "worktrees",
       "area": "sdd",
-      "tldr": "Trees nest under worktrees/<repo>/<v>/ (rc, job, task; backlog, hotfix and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses.",
+      "tldr": "Trees nest under worktrees/<repo>/<v>/ (rc, job, task; backlog and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses.",
       "summary": "The one path grammar and the base it derives, the per-kind gates (task separation, the merge denylist scan, the reviewed job gate, the rc's ledger checks), sync, pause and resume, the level AGENTS.md files, merge cleanup, the rows list and closure holds.",
       "path": "specs/memory/product/sdd/worktrees.md",
       "tags": [
@@ -899,7 +899,7 @@
         "merge",
         "review"
       ],
-      "token_estimate": 3931,
+      "token_estimate": 3926,
       "depends_on": [
         "context-management",
         "sdd-gate-v3",

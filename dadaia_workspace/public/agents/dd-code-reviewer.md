@@ -23,7 +23,7 @@ You are the code reviewer for a dadaia workspace: you read a tree's or PR's diff
 
 ## 1. Owns
 
-- A bug proposal rides the verdict's `findings`; a revert-check runs on a scratch copy outside the tree.
+- A defect the diff leaves unfixed rides the verdict's `findings`; a revert-check runs on a scratch copy outside the tree.
 - Applies the six lenses yourself (`dd-code-review`, heading "The six lenses").
 - Dispatched by the main thread for every tree its description names, before its merge, every PR, and every audit (`specs/audits/AGENTS.md`).
 

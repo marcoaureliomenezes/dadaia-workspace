@@ -16,9 +16,9 @@
 
 - Classify every demand: Arm A (feature) or Arm B (bug); state the arm before acting.
 - Arm A: `demand -> backlog -> as-is review -> release candidate (SPEC/PLAN/job files) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
-- Arm B: `propose -> operator confirms -> register -> lowest-level RED test -> root-cause fix -> GREEN -> resolved`.
+- Arm B: `lowest-level RED test -> root-cause fix -> GREEN -> review`, in the tree that found the defect; a record only for a defect that stays open.
 - Test: does the tool break its own contract? Yes -> Arm B. No -> Arm A.
-- A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a confirmed bug is fixed per `specs/bugs/AGENTS.md` (Resolution).
+- A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a defect is fixed per `specs/bugs/AGENTS.md` (Resolution).
 - A change that needs no SPEC takes a `wt-change` tree (`worktrees/AGENTS.md`, Merges, gates, review).
 - A test, or an existing assert, is removed or skipped only on the operator's order.
 - Every change minimizes code: DELETE → REBUILD → UPDATE → KEEP → ADD last; verbosity is a defect; documented behavior still works; tests assert behavior not text, mock only boundaries, expect literals; a docstring states only its unit's contract (inputs, output, raises, side effects); no bug id, ADR, FR, AC, task id, candidate, review round or audit id appears in a docstring or comment.
@@ -72,7 +72,7 @@
 | specs tree | `specs/AGENTS.md` | canon, status tokens, load order, artifact authority |
 | releases | `specs/releases/AGENTS.md` | candidates, phases, tasks, promote |
 | backlog | `specs/backlog/AGENTS.md` | demand queue, `exit`, dispositions |
-| bugs | `specs/bugs/AGENTS.md` | what a bug is, propose/confirm, records, resolution |
+| bugs | `specs/bugs/AGENTS.md` | what a bug is, when it is recorded, resolution |
 | memory | `specs/memory/AGENTS.md` | product truth, atoms, ownership |
 | ADRs | `specs/ADRs/AGENTS.md` | decisions.jsonl, acceptance |
 | audits | `specs/audits/AGENTS.md` | three pillars, remediation release |

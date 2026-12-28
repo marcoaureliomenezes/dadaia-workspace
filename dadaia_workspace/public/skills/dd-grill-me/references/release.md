@@ -1,6 +1,6 @@
 # Release stage — dd-grill-me
 
-Before the SPEC, on the picked set. Inspect first; the as-is review and the bug window are inputs, not questions.
+Before the SPEC, on the picked set. Inspect first; the as-is review is an input, not a question.
 
 1. Per picked item: the outcome the operator wants, in one sentence, and the check that proves it.
 2. For each DELETE or REBUILD row of the as-is review: confirm the behaviour that leaves, and what replaces it.

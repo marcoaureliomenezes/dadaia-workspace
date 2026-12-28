@@ -123,7 +123,7 @@ lane.
 
 `release.py new` is one birth act, all or nothing: a `SPEC.md` stub in
 `specs/releases/<id>/rc-1/` plus `_RELEASE.json` in `DEFINITION` at the release root, refusing a second live
-release or a non-SemVer id with a `fix:` line; the stub opens with `## Bug window review`. From there, author
+release or a non-SemVer id with a `fix:` line. From there, author
 `SPEC.md`, `PLAN.md` and one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, `PLAN.md`
 opening with the As-is review table (`unit | today | bugs | verdict | why`) and carrying the
 `## DAG` of jobs with waves and exact write sets; `release.py phase IMPLEMENTATION --specs <specs-dir>` opens

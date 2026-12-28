@@ -39,11 +39,9 @@ writing rules are the memory law, `dadaia_workspace/public/scaffold/memory/AGENT
 
 ## Bugs and backlog
 
-A bug is one record in `specs/bugs/BUGS.jsonl`; its statuses, fields, lanes and writer are
-the bug law, `dadaia_workspace/public/scaffold/bugs/AGENTS.md`, and `bugs.py --help`. The
-window review judges each resolved fix KEEP or REBUILD and schedules no work: a fix judged
-REBUILD is proposed as a bug and, once confirmed, rebuilt in its own lane. The rule is
-`dadaia_workspace/public/skills/dd-release-definition/SKILL.md`, heading *Pick the set*.
+A defect is fixed in the tree that found it. A bug record in `specs/bugs/BUGS.jsonl` exists for a defect that
+stays open; when one is due, its statuses, fields and writer are the bug law,
+`dadaia_workspace/public/scaffold/bugs/AGENTS.md`, and `bugs.py --help`.
 
 The backlog is the operator's active demand queue; its law is
 `dadaia_workspace/public/scaffold/backlog/AGENTS.md`, and `backlog.py --help` names its verbs.

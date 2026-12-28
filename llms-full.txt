@@ -86,7 +86,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 - [Quickstart](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/quickstart.md) — install to a bound project, a backlog entry and a
   live release; [positioning](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/positioning.md) — why product repos carry no agent
   config.
-- [The bug loop](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/bug-loop.md) — register, RED, fix, resolve;
+- [The bug loop](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/bug-loop.md) — RED, fix, review, and the record of a defect that stays open;
   [what the bug ledger taught](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/bug-ledger-lessons.md) — measuring the ledger and
   the fix-chain lesson.
 - [CLI reference](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/cli.md) · [concepts](https://github.com/marcoaureliomenezes/dadaia-workspace/blob/main/docs/concepts.md) ·
@@ -119,9 +119,9 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 
 - Classify every demand: Arm A (feature) or Arm B (bug); state the arm before acting.
 - Arm A: `demand -> backlog -> as-is review -> release candidate (SPEC/PLAN/job files) -> implementation + review -> memory -> closure -> promote` (`dd-gitflow-default`, step 10).
-- Arm B: `propose -> operator confirms -> register -> lowest-level RED test -> root-cause fix -> GREEN -> resolved`.
+- Arm B: `lowest-level RED test -> root-cause fix -> GREEN -> review`, in the tree that found the defect; a record only for a defect that stays open.
 - Test: does the tool break its own contract? Yes -> Arm B. No -> Arm A.
-- A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a confirmed bug is fixed per `specs/bugs/AGENTS.md` (Resolution).
+- A feature enters only through the backlog or an operator demand recorded in the SPEC `Origin`; a defect is fixed per `specs/bugs/AGENTS.md` (Resolution).
 - A change that needs no SPEC takes a `wt-change` tree (`worktrees/AGENTS.md`, Merges, gates, review).
 - A test, or an existing assert, is removed or skipped only on the operator's order.
 - Every change minimizes code: DELETE → REBUILD → UPDATE → KEEP → ADD last; verbosity is a defect; documented behavior still works; tests assert behavior not text, mock only boundaries, expect literals; a docstring states only its unit's contract (inputs, output, raises, side effects); no bug id, ADR, FR, AC, task id, candidate, review round or audit id appears in a docstring or comment.
@@ -175,7 +175,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 | specs tree | `specs/AGENTS.md` | canon, status tokens, load order, artifact authority |
 | releases | `specs/releases/AGENTS.md` | candidates, phases, tasks, promote |
 | backlog | `specs/backlog/AGENTS.md` | demand queue, `exit`, dispositions |
-| bugs | `specs/bugs/AGENTS.md` | what a bug is, propose/confirm, records, resolution |
+| bugs | `specs/bugs/AGENTS.md` | what a bug is, when it is recorded, resolution |
 | memory | `specs/memory/AGENTS.md` | product truth, atoms, ownership |
 | ADRs | `specs/ADRs/AGENTS.md` | decisions.jsonl, acceptance |
 | audits | `specs/audits/AGENTS.md` | three pillars, remediation release |
@@ -310,11 +310,9 @@ writing rules are the memory law, `dadaia_workspace/public/scaffold/memory/AGENT
 
 ## Bugs and backlog
 
-A bug is one record in `specs/bugs/BUGS.jsonl`; its statuses, fields, lanes and writer are
-the bug law, `dadaia_workspace/public/scaffold/bugs/AGENTS.md`, and `bugs.py --help`. The
-window review judges each resolved fix KEEP or REBUILD and schedules no work: a fix judged
-REBUILD is proposed as a bug and, once confirmed, rebuilt in its own lane. The rule is
-`dadaia_workspace/public/skills/dd-release-definition/SKILL.md`, heading *Pick the set*.
+A defect is fixed in the tree that found it. A bug record in `specs/bugs/BUGS.jsonl` exists for a defect that
+stays open; when one is due, its statuses, fields and writer are the bug law,
+`dadaia_workspace/public/scaffold/bugs/AGENTS.md`, and `bugs.py --help`.
 
 The backlog is the operator's active demand queue; its law is
 `dadaia_workspace/public/scaffold/backlog/AGENTS.md`, and `backlog.py --help` names its verbs.
@@ -546,8 +544,7 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    `release.py phase CLOSURE --specs <specs-dir>` (no `wt/*` tree or branch open but the `wt-rc`), the
    closure `log` entries, the disposition sweep (`backlog.py exit`, `audit.py
    disposition`/`close`, `bugs.py archive`), artifact GC, and last the memory
-   reconciliation with its derived docs; after CLOSURE a hotfix lane still reaches it by
-   `worktree sync`, in code only the `wt-rc` holds only a block-list bug lands, on the `wt-rc` itself, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
+   reconciliation with its derived docs; after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
    the ledger checks; the work → integration merge is `dd-gitflow-default` step 8's, on the operator's order.
 7. **Continue or promote.** Continue: `release.py new` with the same id stacks the next
    candidate, reopening `DEFINITION`. Promote: merge the integration branch into the
@@ -558,15 +555,14 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    in a backlog lane on that branch, then records the promote and moves the release
    folder to `_archive/`.
 
-A bug is registered once the operator confirms it; a bug in code the work branch holds is fixed in
-a `wt-hotfix-<bug-id>` lane — lineage, a RED new case, root-cause fix, GREEN, then `resolve`, which reads the
-fix from its id line.
+A defect is fixed in the tree that found it: a `test(` commit that fails for the cause, then the fix, its body
+stating `Symptom:` and `Cause:`. A bug record exists only for a defect that stays open.
 
-A change that needs no SPEC (a refactor, a dependency bump, a text fix), no larger than
-one task and touching no public contract, takes a `wt-change-<slug>` lane: tests and code in separate commits,
+A fix or a change that needs no SPEC, fitting one implementer dispatch and one review, with no new verb, flag,
+format or schema, takes a `wt-change-<slug>` lane: tests and code in separate commits,
 one review, one `verify:`.
 
-Any other bug becomes explicit candidate scope; ship refuses it while
+Ship refuses a recorded bug while
 open unless the operator authorizes that exact id and the authorization is recorded.
 
 # specs/memory/product/index.md
@@ -629,10 +625,10 @@ open unless the operator authorizes that exact id and the authorization is recor
 |------|-------|------|
 | `audits-canon` | audits-canon | An audit runs bug-history, spec-compliance and memory-drift pillars over one measured window and stores schema-valid findings until terminal disposition. |
 | `backlog-ledger` | backlog-ledger | The operator's demand queue: BACKLOG.json active[] plus one histo record per exit; backlog.py writes it, dadaia doctor judges bound subjects. |
-| `bug-ledger` | bug-ledger | BUGS.jsonl stores one lean record per confirmed defect; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line. |
+| `bug-ledger` | bug-ledger | BUGS.jsonl stores one lean record per defect that stays open; a resolved bug's fix is the commit carrying its fix(bugs) or refactor(bugs) id line. |
 | `release-lifecycle` | release-lifecycle | One live release grows through closed-scope candidates; _RELEASE.json holds current phase, milestones and a lean append-only narrative. |
 | `sdd-gate-v3` | sdd-gate-v3 | No-lock enforcement — root-entry hygiene and SDD write policy before tools; branch, canon and privacy checks at push; a ref gate on raw ref moves. |
-| `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, job, task; backlog, hotfix and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |
+| `worktrees` | worktrees | Trees nest under worktrees/<repo>/<v>/ (rc, job, task; backlog and change lanes); each merges into its parent after its gate; a lane or wt-rc pauses. |
 
 # docs/index.md
 
@@ -644,7 +640,7 @@ Start here:
 
 - [Quickstart](quickstart.md) — from `uvx` to a bound project, a backlog entry and a live release.
 - [Positioning](positioning.md) — why your product repos never carry agent config, and how one law governs many projects.
-- [The bug loop](bug-loop.md) — register, RED test, fix, resolve with evidence and lineage.
+- [The bug loop](bug-loop.md) — RED test, fix, and the record of a defect that stays open.
 
 Reference: [concepts](concepts.md) · [getting started](getting-started.md) · [CLI](cli.md) · [distribution](distribution.md).
 
@@ -789,7 +785,7 @@ lane.
 
 `release.py new` is one birth act, all or nothing: a `SPEC.md` stub in
 `specs/releases/<id>/rc-1/` plus `_RELEASE.json` in `DEFINITION` at the release root, refusing a second live
-release or a non-SemVer id with a `fix:` line; the stub opens with `## Bug window review`. From there, author
+release or a non-SemVer id with a `fix:` line. From there, author
 `SPEC.md`, `PLAN.md` and one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, `PLAN.md`
 opening with the As-is review table (`unit | today | bugs | verdict | why`) and carrying the
 `## DAG` of jobs with waves and exact write sets; `release.py phase IMPLEMENTATION --specs <specs-dir>` opens
@@ -845,16 +841,14 @@ first steps.
 
 # The bug loop
 
-Register → RED → fix → resolve. A confirmed bug in code the work branch holds uses a hotfix lane;
-after CLOSURE a block-list bug in code only the `wt-rc` holds is fixed on that `wt-rc`;
-other bugs enter the approved release scope through its ordinary job structure.
+RED → fix → review, in the tree that found the defect; a record only for a defect that stays open. The rules are
+the bug law's, `dadaia_workspace/public/scaffold/bugs/AGENTS.md`.
 
-## 1. Register — ask first
+## 1. Record a defect that stays open
 
 A bug is a merged change that reproducibly breaks a documented contract; a failure inside
-an unmerged worktree is rework. Registration starts with a proposal naming the violated
-contract, one reproducing command already run, why the failure is not agent error and its
-severity. `append` runs only after the operator confirms.
+an unmerged worktree is rework. A record exists when the operator asks, when the change that
+found the defect merges without fixing it, or when it reproduces on the published version.
 
 ```bash
 python3 .agents/skills/dd-bug-resolution/scripts/bugs.py append \
@@ -876,21 +870,21 @@ ambiguity or a missing feature.
 
 ## 2. Lineage, then RED
 
-Read the history of each file the `component` names, by the id-line query
-`dd-bug-resolution/LINEAGE.md` names. Inspect each prior fix, the commit whose `fix(bugs): <id>` or
-`refactor(bugs): <id>` line names its bug (the recorded `fix_sha` is only a hint), and blame the production
-lines the new fix replaces. End with `caused_by: <bug-id> | <task-id> | none`, declared per
-`dd-bug-resolution` LINEAGE.md, Declare `caused_by`.
+Read the history of each file the fix touches, by the query
+`dd-bug-resolution/LINEAGE.md` names. Inspect each prior fix and blame the production
+lines the new fix replaces.
 
-A fix whose `caused_by` names a culprit, or that lands on a unit already fixed in the window, is the REBUILD of that unit in the same lane, under `refactor(bugs): <id> — REBUILD <unit>` (`specs/bugs/AGENTS.md`, Resolution); `bugs.py append` prints a REBUILD due on a path, and a REBUILD keeps the regression tests. Then add the lowest-level case that fails for the real cause before production code
-moves; an existing contract test that already goes red on the bug is that case, with no `test(` commit for it. Existing assertions remain contract evidence.
+Then add the lowest-level case that fails for the real cause before production code
+moves, in its own `test(` commit; an existing contract test that already goes red on the bug is that case. Existing assertions remain contract evidence.
 
 ## 3. Fix at the owning seam
 
 Replace the faulty path and let the RED case turn GREEN. Prefer deletion and locality over
-a wrapper around the old behavior. The fix commit's id line is its cite; the rule is `specs/bugs/AGENTS.md`'s, and `resolve` derives `fix_sha` from it; its production numstat is the source for any later diff-direction analysis.
+a wrapper around the old behavior. The fix commit's body carries `Symptom:`, `Cause:` and, when the introducing commit is known, `Caused-by:`; the reviewer reads the stated cause.
 
-## 4. Resolve with persisted facts
+## 4. Resolve a recorded bug
+
+Its fix commit holds a `fix(bugs): <id> — …` line, from which `resolve` derives `fix_sha`.
 
 ```bash
 python3 .agents/skills/dd-bug-resolution/scripts/bugs.py resolve <bug-id> --specs <specs-dir> \
@@ -916,7 +910,7 @@ readable history; new writes use the lean schema.
 
 # What the bug ledger taught
 
-Every bug is one record in `specs/bugs/BUGS.jsonl`, appended once and keyed by id. The
+Every recorded bug is one record in `specs/bugs/BUGS.jsonl`, appended once and keyed by id. The
 record keeps product facts: where the defect appeared, what contract failed and, after
 resolution, its `cause`, `solution`, `caused_by` and `fix_sha`. Git remains the history
 of that line and the authority for the implementation diff.
@@ -938,10 +932,7 @@ Current bug status is `open | resolved | superseded | rejected`. A terminal stat
 written only by its transition; each transition's flags are `bugs.py <verb> --help`. A
 reopen is a new record.
 
-Candidate maturity is not stored on the bug. The next candidate's `SPEC.md`
-`## Bug window review` judges each fix and never schedules work; the window rule is in
-`dd-bug-resolution/LINEAGE.md`, and the review step is in `dd-release-definition/SKILL.md`,
-Pick the set, step 7. The release summary's scope is in
+The release summary's scope is in
 `dd-release-implementation/RELEASE-EVENTS.md`.
 
 ## Lesson 1 — a per-caller fix breeds the next caller's bug
@@ -968,12 +959,10 @@ commit.
 
 - Read each touched file's history, the id-line query of `dd-bug-resolution/LINEAGE.md`,
   before proposing a fix, within the cap it sets.
-- Declare `caused_by: <bug-id> | <task-id> | none` per `dd-bug-resolution` LINEAGE.md,
-  Declare `caused_by`. A fix whose `caused_by` names a culprit, or that lands on a unit already fixed
-  in the window, is the REBUILD of that unit in the same lane (`specs/bugs/AGENTS.md`, Resolution).
+- State the cause on the fix commit's `Cause:` line, and the introducing commit, when known, on `Caused-by:`.
 - Prefer a deletion-shaped fix. If the production diff grows, route it through the
   architecture lens.
-- Derive the bug-surface delta from `git show` of the fix commit, found by its `fix(bugs)` or `refactor(bugs)` id line, and report it in review evidence.
+- Derive the bug-surface delta from `git show` of the fix commit, found by its `Cause:` or `(bugs)` id line, and report it in review evidence.
 - Keep one home per definition and let ratchets move downward.
 - Treat an eval BLOCK as a contract failure to diagnose, not a verdict to waive.
 

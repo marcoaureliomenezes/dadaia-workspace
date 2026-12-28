@@ -36,7 +36,7 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 ## 3. Axis 2 — Spec
 
 - Read the candidate's SPEC (`**Status:** Approved`) and the unit's job file (`dd-release-definition` §The job file — tasks).
-- A `wt-change` tree has no SPEC: judge it against the bar in `worktrees/AGENTS.md`; a range outside it is a HIGH SPEC divergence.
+- A `wt-change` tree has no SPEC: its bar, and the rejection of a range outside it, are `worktrees/AGENTS.md` §2's.
 - Does the diff do what they say — nothing more, nothing less?
 - Scope growth beyond the task's declared write set is a finding, even when the code is good.
 - A shape-11 `docs(law)` commit (`dd-gitflow-default` §Commit shapes — each write in its own shape) outside the job's `W:` is accepted only when its body cites the finding and names the file.
@@ -53,10 +53,11 @@ axes are reported side by side with equal weight, so no axis hides another's fin
 - The operator's rule applied as a review axis: a diff that GROWS the feature is a stop —
   a branch, flag, special case, second code path or cross-feature reach-in added by a fix
   is a layer; name it and recommend the replace-don't-layer shape instead.
-- A fix whose `caused_by` is not `none` names a bug or task: inspect the fix of that bug or task (LINEAGE §Read persisted facts); a `fix(bugs)` label where `specs/bugs/AGENTS.md` §Resolution requires a REBUILD is a finding.
+- A fix whose `Caused-by:` line or `caused_by` field names a commit, bug or task: inspect it (LINEAGE §Read persisted facts).
 
 ## 4a. The root-cause and approval bars
 
+- Read the `Symptom:` and `Cause:` a fix's commit body states; an absent or wrong cause is a finding.
 - A fix qualifies only when it reproduces the failure on the executed path, tests for the real reason, fixes the cause and proves it green — a workaround or symptom patch is a finding.
 - `REJECTED` takes a HIGH or CRITICAL finding of one of four classes: behaviour; security or privacy; test strength; SPEC divergence, an acceptance line that fails when exercised. A finding about ritual, a field, a label or wording never rejects.
 - The verdict is the enum `APPROVED`/`REJECTED`: on a worktree per `worktrees/AGENTS.md` §Merges, gates, review; on a PR per `dd-gitflow-default` §3b.

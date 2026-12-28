@@ -1,15 +1,13 @@
 # The bug loop
 
-Register → RED → fix → resolve. A confirmed bug in code the work branch holds uses a hotfix lane;
-after CLOSURE a block-list bug in code only the `wt-rc` holds is fixed on that `wt-rc`;
-other bugs enter the approved release scope through its ordinary job structure.
+RED → fix → review, in the tree that found the defect; a record only for a defect that stays open. The rules are
+the bug law's, `dadaia_workspace/public/scaffold/bugs/AGENTS.md`.
 
-## 1. Register — ask first
+## 1. Record a defect that stays open
 
 A bug is a merged change that reproducibly breaks a documented contract; a failure inside
-an unmerged worktree is rework. Registration starts with a proposal naming the violated
-contract, one reproducing command already run, why the failure is not agent error and its
-severity. `append` runs only after the operator confirms.
+an unmerged worktree is rework. A record exists when the operator asks, when the change that
+found the defect merges without fixing it, or when it reproduces on the published version.
 
 ```bash
 python3 .agents/skills/dd-bug-resolution/scripts/bugs.py append \
@@ -31,21 +29,21 @@ ambiguity or a missing feature.
 
 ## 2. Lineage, then RED
 
-Read the history of each file the `component` names, by the id-line query
-`dd-bug-resolution/LINEAGE.md` names. Inspect each prior fix, the commit whose `fix(bugs): <id>` or
-`refactor(bugs): <id>` line names its bug (the recorded `fix_sha` is only a hint), and blame the production
-lines the new fix replaces. End with `caused_by: <bug-id> | <task-id> | none`, declared per
-`dd-bug-resolution` LINEAGE.md, Declare `caused_by`.
+Read the history of each file the fix touches, by the query
+`dd-bug-resolution/LINEAGE.md` names. Inspect each prior fix and blame the production
+lines the new fix replaces.
 
-A fix whose `caused_by` names a culprit, or that lands on a unit already fixed in the window, is the REBUILD of that unit in the same lane, under `refactor(bugs): <id> — REBUILD <unit>` (`specs/bugs/AGENTS.md`, Resolution); `bugs.py append` prints a REBUILD due on a path, and a REBUILD keeps the regression tests. Then add the lowest-level case that fails for the real cause before production code
-moves; an existing contract test that already goes red on the bug is that case, with no `test(` commit for it. Existing assertions remain contract evidence.
+Then add the lowest-level case that fails for the real cause before production code
+moves, in its own `test(` commit; an existing contract test that already goes red on the bug is that case. Existing assertions remain contract evidence.
 
 ## 3. Fix at the owning seam
 
 Replace the faulty path and let the RED case turn GREEN. Prefer deletion and locality over
-a wrapper around the old behavior. The fix commit's id line is its cite; the rule is `specs/bugs/AGENTS.md`'s, and `resolve` derives `fix_sha` from it; its production numstat is the source for any later diff-direction analysis.
+a wrapper around the old behavior. The fix commit's body carries `Symptom:`, `Cause:` and, when the introducing commit is known, `Caused-by:`; the reviewer reads the stated cause.
 
-## 4. Resolve with persisted facts
+## 4. Resolve a recorded bug
+
+Its fix commit holds a `fix(bugs): <id> — …` line, from which `resolve` derives `fix_sha`.
 
 ```bash
 python3 .agents/skills/dd-bug-resolution/scripts/bugs.py resolve <bug-id> --specs <specs-dir> \

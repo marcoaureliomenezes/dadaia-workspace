@@ -20,7 +20,7 @@ Scope: this file governs only the `specs/` tree of one Spec Context Project.
 
 - The live release's `_RELEASE.json` `phase` reads `IMPLEMENTATION`: `release.py phase` enters it only when the candidate's SPEC and PLAN both carry `**Status:** Approved`.
 - The task is a row of its job file (`rc-<N>/tasks/job<n>.md`), and its declared write set names every file touched.
-- Any item missing: stop and emit the §7 `[SDD BLOCKED]` block naming it. A `wt-hotfix` lane, or a block-list fix on a closed `wt-rc`, needs only its open bug (`specs/bugs/AGENTS.md`, Resolution). A `wt-change` tree needs none of these (`worktrees/AGENTS.md`).
+- Any item missing: stop and emit the §7 `[SDD BLOCKED]` block naming it. A defect fix on a closed `wt-rc` (`specs/bugs/AGENTS.md`, Resolution) and a `wt-change` tree (`worktrees/AGENTS.md`) need none of these.
 
 ## 4. Artifact authority
 
@@ -31,7 +31,7 @@ Scope: this file governs only the `specs/` tree of one Spec Context Project.
 | `releases/<id>/rc-<N>/{SPEC,PLAN}.md`, `rc-<N>/tasks/job<n>.md` (read-only after its closure; archived whole at promote) | `dd-product-engineer` (SPEC), `dd-sw-engineer-sr` (PLAN, job files) |
 | `memory/**` | `dd-product-engineer`; phases and tiers: `memory/AGENTS.md` §1 |
 | `backlog/**` | `dd-product-engineer`; entries exit by `backlog.py exit` (`dd-backlog-definition`) |
-| `bugs/**` | `dd-product-engineer`, `dd-sw-engineer-sr`, by verbs only, after the operator confirms; propose and confirm: `bugs/AGENTS.md` |
+| `bugs/**` | `dd-product-engineer`, `dd-sw-engineer-sr`, by verbs only; when a record is due: `bugs/AGENTS.md` |
 | `audits/**` | the main thread, from the reviewer's audit-lens report; how a finding moves: `audits/AGENTS.md` |
 
 ## 7. Escalation

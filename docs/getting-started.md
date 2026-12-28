@@ -166,8 +166,7 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    `release.py phase CLOSURE --specs <specs-dir>` (no `wt/*` tree or branch open but the `wt-rc`), the
    closure `log` entries, the disposition sweep (`backlog.py exit`, `audit.py
    disposition`/`close`, `bugs.py archive`), artifact GC, and last the memory
-   reconciliation with its derived docs; after CLOSURE a hotfix lane still reaches it by
-   `worktree sync`, in code only the `wt-rc` holds only a block-list bug lands, on the `wt-rc` itself, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
+   reconciliation with its derived docs; after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
    the ledger checks; the work → integration merge is `dd-gitflow-default` step 8's, on the operator's order.
 7. **Continue or promote.** Continue: `release.py new` with the same id stacks the next
    candidate, reopening `DEFINITION`. Promote: merge the integration branch into the
@@ -178,13 +177,12 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    in a backlog lane on that branch, then records the promote and moves the release
    folder to `_archive/`.
 
-A bug is registered once the operator confirms it; a bug in code the work branch holds is fixed in
-a `wt-hotfix-<bug-id>` lane — lineage, a RED new case, root-cause fix, GREEN, then `resolve`, which reads the
-fix from its id line.
+A defect is fixed in the tree that found it: a `test(` commit that fails for the cause, then the fix, its body
+stating `Symptom:` and `Cause:`. A bug record exists only for a defect that stays open.
 
-A change that needs no SPEC (a refactor, a dependency bump, a text fix), no larger than
-one task and touching no public contract, takes a `wt-change-<slug>` lane: tests and code in separate commits,
+A fix or a change that needs no SPEC, fitting one implementer dispatch and one review, with no new verb, flag,
+format or schema, takes a `wt-change-<slug>` lane: tests and code in separate commits,
 one review, one `verify:`.
 
-Any other bug becomes explicit candidate scope; ship refuses it while
+Ship refuses a recorded bug while
 open unless the operator authorizes that exact id and the authorization is recorded.

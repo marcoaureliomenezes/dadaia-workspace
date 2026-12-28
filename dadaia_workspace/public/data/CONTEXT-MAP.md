@@ -37,7 +37,7 @@ One row per registered harness: the `HARNESS_RECORDS` row names it, `.dadaia/.ve
 | `specs/AGENTS.md` | the canon of a specs tree and its status tokens | canon table, status tokens, load order |
 | `specs/releases/AGENTS.md` | candidates, phases, promote | release procedure |
 | `specs/backlog/AGENTS.md` | the operator's demand queue and its exits | `BACKLOG.json` shape, intake gate, dispositions |
-| `specs/bugs/AGENTS.md` | what a bug is and how it is proposed, recorded, resolved | bug procedure and the redaction rule |
+| `specs/bugs/AGENTS.md` | what a bug is, when it is recorded, how it is resolved | bug procedure and the redaction rule |
 | `specs/memory/AGENTS.md` | current product truth and who writes it | atoms, ownership |
 | `specs/ADRs/AGENTS.md` | the decision record | `decisions.jsonl` shape, acceptance |
 | `specs/audits/AGENTS.md` | the periodic three-pillar review | audit procedure, findings, closure |
@@ -57,7 +57,7 @@ One procedure each; a skill that touches a governed area opens its scoped law as
 | `dd-ai-eng-knowhow` | harness literacy and the AI-entity authoring contract | — |
 | `dd-audit-project` | the three-pillar audit and its window | `specs/audits/AGENTS.md` |
 | `dd-backlog-definition` | backlog curation, the intake gate, dispositions | `specs/backlog/AGENTS.md` |
-| `dd-bug-registration` | classify-first bug proposal and its record | `specs/bugs/AGENTS.md` |
+| `dd-bug-registration` | classify-first bug record | `specs/bugs/AGENTS.md` |
 | `dd-bug-resolution` | the seven-phase diagnosing method and the resolve record | `specs/bugs/AGENTS.md` |
 | `dd-cli-library` | CLI idioms, CLI-owned state, the dev-server registry | `.dadaia/AGENTS.md` |
 | `dd-code-review` | the three review axes and the six lenses | `specs/memory/AGENTS.md` |

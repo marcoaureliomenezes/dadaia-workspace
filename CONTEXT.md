@@ -110,10 +110,6 @@ _Avoid_: audit (the three-pillar review), inventory, survey
 A product atom whose sources changed while the atom was not reconciled. Always qualified.
 _Avoid_: stale memory, drift (bare)
 
-**Bug window**:
-The resolved fixes an rc's SPEC judges in its `## Bug window review`. It judges fixes and schedules no work.
-_Avoid_: wave, pile, cause group (retired)
-
 ## Output and doctor
 
 **Handoff**:
