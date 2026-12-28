@@ -69,7 +69,7 @@ def atoms(specs: Path) -> list[Path]:
             f"no {PRODUCT}/ under {specs} — there is no atom to read",
             mkdir_line(product),
         )
-    return sorted(path for path in product.rglob("*.md") if path.name != "index.md")
+    return sorted((p for p in product.rglob("*.md") if p.name != "index.md"), key=Path.as_posix)
 
 
 def feature(path: Path, specs: Path) -> dict[str, Any]:
@@ -143,7 +143,7 @@ def memory_files(specs: Path) -> dict[str, Path]:
     described = set(atoms(specs)) if (specs / PRODUCT).is_dir() else set()
     return {
         feature(path, specs)["slug"] if path in described else path.stem: path
-        for path in sorted((specs / "memory").rglob("*.md"))
+        for path in sorted((specs / "memory").rglob("*.md"), key=Path.as_posix)
         if path.name != "AGENTS.md"
     }
 
