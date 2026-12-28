@@ -476,7 +476,6 @@ def _kind_checks(root: Path, repo: Path, tree: Path, name: str, onto: str, into:
     verdict = partial(_check_approved, root, tree, onto, name)
     job_gate = partial(_gate, tree, onto)
     gate = [ancestor, verdict, job_gate]
-    denylist = partial(_refuse_denylisted, root, tree, onto)
     children, scaffold = partial(open_children, repo, name), partial(_scaffold, tree, name)
     ledgers, specs = (
         partial(_ledgers, root, repo, tree),
@@ -484,14 +483,15 @@ def _kind_checks(root: Path, repo: Path, tree: Path, name: str, onto: str, into:
     )
     tests = lambda: _refuse_implementation_tests(tree, onto, target(root, str(into))[3])  # noqa: E731
     table: dict[str | None, list[Callable[[], object]]] = {
-        "task": [ancestor, tests, denylist, partial(refuse_dirty, into)],
+        "task": [ancestor, tests, partial(refuse_dirty, into)],
         "main": [children, scaffold, *gate],
-        "hotfix": [scaffold, ancestor, denylist, verdict, job_gate],
-        "backlog": [specs, ancestor, denylist, partial(_check_past_ledgers, root, tree, onto, name), ledgers],
-        "change": [scaffold, ancestor, partial(_refuse_implementation_tests, tree, onto, onto), denylist, verdict, job_gate],
+        "hotfix": [scaffold, *gate],
+        "backlog": [specs, ancestor, partial(_check_past_ledgers, root, tree, onto, name), ledgers],
+        "change": [scaffold, ancestor, partial(_refuse_implementation_tests, tree, onto, onto), verdict, job_gate],
         "rc": [children, *gate, ledgers],
     }  # fmt: skip
-    return [partial(refuse_dirty, tree), *table[kind_of(name)]]
+    denylist = partial(_refuse_denylisted, root, tree, onto)
+    return [partial(refuse_dirty, tree), denylist, *table[kind_of(name)]]
 
 
 def _on_target(into: Path, onto: str) -> None:

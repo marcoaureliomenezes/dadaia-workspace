@@ -36,16 +36,16 @@ sources:
 
 ## Merges and gates
 
-- `merge` fast-forwards the checkout of the parent branch: the `wt-rc` tree for a `wt-main`, the `wt-main` tree for a task, the repo for a `wt-rc` or a lane. It asks a clean tree before the checks of the table, and after them that no ignored file would be lost and that the parent checkout is on its branch.
+- `merge` fast-forwards the checkout of the parent branch: the `wt-rc` tree for a `wt-main`, the `wt-main` tree for a task, the repo for a `wt-rc` or a lane. It asks a clean tree and runs the denylist scan before the checks of the table, and after them that no ignored file would be lost and that the parent checkout is on its branch.
 
 | Tree | Lands on | Checks, in order |
 |---|---|---|
 | `wt-main` | its `wt-rc` | no open tree below, scaffold tests, ancestry, review, `verify:` |
 | `wt-rc` | the work branch | no open tree below, ancestry, review, `verify:`, ledgers |
-| `wt-change-<slug>` | the work branch | scaffold tests, ancestry, test separation, denylist, review, `verify:` |
-| `wt-backlog-<slug>` | the work branch | allowed paths, ancestry, denylist, review unless ledger-only, ledgers |
-| `wt-hotfix-<bug-id>`, already open | the work branch | scaffold tests, ancestry, denylist, review, `verify:` |
-| a task, already open | its `wt-main` | ancestry, test separation, denylist, a clean `wt-main`; no review |
+| `wt-change-<slug>` | the work branch | scaffold tests, ancestry, test separation, review, `verify:` |
+| `wt-backlog-<slug>` | the work branch | allowed paths, ancestry, review unless ledger-only, ledgers |
+| `wt-hotfix-<bug-id>`, already open | the work branch | scaffold tests, ancestry, review, `verify:` |
+| a task, already open | its `wt-main` | ancestry, test separation, a clean `wt-main`; no review |
 
 - No open tree below: the fix is the open tree's `merge`.
 - Scaffold tests: git tracks nothing under `tests/tmp/<job-n, slug or bug id>/`; an untracked file does not count. The fix promotes each test into its contract's home; a delete needs the operator's order.
@@ -53,7 +53,6 @@ sources:
 - Test separation: a commit whose subject starts `test(` touches only test paths, any other only source paths. The `tests:` globs come from the branch a change lane lands on, so a lane cannot relax its own; with none declared, a test path sits under a `tests` folder or is named like a test, never inside a dot-folder such as `.github/`.
 - A merge commit is judged by what it changed beyond git's automatic merge, and refused only when that holds both a test and a source path; the fix redoes the tree's commits as ordinary ones, keeping their id lines. Git older than 2.36 cannot read a two-parent merge, so that merge is refused with the same fix.
 - Denylist: a tree whose commits over the base carry a denylisted term or a baseline secret is refused (`dadaia ci push-gate-check --onto <base>`, the pre-push content matcher). The fix names the paths to clean in the unpublished commits, so a fresh verdict must name the new HEAD ([[sdd-gate-v3]]).
-- A `wt-main` or `wt-rc` merge runs no denylist scan; the main thread runs that command over the job's commits before it dispatches the reviewer, by law ([[agent-orchestration]]).
 - Review: the newest reviewer verdict on the branch's commits is a valid `APPROVED` bound to the changed files' content and the commit messages the merge lands. A rebase that leaves both as they were keeps it; a dropped or reworded commit needs a fresh one.
 - A refused review ends in one act: an invalid verdict file its `reports validate`; a `REJECTED` one the fix of its findings, then the reviewer on the new HEAD; no verdict, or one on another diff, the reviewer on HEAD.
 - `verify:` is the line the base's tracked `AGENTS.md` declares, run once in the tree as an argument list, never a shell, with the workspace venv first on `PATH` and no bytecode written. Words split on whitespace, a quote groups one, and a backslash is literal, so a Windows path survives.
