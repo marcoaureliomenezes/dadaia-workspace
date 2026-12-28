@@ -15,7 +15,14 @@ from shutil import rmtree
 from typing import Any
 
 import _clock
-from _audit_check import AUDITS, DISPOSITIONS, FINDINGS, PILLARS, REQUIRED_EVIDENCE
+from _audit_check import (
+    AUDITS,
+    DISPOSITIONS,
+    FINDINGS,
+    GOVERNANCE,
+    PILLARS,
+    REQUIRED_EVIDENCE,
+)
 from _audit_store import (
     SCRIPT,
     append_histo,
@@ -64,10 +71,7 @@ def disposition(specs: Path, audit: str, finding_id: str, values: dict[str, Any]
         )
     for record in records:
         if record.get("id") == finding_id:
-            record["disposition"] = verdict
-            for field in ("release", "reason"):
-                if values.get(field) is not None:
-                    record[field] = values[field]
+            record.update({field: values.get(field) for field in GOVERNANCE})
     write_findings(directory, records)
     return f"[ok] {finding_id} -> {verdict}"
 
