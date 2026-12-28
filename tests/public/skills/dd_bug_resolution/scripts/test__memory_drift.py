@@ -140,6 +140,22 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
     assert json.loads(result.stdout) == {"since": base, "atoms": [], "uncovered": []}
 
 
+def test_an_atom_that_declares_no_sources_covers_nothing(script: Path, repo: Path) -> None:
+    """An atom with no `sources` matches no change, and the package it used to cover is
+    uncovered."""
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(atom, _ATOM.format(slug="alpha", sources=""))
+    _git(repo, "commit", "-aqm", "alpha drops its source")
+    base = _git(repo, "rev-parse", "HEAD")
+    write_text(repo / "dadaia_workspace" / "features" / "alpha" / "core.py", "x = 2\n")
+    _git(repo, "commit", "-aqm", "touch alpha")
+
+    report = json.loads(_run(script, repo, "--since", base, "--json").stdout)
+
+    assert report["atoms"] == []
+    assert "dadaia_workspace/features/alpha" in report["uncovered"]
+
+
 def test_an_unreadable_atom_is_a_refusal_with_the_check_that_names_it(
     script: Path, repo: Path
 ) -> None:
