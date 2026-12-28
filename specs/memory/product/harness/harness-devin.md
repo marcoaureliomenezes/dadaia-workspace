@@ -19,8 +19,9 @@ sources:
 
 - `.devin/hooks.v1.json` runs the hook behaviours ([[agentic-entities]]): the gate before every tool, context injection on each prompt and at session start, and the reaper at session start.
 - Devin reads the gate's `decision: block` and `reason` as they are, so the wrapper translates nothing ([[sdd-gate-v3]]).
+- The library reads no session id from Devin: a session binds by exporting `DADAIA_SESSION_ID` (then `context bind`), or `DADAIA_CONTEXT` alone, into its launching environment.
 - `dadaia certify`'s `devin-live-probe` checks that the `devin` binary answers `--version`, reporting SKIP `UNVERIFIED` when it is absent; no version floor.
 
 ## Dependencies
 
-[[agentic-entities]], [[public-asset-distribution]], [[sdd-gate-v3]], [[workspace-init]].
+[[agentic-entities]], [[public-asset-distribution]], [[sdd-gate-v3]], [[context-management]], [[workspace-init]].
