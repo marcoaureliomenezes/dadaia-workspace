@@ -277,6 +277,26 @@ def test_a_files_lines_print_delete_update_thin_then_the_uncovered_units_add(
     ]
 
 
+def test_a_repo_with_no_code_outside_specs_lists_its_memory(script: Path, tmp_path: Path) -> None:
+    """A specs-only tree cites a name no code holds at either end: nothing to delete."""
+    root = tmp_path / "specs-only"
+    memory = root / "specs" / "memory"
+    memory.mkdir(parents=True)
+    write_text(memory / "ARCHITECTURE.md", "- `old_helper` is cited.\n")
+    _git(root.parent, "init", "-q", root.name)
+    _git(root, "config", "user.email", "fixture@example.invalid")
+    _git(root, "config", "user.name", "fixture")
+    base = _commit(root, "specs only")
+
+    result = _run(script, root, "--since", base)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[1:] == [
+        "  ARCHITECTURE specs/memory/ARCHITECTURE.md",
+        "    READ",
+    ]
+
+
 def test_an_atom_that_declares_no_sources_covers_nothing(script: Path, repo: Path) -> None:
     """An atom with no `sources` matches no change, and the package it used to cover is
     uncovered."""
