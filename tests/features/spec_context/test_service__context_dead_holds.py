@@ -207,6 +207,20 @@ def test_dead_refuses_an_unrecoverable_repo_anywhere_in_the_set_and_touches_noth
     assert store.get("proj").state is ContextState.ALIVE  # type: ignore[union-attr]
 
 
+def test_dead_on_a_context_that_is_not_alive_refuses_and_touches_nothing(tmp_path: Path) -> None:
+    """The record says DEAD: the checkout present stays in place and the record stays as it was."""
+    service, store, repo = _alive(tmp_path)
+    before = replace(store.get("proj"), state=ContextState.DEAD)  # type: ignore[type-var]
+    store.update(before)
+
+    with pytest.raises(ContextStateError, match="is not ALIVE"):
+        service.dead("proj")
+
+    assert (repo / ".git").is_dir() and (repo.parent / "lib" / ".git").is_dir()
+    assert not (tmp_path / "ws" / ".dadaia" / "reaped").exists()
+    assert store.get("proj") == before
+
+
 def test_dead_refuses_an_open_lane_and_passes_once_the_lane_is_paused(tmp_path: Path) -> None:
     """The open lane refuses with the merge fix; the paused files leave nothing for dead to lose."""
     service, store, repo = _alive(tmp_path)

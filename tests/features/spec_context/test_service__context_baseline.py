@@ -402,6 +402,32 @@ def test_the_principal_choice_renders_the_cli_words_inline(
     assert refused.value.fix.endswith(f"and run `{words}` with it")  # type: ignore[attr-defined]
 
 
+def test_baseline_with_no_git_identity_refuses_before_any_write(
+    env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HEAD stays on its branch and no ref moves, locally or on origin."""
+    write_text(tmp_path / "gitconfig", f"{GIT_QUIET_INCLUDE}[user]\n\tuseConfigOnly = true\n")
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.delenv(f"GIT_{role}_NAME", raising=False)
+        monkeypatch.delenv(f"GIT_{role}_EMAIL", raising=False)
+    svc, repo, bare = env
+    _seed(bare, tmp_path / "seed", "main", "develop")
+    _clone_onboarded(bare, repo, identity=False)
+    state = (("symbolic-ref", "HEAD"), ("for-each-ref",))
+    before, heads = [_git(repo, *a) for a in state], _heads(bare)
+    with pytest.raises(ContextStateError, match="git identity unknown"):
+        svc.baseline("proj")
+    assert [_git(repo, *a) for a in state] == before and _heads(bare) == heads
+
+
+def test_baseline_with_no_checkout_is_refused_with_the_context_alive_fix(env) -> None:
+    svc, repo, _bare = env
+    with pytest.raises(ContextStateError, match="no Git repository") as refused:
+        svc.baseline("proj")
+    fix = command(*cli_argv(venv_dir(repo.parents[1])), "context", "alive", "proj")
+    assert str(refused.value).endswith(fix)
+
+
 def test_a_never_onboarded_repo_is_refused_with_the_specs_init_fix(env, tmp_path: Path) -> None:
     """A constitution git would not commit (here: ignored) is
     refused before any write, so HEAD holds one after every anchor — never 'published'
