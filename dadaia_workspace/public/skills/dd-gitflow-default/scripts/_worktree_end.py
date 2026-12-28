@@ -530,8 +530,8 @@ def clean(root: Path, path: str, keep: list[str], drop: bool) -> str:
         return f"cleaned {tree}"
     ahead = int(git(repo, "rev-list", "--count", f"{onto}..{branch(name)}"))
     if ahead:
-        raise Refusal(f"{branch(name)} holds {ahead} unmerged commit(s)",
-                      command(*LAUNCH, "merge", str(tree)))  # fmt: skip
+        land = f"get the review worktrees/AGENTS.md asks of this diff, if any, then run `{inline(*LAUNCH, 'merge', str(tree))}`"  # fmt: skip
+        raise Refusal(f"{branch(name)} holds {ahead} unmerged commit(s)", act("agent", land))
     refuse_dirty(tree)
     _remove(repo, tree, onto, name, _kept(tree, "clean", keep, drop))
     return f"cleaned {tree}"
