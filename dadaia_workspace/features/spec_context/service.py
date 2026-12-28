@@ -158,13 +158,18 @@ def hook_state(installed: Path, source: str) -> tuple[HookState, str]:
     return (HookState.STALE if ours else HookState.DIFFERS), ""
 
 
+#: The suffix a hook that is not the library's is renamed to before a forced install.
+_SET_ASIDE = {HookState.UNREADABLE: "unreadable", HookState.DIFFERS: "disabled"}
+
+
 def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
     """Copy every ``INSTALLED_GIT_HOOKS`` row into :func:`git_hooks_dir`; the ONE installer.
     A hook is written when absent or an
-    earlier shipped version (:func:`hook_state`), or with *force*, which also sets what it
-    cannot read aside as ``<hook>.unreadable``; a shipped version of a ``RETIRED_GIT_HOOKS`` row
-    is set aside as ``<hook>.disabled``, which git never runs; the operator's own hook is never
-    overwritten or removed (HOOKS-DRIFT-1 names it).
+    earlier shipped version (:func:`hook_state`), or with *force*, which first sets the
+    operator's own hook aside as ``<hook>.disabled`` and one it cannot read as
+    ``<hook>.unreadable``, replacing an earlier copy; a shipped version of a
+    ``RETIRED_GIT_HOOKS`` row is set aside as ``<hook>.disabled``, which git never runs.
+    Without *force* the operator's own hook is left alone (HOOKS-DRIFT-1 names it).
     Returns the paths written or removed; raises NotAGitRepositoryError off a git repo."""
     hooks_dir = git_hooks_dir(repo_root)
     if hooks_dir is None:
@@ -181,8 +186,8 @@ def install_git_hooks(repo_root: Path, *, force: bool = False) -> list[Path]:
         dest = hooks_dir / target
         state, _ = hook_state(dest, source)
         if force or state in (HookState.ABSENT, HookState.STALE):
-            if state is HookState.UNREADABLE:  # copyfile opens its target: set aside what cannot be
-                platform.replace(dest, dest.with_name(f"{dest.name}.unreadable"))
+            if suffix := _SET_ASIDE.get(state):  # copyfile writes into its target
+                platform.replace(dest, dest.with_name(f"{dest.name}.{suffix}"))
             shutil.copyfile(workspace_layout.public_scripts_dir() / source, dest)
             platform.make_executable(dest)
             written.append(dest)

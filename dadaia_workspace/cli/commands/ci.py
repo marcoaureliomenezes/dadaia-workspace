@@ -185,7 +185,9 @@ def push_gate_check(
 
 @app.command("install-hook")
 def install_hook(
-    force: bool = typer.Option(False, "--force", help="Overwrite existing git hooks."),
+    force: bool = typer.Option(
+        False, "--force", help="Replace an existing hook, keeping yours as <hook>.disabled."
+    ),
     repo: Path | None = typer.Option(None, "--repo", help="Target repo. Default: cwd's repo."),
 ) -> None:
     """Install the pre-push gate and remove a retired hook the library shipped."""
