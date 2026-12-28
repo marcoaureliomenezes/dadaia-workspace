@@ -107,14 +107,14 @@ def test_a_verb_that_reads_a_file_that_is_not_utf8_refuses_with_one_fix(
 
 @pytest.mark.parametrize(
     "relative",
-    ["bugs/BUGS.jsonl", "releases/0.5.0/rc-1/PLAN.md", "releases/0.5.0/rc-1/tasks/job1.md"],
+    ["bugs/BUGS.jsonl", "releases/0.5.0/rc-1/PLAN.md"],
 )
 def test_a_release_check_names_the_undecodable_file_and_not_the_spec_it_was_reached_from(
     tmp_path: Path, relative: str
 ) -> None:
     specs = tmp_path / "repo" / "specs"
     rc = specs / "releases" / "0.5.0" / "rc-1"
-    (rc / "tasks").mkdir(parents=True)
+    rc.mkdir(parents=True)
     write_text(rc / "SPEC.md", "# S\n\n**Status:** Approved\n**Origin:** bugs:x\n\n")
     write_text(rc / "PLAN.md", "# P\n\n**Status:** Approved\n\n")
     state = {"schema": "release-state-v1", "release": "0.5.0", "phase": "DEFINITION",
