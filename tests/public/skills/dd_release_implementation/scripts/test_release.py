@@ -589,7 +589,7 @@ def test_the_first_memory_run_at_the_implementation_phase_commit_records_its_ent
     _git(root, "commit", "-q", "-m", "chore(release): rc-1 phase IMPLEMENTATION")
     head = _git(root, "rev-parse", "HEAD")
 
-    result = _memory(script, root, specs, reviewed="", changed="")
+    result = _memory(script, root, specs, reviewed="alpha", changed="")
 
     assert result.returncode == 0, result.stderr
     entries = [e for e in _log(specs) if e["kind"] == "memory"]
@@ -690,10 +690,10 @@ def test_memory_accepts_the_atom_written_in_the_window_for_a_unit_that_predates_
     write_text(specs / "releases/0.5.0/milestone.md", "x\n")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "chore(release): rc-1 phase IMPLEMENTATION")
-    refused = _memory(script, root, specs, reviewed="", changed="")
+    refused = _memory(script, root, specs, reviewed="alpha", changed="")
     _cover(root, specs, "beta")
 
-    result = _memory(script, root, specs, reviewed="", changed="beta")
+    result = _memory(script, root, specs, reviewed="alpha", changed="beta")
 
     assert refused.returncode == 1 and "beta" in refused.stderr
     assert result.returncode == 0, result.stderr
