@@ -6,12 +6,11 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from _bugs_check import OPEN
 from _git import git
 from _grammar import STATE, candidate_number
 from _jsonl import parse_object
 from _platform import act, command, is_link, read_text
-from _specs import check_release, parse
+from _specs import check_release
 from _worktree_git import (
     flow_for,
     locked_add,
@@ -40,19 +39,6 @@ def _refuse_symlink(root: Path, repo_name: str) -> None:
     for part in (tree_path(root, ""), tree_path(root, repo_name)):
         if is_link(part):
             raise Refusal(f"{part} is a symlink", command("rm", str(part)))
-
-
-def _refuse_unopened_bug(main: Path, work: str, bug: str) -> None:
-    """A hotfix lane is the fix of one bug the main repo's ledger holds open on *work*."""
-    try:
-        found = parse(git(main, "show", f"{work}:specs/bugs/BUGS.jsonl", check=False))
-    except ValueError:
-        found = []
-    if not any(r.get("id") == bug and r.get("status") == OPEN for r in found):
-        known = any(r.get("id") == bug for r in found)
-        what = "the regression as a new bug" if known else f"bug {bug}"
-        raise Refusal(f"no open bug record {bug} on {work}",
-                      act("operator", f"confirm {what} (dd-bug-registration §2)"))  # fmt: skip
 
 
 def _refuse_unready(root: Path, main: Path, version: str, rc: str) -> None:
@@ -97,13 +83,15 @@ def new(root: Path, repo_name: str, name: str) -> Path:
     version = work_version(repo, flow)
     if match["v"] != version:
         raise not_a_name(name, version)
+    if match["bug"]:
+        change = f"{version}/wt-change-{match['bug']}"
+        raise Refusal("new opens no hotfix tree: a fix takes a change tree",
+                      command(*LAUNCH, "new", repo.name, change))  # fmt: skip
     start = base_of(name, flow["work"]) or ""
     if not git(repo, "branch", "--list", start).strip():  # a tree is cut from its parent's branch
         raise Refusal(f"no {start} branch", command(*LAUNCH, "new", repo.name, start.removeprefix("wt/")))  # fmt: skip
     if kind_of(name) == "main":
         _refuse_unready(root, root / "repos" / flow["main"], version, match["rc"])
-    if match["bug"]:
-        _refuse_unopened_bug(root / "repos" / flow["main"], start, match["bug"])
     tree = tree_path(root, repo_name, name)
     require(repo, tree, name, "absent")  # a branch, a folder or a paused bundle holds the name
     made = absent_levels(root, repo_name, name)

@@ -188,7 +188,7 @@ def check_ref_policy(
             else act(
                 "agent",
                 f"open a tree for this change with {platform.inline(*cli_words(None, 'worktree', 'new', repo))} "
-                "and the name of a live job, a backlog slug, a hotfix bug id or a change slug, then land the change "
+                "and the name of a live job, a backlog slug or a change slug, then land the change "
                 "through that tree's merge",
             )
         )

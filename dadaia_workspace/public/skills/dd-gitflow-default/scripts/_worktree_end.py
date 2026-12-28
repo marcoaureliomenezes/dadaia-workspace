@@ -263,8 +263,7 @@ def _gate(tree: Path, work: str) -> None:
                 sync = inline(*cli_words(root, "worktree", "sync", str(tree)))
                 tail = (
                     "commit the fix in this worktree when a reconcile commit is at fault or only this release's job code fails"
-                    " (register that bug first, specs/bugs/AGENTS.md §2), or through a"
-                    f" wt-hotfix lane when the work branch's verify: fails too, then `{sync}`"
+                    f", or through a wt-change tree when the work branch's verify: fails too, then `{sync}`"
                 )
             case _:
                 tail = "commit the fix in this worktree"

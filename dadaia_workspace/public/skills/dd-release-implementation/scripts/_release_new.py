@@ -16,7 +16,7 @@ from _platform import act, is_link, quote, write_text
 from _refusal import Refusal
 from _release_schema import SCRIPT, State, next_candidate, read_state
 from _release_store import validated
-from _release_tree import BUG_WINDOW, tree_findings
+from _release_tree import tree_findings
 
 SPEC_STUB = """\
 # SPEC — Release: {release_id}
@@ -28,11 +28,6 @@ SPEC_STUB = """\
 **Origin:** {origin}
 
 ---
-
-{bug_window}
-
-(Read the prior candidate's `## Bug window review`, then inspect each resolved record's
-fix, found by its `fix(bugs)` or `refactor(bugs)` line, as `dd-bug-resolution/LINEAGE.md` defines.)
 
 ## 1. Problem
 
@@ -146,7 +141,7 @@ def new_release(specs: Path, release_id: str, today: str, origin: str) -> Path:
     try:
         if not drafted:
             write_text(spec, SPEC_STUB.format(release_id=release_id, today=today, origin=origin,
-                scope=seeded_scope(specs, origin), bug_window=BUG_WINDOW))  # fmt: skip
+                scope=seeded_scope(specs, origin)))  # fmt: skip
         replace(release_dir / STATE, text)
     except BaseException:
         if made:
