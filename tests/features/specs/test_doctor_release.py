@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from dadaia_workspace.core.cli_line import shell_line
 from dadaia_workspace.core.skill_owner import load_owner
 from dadaia_workspace.features.specs.doctor import SpecsDoctor
 from dadaia_workspace.features.specs.doctor_common import resolve_active_release
@@ -64,6 +65,45 @@ def test_the_doctor_demands_no_memory_record_at_closure(tmp_path: Path) -> None:
     specs = _specs(tmp_path, "CLOSURE", [])
 
     assert [f for f in _check(specs) if "`kind: memory`" in f["message"]] == []
+
+
+@pytest.mark.parametrize(
+    ("stamp", "accepted"),
+    [("2026-09-22T09:59:59Z", False), (_IMPLEMENTED, True)],
+    ids=["older", "same-second"],
+)
+def test_ship_demands_a_memory_record_stamped_at_or_after_implemented(
+    tmp_path: Path, stamp: str, accepted: bool
+) -> None:
+    """An older pass does not cover what ships; one in the same second does."""
+    specs = _specs(tmp_path, "CLOSURE", [_entry(stamp)])
+    write_text(
+        specs / "releases/0.5.0/rc-1/SPEC.md",
+        "# S\n\n**Status:** Approved\n**Origin:** operator-demand\n",
+    )
+
+    result = _run("ship", "--specs", str(specs))
+
+    run = (sys.executable, str(_SCRIPT))
+    where = ("--specs", str(specs.resolve()))
+    fix = (
+        f"fix: Agent action: run `{shell_line(*run, 'drift', *where)}`, judge its worklist, then run "
+        f"`{shell_line(*run, 'memory', *where)}` with the atom slugs the memory pass reviewed as "
+        "--reviewed and changed as --changed"
+    )
+    fixes = [line for line in result.stderr.splitlines() if line.startswith("fix: ")]
+    assert (result.returncode, fixes) == ((0, []) if accepted else (1, [fix])), result.stderr
+
+
+def test_ship_refuses_what_check_refuses(tmp_path: Path) -> None:
+    """A current memory record never clears `check`'s own error: `ship` prints its fix."""
+    specs = _specs(tmp_path, "CLOSURE", [_entry(_IMPLEMENTED)])  # its SPEC names no Origin
+    [error] = [f for f in _check(specs) if f["verdict"] == "error"]
+
+    result = _run("ship", "--specs", str(specs))
+
+    fixes = [line for line in result.stderr.splitlines() if line.startswith("fix: ")]
+    assert (result.returncode, fixes) == (1, [f"fix: {error['fix']}"]), result.stderr
 
 
 def test_a_live_release_in_implementation_missing_its_trio_is_one_finding(tmp_path: Path) -> None:
