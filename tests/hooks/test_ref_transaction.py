@@ -70,6 +70,22 @@ def test_the_creation_fix_is_the_kernels_command_on_every_host(
     assert capsys.readouterr().err == f"{_BLOCKED}\nfix: {line}\n"
 
 
+@pytest.mark.parametrize("name", ["0.5.0/rc-1/job-1/wt-task-001", "0.5.0/wt-hotfix-x"])
+def test_the_creation_fix_of_a_name_new_does_not_open_offers_no_new(
+    name: str,
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    caps = oslib.detect(sys.platform)
+    venv = _venv(tmp_path, "venv", caps)
+    monkeypatch.setattr(sys, "prefix", str(venv))
+    assert ref_transaction.main(f"{_ZERO} {_SHA} refs/heads/wt/{name}\n".encode()) == 1
+    line = oslib.command(str(oslib.venv_tool(venv, "dadaia", caps)), "worktree", "list", caps=caps)
+    assert capsys.readouterr().err.splitlines()[-1] == f"fix: {line}"
+
+
 def test_without_a_cli_the_fix_is_the_reinstall(
     repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

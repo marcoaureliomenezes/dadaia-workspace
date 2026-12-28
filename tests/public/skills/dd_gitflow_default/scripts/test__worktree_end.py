@@ -204,10 +204,11 @@ def test_a_finished_task_merge_rerun_refuses_and_offers_no_new(root: Path) -> No
     assert _line(rerun) == _a_listed_path()
 
 
+@pytest.mark.parametrize("name", [NEW_TASK, HOTFIX])
 def test_merge_of_a_path_with_no_tree_and_no_branch_refuses_and_offers_no_new(
-    root: Path,
+    root: Path, name: str
 ) -> None:
-    result = run(root, "merge", str(root / f"worktrees/r/{NEW_TASK}"))
+    result = run(root, "merge", str(root / f"worktrees/r/{name}"))
     assert result.returncode == 1 and "merged" not in result.stdout
     assert _line(result) == _a_listed_path()
 
