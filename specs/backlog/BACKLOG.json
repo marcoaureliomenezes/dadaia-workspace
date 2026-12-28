@@ -514,6 +514,14 @@
       "status": "idea",
       "description": "On request, the skill scores the user's project against a ruler that project keeps, and gives the scores in a report.\nIt has no standing cycle: an audit or a scorecard runs when the operator asks (ADR 0287 (8)).\nIt restores the feature that the exit of `audit-project-scorecard-cycle` on 2026-12-28 dropped with the cycle.",
       "provenance": "Scope grill 2026-10-11 (operator, verbatim): 'Scorecard p\u00fablico gen\u00e9rico (Recommended)'; Destination 0.6.0, operator 2026-10-18 (grill roadmap-050 Q2/Q8)"
+    },
+    {
+      "id": "docs-cite-the-nine-forensic-metrics-heading",
+      "title": "`docs/concepts.md` and `llms-full.txt` cite the bug pillar's metrics by the heading that exists",
+      "opened": "2026-12-28",
+      "status": "idea",
+      "description": "`docs/concepts.md:59` and its copy `llms-full.txt:331` cite the heading \"The nine forensic metrics\" of `dd-audit-project/PILLAR-BUGS.md`.\nThat file lists eight, under \"The eight forensic metrics\" (line 22).",
+      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: reviews of items 17 and 18"
     }
   ]
 }
