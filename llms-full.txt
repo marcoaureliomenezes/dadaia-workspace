@@ -747,8 +747,8 @@ cd demo
 ```
 
 After the 3b first pass (below), publish and file the first entry in a backlog lane,
-the worktree `<v>/wt-backlog-<slug>` — besides `specs/audits/`, only `context create` (the `--repo` clone) and the first `specs init` write
-`specs/` directly (ADR 0154). `V` is the work branch's version, read from the repo:
+the worktree `<v>/wt-backlog-<slug>` — besides `specs/audits/`, only `specs init`, `specs upgrade` and `doctor --fix` write
+`specs/` directly (ADR 0154); `context create` (the `--repo` clone) clones and installs the hook. `V` is the work branch's version, read from the repo:
 
 ```bash
 V=$(git -C "repos/$SLUG" branch --list 'feature/*' --format='%(refname:short)' | sed 's|^feature/||')
@@ -832,7 +832,8 @@ id, else `DADAIA_CONTEXT`, never the cwd: sitting inside a repository is not a b
 
 `doctor` is the one instance validator; three sections run in fixed order —
 `workspace`, `specs`, `ledgers`. Every finding prints as one `<CODE> <verdict>
-<message>` line, every error-class finding carries one fix line (its forms are the root `AGENTS.md` map's
+<message>` line, every error-class finding
+but an invalid `.dadaiaignore` line carries one fix line (its forms are the root `AGENTS.md` map's
 *What is enforced* section), and any error-class finding exits 1. There is no score: the findings and the exit code are the
 run. `--fix` moves slop to `.dadaia/reaped/`; a TTL expiry acts by zone class, an OUTPUT
 entry held, an EPHEMERAL one deleted.
@@ -841,9 +842,9 @@ entry held, an EPHEMERAL one deleted.
 
 `backlog.py new` appends one entry, born `idea`, to `specs/backlog/BACKLOG.json`'s
 `active[]` — the stack the operator picks from; from the workspace root `--specs` names the
-context's specs tree, since no `specs/` sits at or above the cwd. The script is the
-document's one writer and validator: every write validates the bytes it is about to
-commit. An entry is the operator's demand, or the one line a review or an implementation names, and
+context's specs tree, since no `specs/` sits at or above the cwd. The script adds and exits
+entries and validates the bytes of each write; a later status of a live entry is a hand edit
+that `backlog.py check` validates. An entry is the operator's demand, or the one line a review or an implementation names, and
 the document is written in a `<v>/wt-backlog-<slug>` lane.
 
 ## 6. The first release
