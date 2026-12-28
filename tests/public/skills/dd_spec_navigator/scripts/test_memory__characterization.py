@@ -98,4 +98,12 @@ def test_drift_pins_exit_and_output(tmp_path: Path) -> None:
             }
         ],
         "uncovered": [],
+        "files": [
+            {
+                "slug": "alpha",
+                "path": "specs/memory/product/platform/alpha.md",
+                "delete": [],
+                "thin": [],
+            }
+        ],
     }

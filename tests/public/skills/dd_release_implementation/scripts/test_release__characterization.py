@@ -111,7 +111,19 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
     state.write_bytes(_bytes(initial))
 
     drift = _run(script, repo, "drift", "--json", "--specs", str(specs))
-    drift_report = {"since": base, "atoms": [], "uncovered": []}
+    drift_report = {
+        "since": base,
+        "atoms": [],
+        "uncovered": [],
+        "files": [
+            {
+                "slug": "alpha",
+                "path": "specs/memory/product/platform/alpha.md",
+                "delete": [],
+                "thin": [],
+            }
+        ],
+    }
     assert (drift.returncode, drift.stdout, drift.stderr) == (
         0,
         json.dumps(drift_report, indent=2) + "\n",
@@ -123,10 +135,10 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
         "ts": _NOW,
         "agent": "release.py memory",
         "kind": "memory",
-        "text": f"Memory reconciled over {base}..{base[:12]}: 0 reviewed, 0 changed.",
+        "text": f"Memory reconciled over {base}..{base[:12]}: 1 reviewed, 0 changed.",
         "since": base,
         "until": base,
-        "reviewed": [],
+        "reviewed": ["alpha"],
         "changed": [],
     }
     remembered = {**initial, "log": [memory_entry]}
@@ -134,7 +146,7 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
         script,
         repo,
         "memory",
-        "--reviewed=",
+        "--reviewed=alpha",
         "--changed=",
         "--specs",
         str(specs),
