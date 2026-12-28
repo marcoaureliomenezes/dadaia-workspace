@@ -43,7 +43,7 @@ def _specs(tmp_path: Path, plan: str, *, plan_status: str = "Approved") -> Path:
     release = specs / "releases" / "0.5.0"
     (release / "rc-1").mkdir(parents=True)
     for name, body in (
-        ("SPEC.md", "**Origin:** operator-demand\n\n## Bug window review\n"),
+        ("SPEC.md", "**Origin:** operator-demand\n"),
         ("PLAN.md", plan),
     ):
         status = plan_status if name == "PLAN.md" else "Approved"
@@ -183,7 +183,7 @@ def test_origin_trace_reads_the_closure_summary_instead_of_derived_ledger_fields
     specs = _specs(tmp_path, _GOOD)
     state = specs / "releases/0.5.0/_RELEASE.json"
     write_text(specs / "releases/0.5.0/rc-1/SPEC.md", "# S\n\n**Status:** Approved\n**Origin:** backlog:a-real-entry; bugs:still-broken,already-fixed\n"
-        "\n## Bug window review\n")  # fmt: skip
+        "")  # fmt: skip
     summary = {
         "ts": "2026-01-02T00:00:00Z",
         "agent": "closer",
@@ -211,7 +211,7 @@ def test_an_untraced_origin_id_is_an_error_only_once_the_closure_summary_is_logg
     state = specs / "releases/0.5.0/_RELEASE.json"
     write_text(
         specs / "releases/0.5.0/rc-1/SPEC.md",
-        "# S\n\n**Status:** Approved\n**Origin:** bugs:half-written\n\n## Bug window review\n",
+        "# S\n\n**Status:** Approved\n**Origin:** bugs:half-written\n",
     )
     summary = {"ts": "2026-01-02T00:00:00Z", "agent": "closer", "kind": "summary",
                "text": "delivered: none; carried: none; backlog exits: none"}  # fmt: skip

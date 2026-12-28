@@ -405,7 +405,10 @@ def test_each_refusal_fix_keeps_the_chosen_disposition(
     [fix] = _fix_lines(done)
     assert "delivered" not in fix and "<" not in fix
     if disposition == "to-bug":
-        assert fix == "fix: Operator action: confirm an-idea as a bug (dd-bug-registration §2)"
+        assert fix == (
+            "fix: Agent action: record an-idea as a bug (dd-bug-registration §2), then rerun this"
+            " exit with --reason naming its id"
+        )
         assert _histo(specs) == []
         return
     if fix.startswith(("fix: Agent action:", "fix: Operator action:")):

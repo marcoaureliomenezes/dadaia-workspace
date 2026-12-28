@@ -76,7 +76,7 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
     candidate.mkdir(parents=True)
     write_text(
         candidate / "SPEC.md",
-        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n\n## Bug window review\n",
+        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n",
     )
     write_text(candidate / "PLAN.md", f"# PLAN\n\n**Status:** Approved\n\n{PLAN}")
     archive = specs / "releases/_archive"

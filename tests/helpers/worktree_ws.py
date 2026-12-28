@@ -117,7 +117,7 @@ def make_workspace(root: Path) -> Path:
     git(repo, "init", "-q")
     write_text(
         rel / "SPEC.md",
-        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n\n## Bug window review\n",
+        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n",
     )
     write_text(
         rel / "PLAN.md",
@@ -165,7 +165,7 @@ def associate(root: Path, spec: str, slugs: tuple[str, ...] = ("a",)) -> None:
     spec_md = root / "repos/r/specs/releases/0.5.0/rc-1/SPEC.md"
     write_text(
         spec_md,
-        f"# SPEC\n\n**Status:** {spec}\n\n**Origin:** operator-demand\n\n## Bug window review\n",
+        f"# SPEC\n\n**Status:** {spec}\n\n**Origin:** operator-demand\n",
     )  # a SPEC `release.py check` passes
     git(root / "repos/r", "commit", "-qam", "spec", "--allow-empty")
     git(root / "repos/r", "branch", "-f", "feature/0.5.0")
@@ -224,10 +224,17 @@ def _parent(name: str) -> str:
 
 
 def open_tree(root: Path, name: str) -> Path:
-    """The tree *name* opened by `new`, which must succeed."""
+    """The tree *name* opened by `new`, which must succeed; a hotfix tree, which `new` refuses, is
+    added by git under the same lock, as one already open."""
+    tree = root / "worktrees/r" / name
+    version, leaf = name.split("/", 1)
+    if leaf.startswith("wt-hotfix-"):
+        git(root / "repos/r", "worktree", "add", "-q", "--lock", "--reason", f"dadaia:{name}",
+            "-b", f"wt/{name}", str(tree), f"feature/{version}")  # fmt: skip
+        return tree
     created = run(root, "new", "r", name)
     assert created.returncode == 0, created.stderr
-    return root / "worktrees/r" / name
+    return tree
 
 
 PLUMBING = ("--no-renames", "--no-ext-diff", "--no-color", "--full-index")

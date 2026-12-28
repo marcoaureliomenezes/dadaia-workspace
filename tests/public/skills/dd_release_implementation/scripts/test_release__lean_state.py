@@ -70,8 +70,7 @@ def _write_release(
     tasks.mkdir(parents=True)
     write_text(
         candidate.joinpath("SPEC.md"),
-        "# SPEC\n\n**Status:** Approved\n**Origin:** operator-demand\n\n"
-        "## Bug window review\n\n## 1. Problem\n",
+        "# SPEC\n\n**Status:** Approved\n**Origin:** operator-demand\n\n## 1. Problem\n",
     )
     second_path = "src/a.py" if overlap else "src/b.py"
     write_text(
@@ -134,7 +133,6 @@ def test_new_spec_uses_the_seven_approved_default_sections(script: Path, tmp_pat
         if line.startswith("## ")
     ]
     assert headings == [
-        "## Bug window review",
         "## 1. Problem",
         "## 2. Measurable Goals",
         "## 3. Non-goals",

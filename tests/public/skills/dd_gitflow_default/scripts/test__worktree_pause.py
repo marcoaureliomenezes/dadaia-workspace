@@ -77,9 +77,6 @@ def _requires(repo: Path, bundle: Path) -> str:
 @pytest.mark.parametrize("name", [BACKLOG, RC, HOTFIX, CHANGE])
 def test_pause_then_resume_restores_the_branch_tip_and_tree(root: Path, name: str) -> None:
     repo = root / "repos/r"
-    if name == HOTFIX:  # a hotfix lane is the fix of one open bug on the work branch, never pushed
-        commit(repo, "specs/bugs/BUGS.jsonl", '{"id": "a-bug", "status": "open"}\n')
-        git(repo, "push", "-q", "origin", "feature/0.5.0")
     tree = open_tree(root, name)
     tip = commit(tree, "specs/notes.md", "kept\n")
     snapshot = git(tree, "rev-parse", "HEAD^{tree}")

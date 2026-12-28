@@ -959,15 +959,8 @@ def _wt_symlink(root: Path) -> list[str]:
     return ["new", "r", _RC]
 
 
-def _wt_unopened_bug(root: Path) -> list[str]:
+def _wt_hotfix_name(root: Path) -> list[str]:
     return ["new", "r", "0.5.0/wt-hotfix-bugx"]
-
-
-def _wt_bug_confirmed(root: Path) -> None:
-    repo = root / "repos" / "r"
-    wt.git(repo, "switch", "-q", "feature/0.5.0")
-    wt.commit(repo, "specs/bugs/BUGS.jsonl", '{"id": "bugx", "status": "open"}\n')
-    wt.git(repo, "switch", "-q", "-")
 
 
 def _wt_rc_gone(root: Path) -> list[str]:
@@ -1205,10 +1198,10 @@ _WORKTREE: dict[str, tuple[WtCase | Skip, ...]] = {
     "_worktree_new.new": (
         _wt_agent_reruns(_wt_bad_name, lambda root: ["new", "r", _RC]),
         _wt_agent_reruns(_wt_other_version, lambda root: ["new", "r", _RC]),
+        WtCase(_wt_hotfix_name, then=["list"]),
         WtCase(_wt_no_start),
     ),
     "_worktree_new._refuse_symlink": (WtCase(_wt_symlink),),
-    "_worktree_new._refuse_unopened_bug": (WtCase(_wt_unopened_bug, _wt_bug_confirmed),),
     "_worktree_new._refuse_unready": (
         WtCase(_wt_rc_gone),
         WtCase(_wt_state_not_an_object, _wt_state_repaired),

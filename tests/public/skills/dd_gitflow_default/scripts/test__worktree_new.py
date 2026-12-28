@@ -306,6 +306,7 @@ def test_an_old_grammar_or_foreign_name_refuses(root: Path, name: str) -> None:
     result = _run(root, "new", "r", name)
     assert result.returncode == 1 and not (root / "worktrees/r").exists()
     assert "0.5.0/rc-<N>/job-<n>/wt-main" in result.stderr  # the refusal teaches the hierarchy
+    assert "wt-hotfix-<bug>" not in result.stderr
 
 
 def _script() -> str:
@@ -433,30 +434,11 @@ def test_the_one_venv_imports_the_checkout_it_runs_from() -> None:
     assert not (checkout / ".venv").exists()
 
 
-def _bug_record(root: Path, status: str | None) -> None:
-    """Work branch `feature/0.5.0` carries no rc and *status*'s one bug record (`None`: none)."""
+def _no_rc(root: Path) -> None:
+    """The work branch holds no release folder."""
     repo = root / "repos/r"
-    _git(repo, "checkout", "-q", "feature/0.5.0")
     _git(repo, "rm", "-rq", "specs/releases")
-    if status:
-        commit(repo, "specs/bugs/BUGS.jsonl", f'{{"id": "a-block-bug", "status": "{status}"}}\n')
     _git(repo, "commit", "-qm", "no rc", "--allow-empty")
-
-
-def test_a_hotfix_job_opens_with_no_rc_and_lands_on_the_work_branch(root: Path) -> None:
-    """A block-list bug is fixed as its own job — `new <repo> <v>/wt-hotfix-<bug-id>` cuts it
-    from the work branch with no rc SPEC, and its merge runs the same review and job gate."""
-    _bug_record(root, "open")
-    repo, name = root / "repos/r", "0.5.0/wt-hotfix-a-block-bug"
-    opened = _run(root, "new", "r", name)
-    assert (opened.returncode, opened.stdout) == (0, f"[ok] {root / 'worktrees/r' / name}\n")
-    assert _git(repo, "rev-parse", "wt/" + name) == _git(repo, "rev-parse", "feature/0.5.0")
-    assert f"locked dadaia:{name}" in _git(repo, "worktree", "list", "--porcelain").splitlines()
-    tree = root / "worktrees/r" / name
-    approve(root, commit(tree, "src/fix.py"))
-    landed = _run(root, "merge", str(tree))
-    assert landed.returncode == 0, landed.stderr
-    assert (repo / "src/fix.py").is_file() and not tree.exists()
 
 
 CHANGE = "0.5.0/wt-change-a-small-change"
@@ -475,7 +457,7 @@ def _committed(tree: Path, subject: str, *rels: str) -> str:
 def test_a_change_tree_opens_with_no_rc_and_lands_on_the_work_branch_only_reviewed(
     root: Path,
 ) -> None:
-    _bug_record(root, None)
+    _no_rc(root)
     repo, tree = root / "repos/r", root / "worktrees/r" / CHANGE
     opened = _run(root, "new", "r", CHANGE)
     assert (opened.returncode, opened.stdout) == (0, f"[ok] {tree}\n"), opened.stderr
@@ -522,7 +504,7 @@ def test_a_change_tree_opens_with_no_rc_and_lands_on_the_work_branch_only_review
 def test_a_change_tree_keeps_test_and_source_in_separate_commits(
     root: Path, subject: str, rels: tuple[str, ...], error: str, fix: str
 ) -> None:
-    _bug_record(root, None)
+    _no_rc(root)
     assert _run(root, "new", "r", CHANGE).returncode == 0
     tree = root / "worktrees/r" / CHANGE
     head = _committed(tree, subject, *rels)
@@ -537,15 +519,10 @@ def test_a_change_tree_keeps_test_and_source_in_separate_commits(
     assert tree.is_dir()
 
 
-@pytest.mark.parametrize("status", [None, "resolved"], ids=["no-record", "resolved"])
-def test_a_hotfix_job_needs_its_open_bug_record_on_the_work_branch(
-    root: Path, status: str | None
-) -> None:
-    _bug_record(root, status)
+def test_new_refuses_a_hotfix_name_and_names_the_change_tree(root: Path) -> None:
     refused = _run(root, "new", "r", "0.5.0/wt-hotfix-a-block-bug")
-    assert refused.returncode == 1 and "a-block-bug" in refused.stderr
-    act = "confirm bug a-block-bug" if status is None else "confirm the regression as a new bug"
-    assert _fixes(refused) == [f"fix: Operator action: {act} (dd-bug-registration §2)"]
+    assert refused.returncode == 1
+    assert _fixes(refused) == [f"fix: {_script()} new r 0.5.0/wt-change-a-block-bug"]
     assert not (root / "worktrees/r/0.5.0").exists()
 
 

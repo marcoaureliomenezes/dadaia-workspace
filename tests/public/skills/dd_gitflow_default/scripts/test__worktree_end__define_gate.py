@@ -76,6 +76,5 @@ def test_an_rc_merge_runs_the_job_gate(tmp_path: Path) -> None:
     assert fixes(refused) == [
         f"fix: Agent action: make `python scripts/ci.py job` exit 0 in {tree} and commit the fix"
         " in this worktree when a reconcile commit is at fault or only this release's job code fails"
-        " (register that bug first, specs/bugs/AGENTS.md §2), or through a wt-hotfix lane when"
-        f" the work branch's verify: fails too, then `{sync}`"
+        f", or through a wt-change tree when the work branch's verify: fails too, then `{sync}`"
     ]

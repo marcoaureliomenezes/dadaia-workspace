@@ -107,8 +107,7 @@ def test_release_doctor_judges_status_only_on_the_two_candidate_documents(
     candidate = specs / "releases/0.5.0/rc-1"
     write_text(
         candidate.joinpath("SPEC.md"),
-        "# S\n\n**Status:** Approved\n**Origin:** customer-conversation\n\n"
-        "## Bug window review\n\n## User-added section\n",
+        "# S\n\n**Status:** Approved\n**Origin:** customer-conversation\n\n## User-added section\n",
     )
     write_text(
         candidate.joinpath("TASKS.md"),

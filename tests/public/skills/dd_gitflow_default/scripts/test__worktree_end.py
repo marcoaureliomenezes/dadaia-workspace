@@ -101,9 +101,7 @@ def _dispatch(tree: Path) -> str:
 
 
 def _hotfix(root: Path) -> Path:
-    """A hotfix tree of an open bug the work branch holds."""
-    ledger = '{"id": "some-bug", "status": "open"}\n'
-    commit(root / "repos/r", "specs/bugs/BUGS.jsonl", ledger)
+    """A hotfix tree already open."""
     return open_tree(root, HOTFIX)
 
 
@@ -510,8 +508,6 @@ def _kind(root: Path, kind: str) -> tuple[Path, Path]:
     elif kind == "job":
         tree, into = root / TREE, rc
     else:
-        if kind == "hotfix":
-            commit(repo, "specs/bugs/BUGS.jsonl", '{"id": "some-bug", "status": "open"}\n')
         names = {"job-b": JOB2, "backlog": BACKLOG, "hotfix": HOTFIX, "change": CHANGE}
         if kind == "rc":  # the release tree lands on the repo, with no open job under it
             git(repo, "worktree", "remove", "-f", "-f", str(root / TREE))
@@ -905,13 +901,6 @@ def test_a_verify_line_refusal_clears_by_its_printed_act(
     repo, good = root / "repos/r", read_text(root / "repos/r/AGENTS.md")
     commit(repo, "AGENTS.md", f"verify: {declared}\n" if declared else "")
     if kind == "hotfix":
-        flags = ("--bug-id", "some-bug", "--reported-by", "t", "--title", "t", "--severity", "LOW",
-                 "--component", "AGENTS.md", "--context", "c", "--symptom", "s",
-                 "--repro", "r", "--expected", "e", "--correlates", "none")  # fmt: skip
-        run_python(str(_PACKAGE_SKILLS / "dd-bug-resolution/scripts/bugs.py"), "append",
-                   "--specs", str(repo / "specs"), *flags, check=True)  # fmt: skip
-        git(repo, "add", "-A")
-        git(repo, "commit", "-qm", "bug")
         tree, name, onto = open_tree(root, HOTFIX), HOTFIX, "feature/0.5.0"
         owner = tree
     else:
@@ -937,7 +926,7 @@ def test_a_verify_line_refusal_clears_by_its_printed_act(
     assert landed.returncode == 0, landed.stderr
 
 
-def test_an_rc_gate_red_from_the_work_branch_clears_through_a_hotfix_then_the_printed_sync(
+def test_an_rc_gate_red_from_the_work_branch_clears_through_a_change_tree_then_the_printed_sync(
     tmp_path: Path,
 ) -> None:
     (root := tmp_path / "ws").mkdir()
@@ -945,13 +934,6 @@ def test_an_rc_gate_red_from_the_work_branch_clears_through_a_hotfix_then_the_pr
     repo = root / "repos/r"
     git(repo, "checkout", "-q", "feature/0.5.0")
     commit(repo, "RED-job", "")
-    flags = ("--bug-id", "some-bug", "--reported-by", "t", "--title", "t", "--severity", "LOW",
-             "--component", "AGENTS.md", "--context", "c", "--symptom", "s",
-             "--repro", "r", "--expected", "e", "--correlates", "none")  # fmt: skip
-    run_python(str(_PACKAGE_SKILLS / "dd-bug-resolution/scripts/bugs.py"), "append",
-               "--specs", str(repo / "specs"), *flags, check=True)  # fmt: skip
-    git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "bug")
     assert run(root, "new", "r", RC).returncode == 0
     tree = root / "worktrees/r" / RC
     approve(root, commit(tree, "src/z.py"), name=RC)
@@ -959,12 +941,11 @@ def test_an_rc_gate_red_from_the_work_branch_clears_through_a_hotfix_then_the_pr
     sync = inline(*cli_argv(venv_dir(root)), "worktree", "sync", str(tree))
     [refused_fix] = fixes(refused)
     assert refused.returncode == 1 and refused_fix.endswith(f"then `{sync}`")
-    hotfix = root / "worktrees/r/0.5.0/wt-hotfix-some-bug"
-    assert run(root, "new", "r", "0.5.0/wt-hotfix-some-bug").returncode == 0
-    git(hotfix, "rm", "-q", "RED-job")
-    git(hotfix, "commit", "-qm", "fix code")
-    approve(root, git(hotfix, "rev-parse", "HEAD").strip(), name="0.5.0/wt-hotfix-some-bug")
-    assert run(root, "merge", str(hotfix)).returncode == 0
+    change = open_tree(root, CHANGE)
+    git(change, "rm", "-q", "RED-job")
+    git(change, "commit", "-qm", "fix code")
+    approve(root, git(change, "rev-parse", "HEAD").strip(), name=CHANGE)
+    assert run(root, "merge", str(change)).returncode == 0
     assert run(root, "sync", str(tree)).returncode == 0
     approve(root, git(tree, "rev-parse", "HEAD").strip(), name=RC, at="T11:00:00Z")
     landed = run(root, "merge", str(tree))
@@ -1815,3 +1796,11 @@ def test_a_task_merge_reads_the_gitflow_once(root: Path, tmp_path: Path) -> None
     )
     land(root, "src/a.py")
     assert reads.read_text() == "x"
+
+
+def test_clean_drops_an_empty_hotfix_tree_already_open(root: Path) -> None:
+    tree = _hotfix(root)
+    cleaned = run(root, "clean", str(tree))
+    assert cleaned.returncode == 0, cleaned.stderr
+    assert not tree.exists()
+    assert git(root / "repos/r", "branch", "--list", f"wt/{HOTFIX}") == ""
