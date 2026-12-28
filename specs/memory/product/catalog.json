@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T05:43:25Z",
+  "generated_at": "2026-12-28T06:05:28Z",
   "features": [
     {
       "rank": 1,
@@ -857,7 +857,7 @@
         "privacy",
         "git"
       ],
-      "token_estimate": 1841,
+      "token_estimate": 1859,
       "depends_on": [
         "context-management",
         "cross-platform-portability",
@@ -896,7 +896,7 @@
         "merge",
         "review"
       ],
-      "token_estimate": 3997,
+      "token_estimate": 4018,
       "depends_on": [
         "context-management",
         "sdd-gate-v3",
