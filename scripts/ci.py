@@ -1,6 +1,6 @@
 """The ONE source of the Linux CI jobs and repository verification:
 ``python scripts/ci.py [<job>...]`` runs the named ``ci.yml`` jobs; no argument, or ``job``, runs
-the job level (``STAGE``: lint, typecheck, guards, unit-fast, doctor); ``--changed`` runs the tests
+the job level (``STAGE``: lint, typecheck, unit-fast, doctor); ``--changed`` runs the tests
 ``scripts/impact.py`` selects. Each step
 prints ``PASS``/``FAIL <step>: <command>``; every step runs; exit 1 if any failed. Standard
 library only: the ``repo-hygiene`` and ``doctor`` jobs install no dev group."""
@@ -81,7 +81,7 @@ JOBS: dict[str, list[Step]] = {
 }
 
 
-STAGE = ("lint", "typecheck", "guards", "unit-fast", "doctor")
+STAGE = ("lint", "typecheck", "unit-fast", "doctor")
 
 
 def plan(argv: list[str]) -> list[tuple[str, Step]]:
