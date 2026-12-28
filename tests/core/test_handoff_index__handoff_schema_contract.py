@@ -268,7 +268,7 @@ def test_the_surface_names_no_library_fact() -> None:
 
 
 def test_handoff_schema_verdict_enum_is_the_two_tokens() -> None:
-    """The one verdict vocabulary (the public text rows live in test_public_source_hygiene)."""
+    """The one verdict vocabulary."""
     assert _schema("handoff")["properties"]["verdict"]["enum"] == ["APPROVED", "REJECTED"]
 
 
