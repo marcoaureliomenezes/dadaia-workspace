@@ -178,12 +178,15 @@ def _changed(tree: Path, work: str) -> list[str]:
 def _check_specs_only(root: Path, repo: Path, tree: Path, work: str) -> None:
     """A backlog tree lands `specs/`, the repo's `AGENTS.md` and the paths merging the principal into
     *work* yields (`git merge-tree`, the principal as the gitflow's step 2 resolves it; a conflict
-    takes the principal's side): its merge runs no test."""
+    takes the principal's side, on a git without `merge-tree -X` it is refused): its merge runs no
+    test."""
     principal = flow_for(root, repo)["principal"]
     ref = f"origin/{principal}" if git(tree, "remote").split() else principal
-    merged = git(tree, "merge-tree", "--write-tree", "-X", "theirs", work, ref, check=False).split(
-        "\n"
-    )[0]
+    merge = ("merge-tree", "--write-tree")
+    merged = (
+        git(tree, *merge, "-X", "theirs", work, ref, check=False)
+        or git(tree, *merge, work, ref, check=False)
+    ).split("\n")[0]
     for rel in _changed(tree, work):
         if rel == "AGENTS.md" or rel.startswith("specs/"):
             continue
