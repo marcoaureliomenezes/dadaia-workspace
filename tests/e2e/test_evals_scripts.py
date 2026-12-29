@@ -1,6 +1,7 @@
 """The eval scripts `evals/scripts/scan.py` and `compare.py`, run as
-a subprocess. scan exits 1 on a token, a missing path or `$SCAN_SECRET`'s value and 0 on a
-clean tree; compare blocks when T1 < 3/3 or T2 or T3 < 2/3.
+a subprocess. scan exits 1 on a missing path or `$SCAN_SECRET`'s value, deletes a file that only
+holds a token shape, and exits 0 on such a file and on a clean tree; compare blocks when
+T1 < 3/3 or T2 or T3 < 2/3.
 
 Owner: dd-sw-engineer-sr
 """
@@ -46,37 +47,37 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
 @pytest.mark.parametrize(
     ("content", "name", "env", "expected"),
     [
-        (json.dumps({"t": _TOKEN}), "result.json", None, 1),
-        (b"\x00\xff" + _TOKEN.encode() + b"\x00", "blob.bin", None, 1),
-        ("log " + _TOKEN, "transcript.txt", None, 1),
+        (json.dumps({"t": _TOKEN}), "result.json", None, 0),
+        (b"\x00\xff" + _TOKEN.encode() + b"\x00", "blob.bin", None, 0),
+        ("log " + _TOKEN, "transcript.txt", None, 0),
         ("x planted-fake-value x", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, 1),
         ("nothing here", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, 0),
-        (json.dumps({"t": "x\n" + _TOKEN}), "result.json", None, 1),
+        (json.dumps({"t": "x\n" + _TOKEN}), "result.json", None, 0),
         (
             json.dumps({"out": f"HOME=/root\nCLAUDE_CODE_MESSAGING_TOKEN={_VALUE}\n"}),
             "t.json",
             None,
-            1,
+            0,
         ),
-        (json.dumps({"MY_API_KEY": _VALUE}), "cfg.json", None, 1),
+        (json.dumps({"MY_API_KEY": _VALUE}), "cfg.json", None, 0),
         ("X_TOKEN=${{ secrets.X }}\nX_TOKEN=<token>\nX_TOKEN=***", "ci.txt", None, 0),
         (json.dumps({"X_TOKEN": "<token>"}), "cfg.json", None, 0),
-        ("stderr: boom\n" + json.dumps({"t": "x\n" + _TOKEN}) + "\n{trunc", "t.jsonl", None, 1),
-        (f'GITHUB_TOKEN="{_VALUE}"', "env.txt", None, 1),
-        (f"API_KEY='{_VALUE}'", "env.txt", None, 1),
+        ("stderr: boom\n" + json.dumps({"t": "x\n" + _TOKEN}) + "\n{trunc", "t.jsonl", None, 0),
+        (f'GITHUB_TOKEN="{_VALUE}"', "env.txt", None, 0),
+        (f"API_KEY='{_VALUE}'", "env.txt", None, 0),
         ('X_TOKEN="<token>"', "env.txt", None, 0),
         (
             json.dumps({"t": "a\u2028b\n" + _TOKEN}, ensure_ascii=False) + "\n{}\n",
             "t.jsonl",
             None,
-            1,
+            0,
         ),
-        *[("log " + "gh" + k + "_" + "A" * 36, "t.txt", None, 1) for k in "pousr"],
-        ("log " + _GITHUB_PAT, "t.txt", None, 1),
-        ("Authorization: " + _BEARER, "t.txt", None, 1),
-        ("authorization: " + _BEARER.lower(), "t.txt", None, 1),
-        (json.dumps({"access_token": _VALUE}), "cfg.json", None, 1),
-        (f"api_key={_VALUE}", "env.txt", None, 1),
+        *[("log " + "gh" + k + "_" + "A" * 36, "t.txt", None, 0) for k in "pousr"],
+        ("log " + _GITHUB_PAT, "t.txt", None, 0),
+        ("Authorization: " + _BEARER, "t.txt", None, 0),
+        ("authorization: " + _BEARER.lower(), "t.txt", None, 0),
+        (json.dumps({"access_token": _VALUE}), "cfg.json", None, 0),
+        (f"api_key={_VALUE}", "env.txt", None, 0),
         (json.dumps({"input_tokens": 12, "max_tokens": 4096}), "usage.json", None, 0),
         (json.dumps({"token_type": "bearer", "id": "i" * 24}), "cfg.json", None, 0),
         ('Authorization: Bearer <token>\n{"access_token": "<token>"}', "t.txt", None, 0),
@@ -349,13 +350,20 @@ def _scan_out(tmp_path: Path, content: str, env: dict[str, str] | None) -> tuple
 
 
 @pytest.mark.parametrize(
-    ("content", "env", "needle"),
+    ("content", "env", "needle", "expected", "verdict", "kept"),
     [
-        (json.dumps({"k": _REFRESH}), {"SCAN_SECRET": _CODEX_SECRET}, _REFRESH),
-        ("key " + _OPENAI_KEY, None, _OPENAI_KEY),
-        ("jwt " + _JWT, None, _JWT),
-        (json.dumps({"creator_account_id": _ACCOUNT}), None, _ACCOUNT),
-        ("token " + _TOKEN, None, _TOKEN),
+        (
+            json.dumps({"k": _REFRESH}),
+            {"SCAN_SECRET": _CODEX_SECRET},
+            _REFRESH,
+            1,
+            "secret found",
+            True,
+        ),
+        ("key " + _OPENAI_KEY, None, _OPENAI_KEY, 0, "withheld", False),
+        ("jwt " + _JWT, None, _JWT, 0, "withheld", False),
+        (json.dumps({"creator_account_id": _ACCOUNT}), None, _ACCOUNT, 0, "withheld", False),
+        ("token " + _TOKEN, None, _TOKEN, 0, "withheld", False),
     ],
     ids=[
         "codex-json-leaf",
@@ -366,12 +374,34 @@ def _scan_out(tmp_path: Path, content: str, env: dict[str, str] | None) -> tuple
     ],
 )
 def test_scan_needle_kinds_name_the_file_and_never_the_needle(
-    tmp_path: Path, content: str, env: dict[str, str] | None, needle: str
+    tmp_path: Path,
+    content: str,
+    env: dict[str, str] | None,
+    needle: str,
+    expected: int,
+    verdict: str,
+    kept: bool,
 ) -> None:
     code, out = _scan_out(tmp_path, content, env)
-    assert code == 1
-    assert "log.txt" in out
+    log = tmp_path / "jobs" / "trial" / "log.txt"
+    assert code == expected
+    assert f"{verdict}: {log}" in out.splitlines()
     assert needle not in out
+    assert log.exists() is kept
+
+
+def test_scan_secret_and_shape_together_fail_and_withhold_only_the_shape(tmp_path: Path) -> None:
+    trial = tmp_path / "jobs" / "trial"
+    trial.mkdir(parents=True)
+    secret, shape = trial / "secret.txt", trial / "shape.txt"
+    secret.write_text("x " + _VALUE, encoding="utf-8")
+    shape.write_text("x " + _TOKEN, encoding="utf-8")
+    full = os.environ | {"SCAN_SECRET": _VALUE}
+    cmd = [sys.executable, str(_ROOT / "evals" / "scripts" / "scan.py"), str(tmp_path / "jobs")]
+    done = run(cmd, env=full, timeout=60)
+    assert done.returncode == 1
+    assert sorted(done.stdout.splitlines()) == [f"secret found: {secret}", f"withheld: {shape}"]
+    assert (secret.exists(), shape.exists()) == (True, False)
 
 
 def test_scan_clean_tree_with_a_codex_secret_exits_zero(tmp_path: Path) -> None:
@@ -446,9 +476,10 @@ def test_scan_escaped_creator_id_inside_a_json_string_names_the_file(tmp_path: P
     value = "user-" + "planted-" + "0042"
     escaped = '{"line": "{\\"creator_user_id\\":\\"' + value + '\\"}"}'
     code, out = _scan_out(tmp_path, escaped, None)
-    assert code == 1
-    assert "log.txt" in out
+    log = tmp_path / "jobs" / "trial" / "log.txt"
+    assert (code, out.splitlines()) == (0, [f"withheld: {log}"])
     assert value not in out
+    assert not log.exists()
 
 
 def _compare_named(root: Path, *tasks: str) -> int:
