@@ -144,20 +144,22 @@ def test_a_refused_positional_drops_only_itself_never_an_equal_flag_value(
     assert " new --title Bad --specs " in fix.split("`")[1], fix
 
 
-def test_new_names_the_live_entries_it_relates_to(script: Path, tmp_path: Path) -> None:
-    """Past the first entry, `new` refuses without `--relates`, listing
-    the live entries, and always refuses a slug that is not one; the named ones are recorded."""
+def test_a_second_entry_needs_no_word_about_the_live_ones(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
-    assert _run(script, "new", "first", "--specs", str(specs), "--relates", "ghost").returncode == 1
     assert _run(script, "new", "first", "--specs", str(specs)).returncode == 0
-    bare = _run(script, "new", "second", "--specs", str(specs))
-    stray = _run(script, "new", "second", "--specs", str(specs), "--relates", "ghost")
-    assert bare.returncode == stray.returncode == 1
-    assert "relates to: first\n" in bare.stderr
-    assert (
-        _run(script, "new", "second", "--specs", str(specs), "--relates", "first").returncode == 0
-    )
-    assert _active(specs)[-1]["relates"] == ["first"]
+    done = _run(script, "new", "second", "--specs", str(specs))
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert [sorted(e) for e in _active(specs)] == 2 * [
+        ["description", "id", "opened", "provenance", "status", "title"]
+    ]
+
+
+@pytest.mark.parametrize("flag", ["--intent", "--relates"])
+def test_new_has_no_intent_or_relates_option(script: Path, tmp_path: Path, flag: str) -> None:
+    specs = _specs(tmp_path)
+    done = _run(script, "new", "an-idea", "--specs", str(specs), flag, "x")
+    assert done.returncode == 2, done.stdout + done.stderr
+    assert _active(specs) == []
 
 
 def test_new_refuses_a_malformed_slug(script: Path, tmp_path: Path) -> None:
@@ -167,20 +169,31 @@ def test_new_refuses_a_malformed_slug(script: Path, tmp_path: Path) -> None:
     assert _active(specs) == []
 
 
-def test_new_records_typed_intents(script: Path, tmp_path: Path) -> None:
-    specs = _specs(tmp_path)
-    done = _run(
-        script, "new", "an-idea", "--specs", str(specs),
-        "--intent", "code:dadaia_workspace/container.py#build=wire the script",
-    )  # fmt: skip
+_HELD = {
+    "id": "held", "title": "t", "opened": "2026-09-20", "status": "candidate",
+    "description": "d", "provenance": "operator request",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {},
+        {"intents": [{"subject": {"kind": "code", "ref": "a.py#B"}, "change": "c"}]},
+        {"intents": [{"subject": {"kind": "api", "ref": "GET /v1/x"}, "change": "c"}]},
+        {"relates": ["another-entry"]},
+    ],
+    ids=["past-idea-without-intents", "carries-intents", "intents-of-any-shape", "relates"],
+)
+def test_check_reads_no_intents(script: Path, tmp_path: Path, extra: dict[str, object]) -> None:
+    done = _run(script, "check", "--specs", str(_specs(tmp_path, {**_HELD, **extra})))
     assert done.returncode == 0, done.stdout + done.stderr
-    (entry,) = _active(specs)
-    assert entry["intents"] == [
-        {
-            "subject": {"kind": "code", "ref": "dadaia_workspace/container.py#build"},
-            "change": "wire the script",
-        }
-    ]
+
+
+def test_check_refuses_an_unknown_property(script: Path, tmp_path: Path) -> None:
+    done = _run(script, "check", "--specs", str(_specs(tmp_path, {**_HELD, "weight": 1})))
+    assert done.returncode == 1
+    assert "weight" in done.stdout
 
 
 # --- exit: once-only and terminal ---------------------------------------------------
@@ -405,7 +418,10 @@ def test_each_refusal_fix_keeps_the_chosen_disposition(
     [fix] = _fix_lines(done)
     assert "delivered" not in fix and "<" not in fix
     if disposition == "to-bug":
-        assert fix == "fix: Operator action: confirm an-idea as a bug (dd-bug-registration §2)"
+        assert fix == (
+            "fix: Agent action: record an-idea as a bug (dd-bug-registration §2), then rerun this"
+            " exit with --reason naming its id"
+        )
         assert _histo(specs) == []
         return
     if fix.startswith(("fix: Agent action:", "fix: Operator action:")):
@@ -555,25 +571,6 @@ def test_a_refused_write_leaves_the_document_byte_identical(script: Path, tmp_pa
     assert (specs / "backlog" / "BACKLOG.json").read_bytes() == before
 
 
-# --- kinds -----------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("kind", ["panel", "api", "cli"])
-def test_new_refuses_a_retired_kind_and_its_fix_lists_the_kinds(
-    script: Path, tmp_path: Path, kind: str
-) -> None:
-    """`new` refuses a kind outside the four, nothing written; its fix line `new --help`
-    lists every kind."""
-    specs = _specs(tmp_path)
-    done = _run(script, "new", "x-item", "--specs", str(specs), "--intent", f"{kind}:x=y")
-    fix = [line for line in (done.stdout + done.stderr).splitlines() if line.startswith("fix:")]
-    assert done.returncode == 1 and _active(specs) == [] and fix, done.stdout + done.stderr
-    assert " new --help" in fix[0]
-    usage = " ".join(_run(script, "new", "--help").stdout.split())
-    assert "code|doc|invariant|catalog" in usage
-    assert _run(script, "subjects", "--specs", str(specs)).returncode == 2
-
-
 def _pair(specs: Path) -> list[bytes]:
     histo = specs / "backlog" / "_archive" / "backlog_histo.jsonl"
     return [(specs / "backlog" / "BACKLOG.json").read_bytes(), histo.read_bytes()]
@@ -583,7 +580,7 @@ def _exited(script: Path, tmp_path: Path) -> Path:
     """A tree whose histo holds one exit of `gone` and whose active[] holds `an-idea`."""
     specs = _specs(tmp_path)
     for slug in ("gone", "an-idea"):
-        assert _run(script, "new", slug, "--specs", str(specs), "--relates", "none").returncode == 0
+        assert _run(script, "new", slug, "--specs", str(specs)).returncode == 0
     done = _run(
         script, "exit", "gone", "--specs", str(specs), "--disposition", "rejected",
         "--reason", "r",
@@ -593,7 +590,7 @@ def _exited(script: Path, tmp_path: Path) -> Path:
 
 
 def test_a_refused_exit_leaves_both_backlog_files_byte_intact(script: Path, tmp_path: Path) -> None:
-    """Given BACKLOG.json holding an invalid entry (an Idea without intents), when `backlog.py exit
+    """Given BACKLOG.json holding an invalid entry, when `backlog.py exit
     <other-slug>` runs, then it exits 1 and BACKLOG.json and backlog_histo.jsonl are both
     byte-identical." Run twice: a retry appends nothing either."""
     specs = _exited(script, tmp_path)
@@ -619,7 +616,7 @@ def test_new_refuses_a_slug_that_already_exited_and_writes_nothing(
     specs = _exited(script, tmp_path)
     before = _pair(specs)
 
-    done = _run(script, "new", "gone", "--specs", str(specs), "--relates", "none")
+    done = _run(script, "new", "gone", "--specs", str(specs))
 
     assert done.returncode == 1, done.stdout
     assert "'gone' exited at this line" in done.stderr
@@ -653,7 +650,7 @@ def test_the_backlog_seam_amnesties_a_term_origin_already_holds(
     write_text(denylist, json.dumps({"acme": "client"}))
     monkeypatch.setenv("DADAIA_PRIVACY_DENYLIST", str(denylist))
 
-    done = _run(script, "new", "second", "--specs", str(specs), "--relates", "first",
+    done = _run(script, "new", "second", "--specs", str(specs),
                 "--description", "acme again")  # fmt: skip
 
     assert (done.returncode == 1) is refused, done.stderr

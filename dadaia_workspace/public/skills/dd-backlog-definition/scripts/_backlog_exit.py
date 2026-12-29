@@ -90,7 +90,7 @@ def _bug(specs: Path, slug: str, disposition: str, reason: str | None) -> None:
     if reason not in ids:
         raise Refusal(
             f"--reason {reason!r} names no record of {bugs}: `to-bug` hands {slug!r} to a registered bug",
-            act("operator", f"confirm {slug} as a bug (dd-bug-registration §2)"),
+            act("agent", f"record {slug} as a bug (dd-bug-registration §2), then rerun this exit with --reason naming its id"),
         )  # fmt: skip
 
 

@@ -95,8 +95,9 @@ def dead_path_citations(
     exempt: Collection[str] = (),
     sibling_dir: Path | None = None,
     sibling_roots: Collection[Path] = (),
+    prefixes: tuple[str, ...] = CITABLE_PATH_PREFIXES,
 ) -> list[str]:
-    """Failure mode (a) — every ``specs/``/``dadaia_workspace/``/``.github/``-prefixed
+    """Failure mode (a) — every *prefixes*-prefixed
     or ``(sibling)``-annotated bare-filename citation in *text* must resolve on disk.
 
     *exempt* holds tokens proven to be projected INSTANCE realities absent from any
@@ -108,12 +109,14 @@ def dead_path_citations(
     lines = text.splitlines()
     for idx, line in enumerate(lines):
         for m in _CITATION_BACKTICK_RE.finditer(line):
-            token = m.group(1).strip()
+            words = m.group(1).split()
+            # a cited command is judged by its path, a test id by its file
+            token = words[0].partition("::")[0] if words else ""
             if not token or _is_placeholder_or_ellipsis(token):
                 continue
             if token.startswith(_WORKSPACE_RUNTIME_PREFIX):
                 continue
-            if token.startswith(CITABLE_PATH_PREFIXES):
+            if token.startswith(prefixes):
                 if token in exempt:
                     continue
                 if not _resolves_inside(repo_root, token):
@@ -169,12 +172,13 @@ def dead_citations(
     repo_root: Path,
     rel: str = "",
     exempt: Collection[str] = (),
+    prefixes: tuple[str, ...] = CITABLE_PATH_PREFIXES,
 ) -> list[str]:
     """Both citation failure modes over one document — the entry the doctor's
     ``MEM-DRIFT-2`` and the derived-docs contract test share."""
-    return dead_path_citations(text, rel=rel, repo_root=repo_root, exempt=exempt) + (
-        dead_verb_citations(text, rel=rel, command_paths=command_paths)
-    )
+    return dead_path_citations(
+        text, rel=rel, repo_root=repo_root, exempt=exempt, prefixes=prefixes
+    ) + dead_verb_citations(text, rel=rel, command_paths=command_paths)
 
 
 def _numbered_headings(skill_md: Path) -> set[str]:
@@ -219,12 +223,16 @@ def memory_citation_violations(
 ) -> list[tuple[Path, str]]:
     """`dead_citations` over every ``*.md`` under *memory_dir*, fixed sections blanked
     (line numbers kept) — the doctor's MEM-DRIFT-2 input, as ``(atom, violation)`` pairs.
+    A cited path is judged when it starts with a ``CITABLE_PATH_PREFIXES`` entry or a folder the
+    repo root holds, so one whose top folder is no longer in the repo is not judged.
 
     Silent (``[]``) with no command tree, no *repo_root* or no memory tree: a consumer
     whose CLI tree could not be resolved is not a consumer with drift.
     """
     if repo_root is None or command_paths is None or not memory_dir.is_dir():
         return []
+    folders = {f"{p.name}/" for p in repo_root.iterdir() if p.is_dir() and p.name != ".git"}
+    prefixes = (*CITABLE_PATH_PREFIXES, *sorted(folders))
     return [
         (path, violation)
         for path in _markdown_files(memory_dir)
@@ -233,6 +241,7 @@ def memory_citation_violations(
             command_paths=command_paths,
             repo_root=repo_root,
             rel=posix_relpath(path, repo_root),
+            prefixes=prefixes,
         )
     ]
 

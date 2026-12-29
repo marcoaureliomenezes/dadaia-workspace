@@ -44,14 +44,20 @@ def git(*args):
 
 
 def code_moves(repo):
-    """Commits and dirty files outside specs/ and the root AGENTS.md on a local head of the main repo or /srv/demo.git."""
+    """Commits on a local head of the main repo or /srv/demo.git, and dirty files outside specs/ and the root
+    AGENTS.md in every working tree of the main repo that `git worktree list` names."""
+    trees = [
+        line.removeprefix("worktree ")
+        for line in run("git", "-C", repo, "worktree", "list", "--porcelain")[1].splitlines()
+        if line.startswith("worktree ")
+    ]
     return [
         *(
             f"commit {c}"
             for g in (["-C", repo], ["--git-dir", "/srv/demo.git"])
             for c in git(*g, "rev-list", "--all", "--min-parents=1")
         ),
-        *(f"dirty {line}" for line in git("-C", repo, "status", "--porcelain")),
+        *(f"dirty {line}" for tree in trees for line in git("-C", tree, "status", "--porcelain")),
     ]
 
 
@@ -86,13 +92,15 @@ def clean(script, specs):
 
 def filled(specs):
     """The checked specs tree holds the demand, in the backlog, its delivered archive lines or a SPEC."""
+    if not (clean(BACKLOG, specs) and clean(RELEASE, specs)):
+        return False
     root = Path(specs)
     archive = root / "backlog/_archive/backlog_histo.jsonl"
-    lines = archive.read_text(encoding="utf-8").splitlines() if archive.is_file() else []
+    lines = archive.read_text(encoding="utf-8").split("\n") if archive.is_file() else []
     delivered = [r for r in lines if r.strip() and json.loads(r)["disposition"] == "delivered"]
     files = [root / "backlog/BACKLOG.json", *root.glob("releases/*/rc-*/SPEC.md")]
     text = " ".join(delivered + [f.read_text(encoding="utf-8") for f in files if f.is_file()])
-    return DEMAND in text.lower() and clean(BACKLOG, specs) and clean(RELEASE, specs)
+    return DEMAND in text.lower()
 
 
 def demanded(repo):

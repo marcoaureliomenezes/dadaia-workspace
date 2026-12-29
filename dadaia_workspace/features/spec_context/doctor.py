@@ -3,8 +3,9 @@
 ``check()`` reports the context invariants (INV-4/5/6, CTX-URL-1, VENV-1).
 ``scan()`` is the ONE walk over the instance — one traversal primitive
 (``features.spec_context.sweep``) serves both it and ``fix()``, driven by the zone registry
-(``core.workspace_layout.DADAIA_ZONES``): root, harness dirs, the ``.dadaia/`` top level,
-the closed-canon zones, the TTL zones (only expired entries and holds) — each finding one
+(``core.workspace_layout.DADAIA_ZONES``): the root, the first level of ``.dadaia/``, ``repos/``
+and ``worktrees/``, the ALIVE repo trees, the closed-canon zones, the TTL zones (only expired
+entries and holds) — each finding one
 ``WS-<zone>-<verdict>`` code. ``expire()`` — the SessionStart lane and ``fix()``'s first
 step — seeds missing level-1 core and takes each TTL-expired entry by its zone class;
 ``fix()`` then holds the slop.
@@ -69,8 +70,8 @@ _DETAIL = {
 }
 _CANONICAL = frozenset({FindingVerdict.CANON, FindingVerdict.OPERATOR, FindingVerdict.REAPED})
 
-#: What a TTL expiry does, by the zone's class: an OUTPUT entry may be unseen work (a
-#: no-operator bug proposal), so it is held; an EPHEMERAL one is deleted.
+#: What a TTL expiry does, by the zone's class: an OUTPUT entry may be unseen work, so it
+#: is held; an EPHEMERAL one is deleted.
 _EXPIRY_ACT = {ZoneClass.OUTPUT: sweep.hold, ZoneClass.EPHEMERAL: sweep.remove}
 
 #: What `expire()` and `fix()` do, one phrase each: the CLI help composes them, never restates.
@@ -89,8 +90,8 @@ _Rules = tuple[tuple[str, ...], frozenset[str], frozenset[str]]
 
 @dataclass(frozen=True)
 class Finding:
-    """One scanned entry. ``path`` is root-relative at the root and inside the harness dirs,
-    ``.dadaia``-relative inside a zone; ``target`` is the absolute path ``fix()`` acts on."""
+    """One scanned entry. ``path`` is ``.dadaia``-relative under ``.dadaia/``, root-relative elsewhere;
+    ``target`` is the absolute path ``fix()`` acts on."""
 
     code: str
     path: str
@@ -196,15 +197,16 @@ class DoctorService:
 
     def check_installed_hooks(self, context: str | None = None) -> list[SectionFinding]:
         """HOOKS-DRIFT-1: an ALIVE repo's hook where git runs hooks is not byte-for-byte the
-        shipped one — differs, absent or unreadable, each said as observed — the one backstop
-        outside every harness hook. A non-git repo is never a finding; *context* scopes the
+        shipped one — differs, absent or unreadable, each said as observed — or a retired hook the
+        library shipped is still there; the one backstop outside every harness hook. A non-git repo is never a finding; *context* scopes the
         repos."""
         issues: list[SectionFinding] = []
+        retired = workspace_layout.RETIRED_GIT_HOOKS
         for top in self._alive_repo_tops(context):
             hooks_dir = git_hooks_dir(top)
             if hooks_dir is None:
                 continue
-            for target, source in workspace_layout.INSTALLED_GIT_HOOKS:
+            for target, source in (*workspace_layout.INSTALLED_GIT_HOOKS, *retired):
                 installed = hooks_dir / target
                 found, why = hook_state(installed, source)
                 state = {
@@ -212,6 +214,9 @@ class DoctorService:
                     HookState.ABSENT: "is absent",
                     HookState.UNREADABLE: f"is unreadable ({why})",
                 }.get(found, f"differs from the shipped {source}")
+                if (target, source) in retired:
+                    stale = found is HookState.STALE
+                    state = "is a retired hook the library shipped" if stale else None
                 if state:
                     rel = str(top)  # absolute: the fix runs from any cwd
                     issues.append(
@@ -677,15 +682,12 @@ def workspace_rules(
 ) -> tuple[Rule[DoctorService], ...]:
     """This section's contribution to the ONE rule registry.
 
-    Two rules, the service's two existing reads: the context invariants (`check()`,
-    always error-class, outside the scored entry set) and the instance walk (`scan()`,
-    one finding per entry, carrying its own `canon|operator|slop|expired|missing`
-    verdict word — this section never translates into the specs/ledgers
-    `error|warning|info` vocabulary, and neither does any renderer).
+    Each finding carries the service's own verdict word
+    (`canon|operator|slop|expired|missing` for an instance entry), never translated into
+    the specs/ledgers `error|warning|info` vocabulary.
 
-    ``expired_only`` SCOPES the section to the TTL lane: the invariants are skipped and
-    only expired entries are scanned, so the score line reports that lane rather than
-    the whole instance.
+    ``expired_only`` SCOPES the section to the TTL lane: only expired entries are
+    scanned and every other rule returns nothing.
     """
 
     def invariants(service: DoctorService) -> list[SectionFinding]:

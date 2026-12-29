@@ -45,6 +45,14 @@ def _setup_doc034(specs) -> None:  # type: ignore[no-untyped-def]
             "warning",
             id="doc034-missing-archive-dir",
         ),
+        pytest.param(
+            "SPEC-DOC-030",
+            lambda specs: (specs / "audits" / "Bad_Name").mkdir(parents=True),
+            1,
+            "does not follow the naming law",
+            "warning",
+            id="doc030-misnamed-audit-dir",
+        ),
     ],
 )
 def test_sad_path_matrix(  # type: ignore[no-untyped-def]

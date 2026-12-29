@@ -10,9 +10,6 @@ import pytest
 from typer.testing import CliRunner
 
 from dadaia_workspace.cli.main import app
-from dadaia_workspace.core.doctor_rules import run_section
-from dadaia_workspace.features.specs.doctor import SpecsDoctor
-from dadaia_workspace.features.specs.rules import RULES
 from tests.features.specs.test_doctor import _make_clean_specs_tree
 from tests.helpers.oslib import write_text
 
@@ -62,29 +59,8 @@ def test_a_non_utf8_memory_document_is_one_finding_and_never_a_crash(
     )
 
 
-def test_a_non_utf8_library_document_is_one_reinstall_finding(tmp_path: Path) -> None:
-    """The superseded-ADR walk reads the library's skills too: a skill that is not UTF-8 is
-    reinstalled, never skipped and never re-encoded by hand."""
-    specs = tmp_path / "specs"
-    (specs / "ADRs").mkdir(parents=True)
-    write_text(specs / "ADRs" / "decisions.jsonl", '{"id": "0005", "status": "superseded"}\n')
-    skill = tmp_path / "public" / "skills" / "dd-x" / "SKILL.md"
-    skill.parent.mkdir(parents=True)
-    skill.write_bytes("ADR 0005 — ação\n".encode("cp1252"))
-    rule = next(r for r in RULES if r.codes == ("ADR-SUPERSEDED-CITATION",))
-
-    report = run_section("specs", [rule], SpecsDoctor(specs, tmp_path / "public"), None, specs)
-
-    assert [(f.code, f.fix) for f in report.findings] == [
-        (
-            "SPEC-DOC-002",
-            "Agent action: run `uvx dadaia-workspace init` with the workspace's directory as its first argument",
-        )
-    ]
-
-
 def test_a_non_utf8_ledger_is_one_finding_across_the_whole_run(tmp_path: Path) -> None:
-    """The specs and ledgers sections both read the ADR ledger; the run reports it once."""
+    """The whole run reports a non-UTF-8 ADR ledger once."""
     _make_clean_specs_tree(tmp_path)
     ledger = tmp_path / "specs" / "ADRs" / "decisions.jsonl"
     ledger.parent.mkdir(parents=True, exist_ok=True)

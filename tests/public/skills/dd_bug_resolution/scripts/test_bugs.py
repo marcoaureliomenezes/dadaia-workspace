@@ -631,7 +631,7 @@ def _append_argv(specs: Path, component: str = "cli/x.py", bug_id: str = "new-bu
             "--symptom", "s", "--repro", "r", "--expected", "e"]  # fmt: skip
 
 
-def test_append_prints_the_earlier_bugs_whose_id_commits_touch_the_path_and_the_rebuild_due(
+def test_append_prints_the_earlier_bugs_whose_id_commits_touch_the_path(
     script: Path, tmp_path: Path
 ) -> None:
     """Live and archived records whose id commit touches the component's path are listed by id;
@@ -646,7 +646,7 @@ def test_append_prints_the_earlier_bugs_whose_id_commits_touch_the_path_and_the_
     assert named.returncode == 0, named.stderr
     assert named.stdout.splitlines()[:3] == [
         "earlier bug on cli/x.py: b1", "earlier bug on cli/x.py: b3",
-        "REBUILD due: 3rd bug on cli/x.py",
+        f"[ok] registered new-bug -> {specs}",
     ]  # fmt: skip
     assert "surface" not in _records(specs)[-1] and _records(specs)[-1]["correlates"] == [
         "b1",
@@ -654,20 +654,11 @@ def test_append_prints_the_earlier_bugs_whose_id_commits_touch_the_path_and_the_
     ]
 
 
-def test_bugs_sharing_one_fix_commit_are_no_child_of_one_another(
-    script: Path, tmp_path: Path
-) -> None:
+def test_append_lists_every_bug_of_a_group_fix_commit(script: Path, tmp_path: Path) -> None:
     _ledger(tmp_path)
     _land(tmp_path, ({"id": "b1, b2, b3", "_files": ["cli/x.py"]},))
-    shared = [{**_sibling("b1"), "fix_sha": "c" * 40}] + [
-        {**_child(i, "b1"), "fix_sha": "c" * 40} for i in ("b2", "b3")
-    ]
-    twice = [_sibling("b4", "tests/t.py"), _child("b5", "b4", "tests/t.py")]
-    specs = _ledger(tmp_path, *shared, *twice)
-    stats = _run(script, "stats", "--specs", str(specs))
-    assert [ln for ln in stats.stdout.splitlines() if ln.startswith("rebuild-due:")] == [
-        "rebuild-due:tests/t.py\tb4,b5"
-    ]
+    shared = [{**_sibling(i), "fix_sha": "c" * 40} for i in ("b1", "b2", "b3")]
+    specs = _ledger(tmp_path, *shared)
     done = _run(script, *_append_argv(specs), "--correlates", "b1,b2,b3")
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[:4] == [
@@ -685,17 +676,17 @@ def test_append_lists_a_bug_once_when_two_of_its_files_match(script: Path, tmp_p
     assert done.stdout.splitlines()[:3] == [
         "earlier bug on cli: b1",
         "earlier bug on cli: b2",
-        "REBUILD due: 3rd bug on cli",
+        f"[ok] registered new-bug -> {specs}",
     ]
 
 
-def test_append_prints_no_rebuild_due_for_a_first_bug_on_a_file(
+def test_append_prints_no_earlier_bug_for_a_first_bug_on_a_file(
     script: Path, tmp_path: Path
 ) -> None:
     specs = _ledger(tmp_path, _sibling("b4", "hooks/y.py"))
     done = _run(script, *_append_argv(specs), "--correlates", "none")
     assert done.returncode == 0, done.stderr
-    assert "REBUILD due" not in done.stdout and "earlier bug" not in done.stdout
+    assert "earlier bug" not in done.stdout
 
 
 def test_append_takes_a_correlate_that_only_the_archive_holds(script: Path, tmp_path: Path) -> None:
@@ -736,7 +727,7 @@ def test_append_takes_a_component_that_names_a_tracked_path_in_free_text(
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[:3] == [
         "earlier bug on cli/x.py: b1", "earlier bug on cli/x.py: b2",
-        "REBUILD due: 3rd bug on cli/x.py",
+        f"[ok] registered new-bug -> {specs}",
     ]  # fmt: skip
     assert _records(specs)[-1]["component"] == component
 
@@ -848,17 +839,6 @@ def test_resolve_stores_no_fix_files(script: Path, tmp_path: Path) -> None:
     done = _run(script, *_resolve_argv(), "--specs", str(specs))
     assert done.returncode == 0, done.stderr
     assert "fix_files" not in _records(specs)[0]
-
-
-def test_stats_reports_the_files_two_or_more_bugs_fixed(script: Path, tmp_path: Path) -> None:
-    specs = _ledger(tmp_path, _sibling("b1", "cli/x.py"), _child("b2", "b1", "cli/x.py", "hooks/y.py"),
-                    _child("b4", "b2", "hooks/y.py"), _sibling("b5", "solo.py"), _OPEN_RECORD)  # fmt: skip
-    _archived(specs, _child("b3", "b1", "cli/x.py"))
-    done = _run(script, "stats", "--specs", str(specs))
-    assert done.returncode == 0, done.stderr
-    assert [ln for ln in done.stdout.splitlines() if ln.startswith("rebuild-due:")] == [
-        "rebuild-due:cli/x.py\tb1,b2,b3", "rebuild-due:hooks/y.py\tb2,b4",
-    ]  # fmt: skip
 
 
 def test_append_judges_the_component_against_its_own_repo_under_a_foreign_git_env(
@@ -1351,8 +1331,7 @@ def _closed_on(bug_id: str, closed_at: str, caused_by: str, *files: str) -> dict
 
 
 def test_stats_window_counts_what_closed_between_two_stamps(script: Path, tmp_path: Path) -> None:
-    """b2 is a child of an out-of-window bug on a file, b5 the cause of an out-of-window child, b3 fixed a file alone, b4 closed
-    after the window; the archive counts like the live ledger."""
+    """b4 closed after the window and b6 before it; the archive counts like the live ledger."""
     specs = _ledger(
         tmp_path,
         _closed_on("b1", "2026-09-10T00:00:00Z", "none", "cli/x.py"),
@@ -1371,7 +1350,7 @@ def test_stats_window_counts_what_closed_between_two_stamps(script: Path, tmp_pa
     assert done.returncode == 0, done.stderr
     lines = done.stdout.splitlines()
     assert [ln for ln in lines if ln.split("\t")[0] in ("closed", "fix-induced", "rebuild-due")] == [
-        "closed\t3", "fix-induced\t1", "rebuild-due\t2",
+        "closed\t3", "fix-induced\t1",
     ]  # fmt: skip
     plain = _run(script, "stats", "--specs", str(specs))
     assert not [ln for ln in plain.stdout.splitlines() if ln.startswith(("closed", "fix-induced"))]
@@ -1493,7 +1472,7 @@ def test_append_finds_the_earlier_bugs_of_records_without_fix_files_in_one_diff_
     assert done.returncode == 0, done.stderr
     assert done.stdout.splitlines()[:3] == [
         "earlier bug on cli/x.py: b1", "earlier bug on cli/x.py: b2",
-        "REBUILD due: 3rd bug on cli/x.py",
+        f"[ok] registered new-bug -> {specs}",
     ]  # fmt: skip
     [reads] = [ln for ln in read_text(trace).splitlines() if "diff-tree" in ln]
     assert "--stdin" in reads, reads
@@ -1675,19 +1654,6 @@ def test_resolve_takes_no_fix_sha_flag(script: Path, tmp_path: Path) -> None:
     assert _records(specs)[0]["status"] == "open"
 
 
-def test_stats_reads_the_files_of_the_id_commit_for_a_record_without_fix_files(
-    script: Path, tmp_path: Path
-) -> None:
-    _ledger(tmp_path)
-    for bug in ("b1", "b2"):
-        _commit_as(tmp_path, f"fix(bugs): {bug} \u2014 c")
-    specs = _ledger(tmp_path, _resolved("b1", "1" * 40), {**_resolved("b2", "2" * 40), "caused_by": "b1"})
-    done = _run(script, "stats", "--specs", str(specs))
-    assert [ln for ln in done.stdout.splitlines() if ln.startswith("rebuild-due:")] == [
-        "rebuild-due:cli/x.py\tb1,b2"
-    ]
-
-
 def test_check_refuses_a_registry_the_workspace_cli_rejects_with_its_fix_line(
     script: Path, tmp_path: Path
 ) -> None:
@@ -1702,44 +1668,6 @@ def test_check_refuses_a_registry_the_workspace_cli_rejects_with_its_fix_line(
     assert "Traceback" not in out and "AttributeError" not in out, out
     assert done.returncode == 1, out
     assert "fix: Agent action: repair the registry row" in out, out
-
-
-def _unit_history(
-    tmp_path: Path, steps: list[tuple[str, str, str]]
-) -> Path:
-    """Resolved bugs, oldest first, each fixed by a commit on cli/x.py: `(id, line kind, caused_by)`."""
-    _ledger(tmp_path)
-    records = []
-    for bug, kind, caused_by in steps:
-        line = {
-            "refactor": "refactor(bugs): {} — REBUILD u: c",
-            "body": "test({0}): t\n\nrefactor(bugs): {0} — REBUILD u: c",
-            "plain": "test({0}): t\n\nrefactor(bugs): {0} — a token test, no lexer",
-        }.get(kind, "fix(bugs): {} — c")
-        sha = _commit_as(tmp_path, line.format(bug))
-        records.append({**_resolved(bug, sha), "caused_by": caused_by})
-    return _ledger(tmp_path, *records)
-
-
-@pytest.mark.parametrize(("steps", "due"), [
-    ([("b1", "fix", "none"), ("b2", "fix", "b1")], True),  # a child of b1, and no REBUILD since
-    ([("b1", "fix", "none"), ("b2", "refactor", "b1")], False),  # the REBUILD answered the child
-    ([("b1", "fix", "none"), ("b2", "body", "b1")], False),  # the REBUILD line sits in a test commit's body
-    ([("b1", "fix", "none"), ("b2", "plain", "b1")], False),  # a refactor(bugs) line without the REBUILD token
-    ([("b1", "fix", "none"), ("b2", "refactor", "b1"), ("b3", "fix", "b2")], True),  # a child after the last REBUILD
-    ([("b1", "fix", "none"), ("b2", "fix", "none")], False),  # two bugs, none caused by the other
-])  # fmt: skip
-def test_append_and_stats_say_rebuild_due_alike_on_a_child_after_the_units_last_rebuild(
-    script: Path, tmp_path: Path, steps: list[tuple[str, str, str]], due: bool
-) -> None:
-    specs = _unit_history(tmp_path, steps)
-    stats = _run(script, "stats", "--specs", str(specs))
-    flagged = [ln.split("\t")[0] for ln in stats.stdout.splitlines() if ln.startswith("rebuild-due:")]
-    correlates = ",".join(bug for bug, _, _ in steps)
-    done = _run(script, *_append_argv(specs), "--correlates", correlates)
-    assert done.returncode == 0, done.stderr
-    said = [ln for ln in done.stdout.splitlines() if ln.startswith("REBUILD due")]
-    assert (flagged == ["rebuild-due:cli/x.py"], bool(said)) == (due, due), (stats.stdout, done.stdout)
 
 
 def _both_shapes(specs: Path) -> None:

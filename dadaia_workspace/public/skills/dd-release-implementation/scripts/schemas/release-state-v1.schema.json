@@ -116,7 +116,7 @@
     },
     "log": {
       "type": "array",
-      "description": "Append-only governance narrative living inside this mutable document, oldest first. Legacy kinds remain schema-readable; release.py check restricts entries after the live candidate's birth to note, milestone, summary and closure-only memory.",
+      "description": "Append-only governance narrative living inside this mutable document, oldest first. Legacy kinds remain schema-readable; release.py check restricts entries after the live candidate's birth to note, milestone, summary and memory.",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -140,7 +140,7 @@
           "kind": {
             "type": "string",
             "minLength": 1,
-            "description": "The entry category. The enum retains historical kinds; current candidates write only note, milestone, summary and closure-only memory.",
+            "description": "The entry category. The enum retains historical kinds; current candidates write only note, milestone, summary and memory.",
             "enum": [
               "note",
               "summary",
@@ -178,12 +178,12 @@
           "since": {
             "type": "string",
             "pattern": "^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$",
-            "description": "kind 'memory' only: the commit the reconciliation window opened at — the previous memory entry's until, else defined.sha."
+            "description": "kind 'memory' only: the commit the reconciliation window opened at — the newest memory-pass commit HEAD reaches (the live candidate's own excepted), else the release's first IMPLEMENTATION commit, else the root commit."
           },
           "until": {
             "type": "string",
             "pattern": "^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$",
-            "description": "kind 'memory' only: the HEAD the reconciliation window closed at; the next window opens here."
+            "description": "kind 'memory' only: the HEAD the reconciliation window closed at."
           },
           "reviewed": {
             "type": "array",
@@ -191,7 +191,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "kind 'memory' only: the worklist entries read against their sources' diff and left as they were."
+            "description": "kind 'memory' only: the memory files read and left as they were."
           },
           "changed": {
             "type": "array",
@@ -199,7 +199,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "kind 'memory' only: the worklist entries rewritten by this reconciliation."
+            "description": "kind 'memory' only: the memory files rewritten or created by this reconciliation."
           }
         }
       }

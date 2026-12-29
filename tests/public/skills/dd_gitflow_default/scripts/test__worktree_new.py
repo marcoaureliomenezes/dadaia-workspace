@@ -182,7 +182,7 @@ def test_new_makes_each_shape_on_its_branch_and_base(root: Path) -> None:
     ahead = _git(repo, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "ahead").strip()
     _git(repo, "branch", "-f", "feature/0.5.0", ahead)  # the start point is the work branch
     shas = {}
-    for name in (RC, LANE, NEW_JOB, NEW_TASK):
+    for name in (RC, LANE, NEW_JOB):
         result = _run(root, "new", "r", name)
         assert (result.returncode, result.stdout) == (0, f"[ok] {root / 'worktrees/r' / name}\n")
         shas[name] = _git(repo, "rev-parse", f"wt/{name}").strip()
@@ -191,7 +191,6 @@ def test_new_makes_each_shape_on_its_branch_and_base(root: Path) -> None:
         )  # the child must cut from this
     assert (shas[RC], shas[LANE]) == (ahead, ahead)
     assert shas[NEW_JOB] == _git(repo, "rev-parse", f"wt/{RC}").strip() != ahead
-    assert shas[NEW_TASK] == _git(repo, "rev-parse", f"wt/{NEW_JOB}").strip() != shas[NEW_JOB]
     porcelain = _git(repo, "worktree", "list", "--porcelain").splitlines()
     assert sorted(x for x in porcelain if x.startswith(("locked", "branch"))) == sorted(
         [f"locked dadaia:{n}" for n in shas] + [f"branch refs/heads/wt/{n}" for n in shas]
@@ -306,6 +305,7 @@ def test_an_old_grammar_or_foreign_name_refuses(root: Path, name: str) -> None:
     result = _run(root, "new", "r", name)
     assert result.returncode == 1 and not (root / "worktrees/r").exists()
     assert "0.5.0/rc-<N>/job-<n>/wt-main" in result.stderr  # the refusal teaches the hierarchy
+    assert "wt-hotfix-<bug>" not in result.stderr
 
 
 def _script() -> str:
@@ -319,16 +319,30 @@ def _word(path: Path) -> str:
     return shell_line("x", str(path)).split(" ", 1)[1]
 
 
-def test_a_task_needs_its_job_branch_and_the_sixth_task_opens(root: Path) -> None:
-    """A task is cut from its main tree; the number of open tasks is not capped."""
-    orphan = _run(root, "new", "r", NEW_TASK)
-    [orphan_fix] = _fixes(orphan)
-    assert orphan.returncode == 1 and orphan_fix.endswith(f"worktree.py new r {NEW_JOB}")
-    assert _run(root, "new", "r", RC).returncode == 0
-    assert _run(root, "new", "r", NEW_JOB).returncode == 0
-    for task in range(1, 7):
-        assert _run(root, "new", "r", f"0.5.0/rc-1/job-1/wt-task-{task:03d}").returncode == 0
-    assert _run(root, "new", "r", "0.5.0/rc-1/job-2/wt-main").returncode == 0
+def test_new_opens_no_task_tree_and_names_where_the_task_is_committed(root: Path) -> None:
+    for name in (RC, NEW_JOB):
+        assert _run(root, "new", "r", name).returncode == 0
+
+    refused = _run(root, "new", "r", NEW_TASK)
+
+    assert refused.returncode == 1 and "a task is a commit" in refused.stderr
+    assert _fixes(refused) == [
+        f"fix: Agent action: commit the task in {root / 'worktrees/r' / RC}, or in its job's"
+        " wt-main when the PLAN marks that job parallel"
+    ]
+    assert not (root / "worktrees/r" / NEW_TASK).exists()
+    assert not _git(root / "repos/r", "branch", "--list", f"wt/{NEW_TASK}").strip()
+
+
+def test_a_task_name_with_no_candidate_tree_open_is_first_told_to_open_it(root: Path) -> None:
+    """The commit act names a folder: with no candidate tree there, the fix opens it first."""
+    refused = _run(root, "new", "r", NEW_TASK)
+
+    assert refused.returncode == 1 and "a task is a commit" in refused.stderr
+    assert _fixes(refused) == [f"fix: {_script()} new r {RC}"]
+    run_fix(root, refused)
+    again = _run(root, "new", "r", NEW_TASK)
+    assert _fixes(again)[0].startswith("fix: Agent action: commit the task in ")
 
 
 def test_no_work_branch_refuses_with_a_fix_that_creates_it(root: Path) -> None:
@@ -433,41 +447,96 @@ def test_the_one_venv_imports_the_checkout_it_runs_from() -> None:
     assert not (checkout / ".venv").exists()
 
 
-def _bug_record(root: Path, status: str | None) -> None:
-    """Work branch `feature/0.5.0` carries no rc and *status*'s one bug record (`None`: none)."""
+def _no_rc(root: Path) -> None:
+    """The work branch holds no release folder."""
     repo = root / "repos/r"
     _git(repo, "checkout", "-q", "feature/0.5.0")
     _git(repo, "rm", "-rq", "specs/releases")
-    if status:
-        commit(repo, "specs/bugs/BUGS.jsonl", f'{{"id": "a-block-bug", "status": "{status}"}}\n')
     _git(repo, "commit", "-qm", "no rc", "--allow-empty")
 
 
-def test_a_hotfix_job_opens_with_no_rc_and_lands_on_the_work_branch(root: Path) -> None:
-    """A block-list bug is fixed as its own job — `new <repo> <v>/wt-hotfix-<bug-id>` cuts it
-    from the work branch with no rc SPEC, and its merge runs the same review and job gate."""
-    _bug_record(root, "open")
-    repo, name = root / "repos/r", "0.5.0/wt-hotfix-a-block-bug"
-    opened = _run(root, "new", "r", name)
-    assert (opened.returncode, opened.stdout) == (0, f"[ok] {root / 'worktrees/r' / name}\n")
-    assert _git(repo, "rev-parse", "wt/" + name) == _git(repo, "rev-parse", "feature/0.5.0")
-    assert f"locked dadaia:{name}" in _git(repo, "worktree", "list", "--porcelain").splitlines()
-    tree = root / "worktrees/r" / name
-    approve(root, commit(tree, "src/fix.py"))
+CHANGE = "0.5.0/wt-change-a-small-change"
+
+
+def _committed(tree: Path, subject: str, *rels: str) -> str:
+    """One commit *subject* of the new files *rels* in *tree*."""
+    for rel in rels:
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        write_text(tree / rel, "x = 1\n")
+        _git(tree, "add", rel)
+    _git(tree, "commit", "-qm", subject)
+    return _git(tree, "rev-parse", "HEAD").strip()
+
+
+def test_a_change_tree_opens_with_no_rc_and_lands_on_the_work_branch_only_reviewed(
+    root: Path,
+) -> None:
+    _no_rc(root)
+    repo, tree = root / "repos/r", root / "worktrees/r" / CHANGE
+    opened = _run(root, "new", "r", CHANGE)
+    assert (opened.returncode, opened.stdout) == (0, f"[ok] {tree}\n"), opened.stderr
+    assert _git(repo, "rev-parse", "wt/" + CHANGE) == _git(repo, "rev-parse", "feature/0.5.0")
+    _committed(tree, "test(a-small-change): red", "tests/test_fix.py")
+    head = _committed(tree, "feat(a-small-change): green", "src/fix.py")
+
+    refused = _run(root, "merge", str(tree))
+
+    assert refused.returncode == 1
+    assert _fixes(refused) == [
+        f"fix: Agent action: dispatch dd-code-reviewer on {tree} at HEAD {head};"
+        " its verdict.py run writes the verdict"
+    ]
+    assert not (repo / "src/fix.py").exists()
+    approve(root, head, name=CHANGE)
     landed = _run(root, "merge", str(tree))
     assert landed.returncode == 0, landed.stderr
-    assert (repo / "src/fix.py").is_file() and not tree.exists()
+    assert "ci job" in landed.stdout  # the repo's `verify:` line ran
+    assert _git(repo, "rev-parse", "feature/0.5.0").strip() == head
+    assert not tree.exists()
 
 
-@pytest.mark.parametrize("status", [None, "resolved"], ids=["no-record", "resolved"])
-def test_a_hotfix_job_needs_its_open_bug_record_on_the_work_branch(
-    root: Path, status: str | None
+@pytest.mark.parametrize(
+    ("subject", "rels", "error", "fix"),
+    [
+        pytest.param(
+            "feat(a-small-change): both",
+            ("src/x.py", "tests/test_x.py"),
+            "implementation commit {sha} touches test path tests/test_x.py",
+            "move tests/test_x.py to a test( commit before this one and keep this commit"
+            " source-only",
+            id="test-and-source-in-one-commit",
+        ),
+        pytest.param(
+            "test(a-small-change): red",
+            ("src/x.py",),
+            "test commit {sha} touches source path src/x.py",
+            "move src/x.py out of this test( commit into the implementation commit after it",
+            id="test-commit-touching-source",
+        ),
+    ],
+)
+def test_a_change_tree_keeps_test_and_source_in_separate_commits(
+    root: Path, subject: str, rels: tuple[str, ...], error: str, fix: str
 ) -> None:
-    _bug_record(root, status)
+    _no_rc(root)
+    assert _run(root, "new", "r", CHANGE).returncode == 0
+    tree = root / "worktrees/r" / CHANGE
+    head = _committed(tree, subject, *rels)
+    approve(root, head, name=CHANGE)
+
+    refused = _run(root, "merge", str(tree))
+
+    assert (refused.returncode, refused.stderr) == (
+        1,
+        f"[error] {error.format(sha=head[:12])}\nfix: Agent action: {fix}\n",
+    )
+    assert tree.is_dir()
+
+
+def test_new_refuses_a_hotfix_name_and_names_the_change_tree(root: Path) -> None:
     refused = _run(root, "new", "r", "0.5.0/wt-hotfix-a-block-bug")
-    assert refused.returncode == 1 and "a-block-bug" in refused.stderr
-    act = "confirm bug a-block-bug" if status is None else "confirm the regression as a new bug"
-    assert _fixes(refused) == [f"fix: Operator action: {act} (dd-bug-registration §2)"]
+    assert refused.returncode == 1
+    assert _fixes(refused) == [f"fix: {_script()} new r 0.5.0/wt-change-a-block-bug"]
     assert not (root / "worktrees/r/0.5.0").exists()
 
 
@@ -687,3 +756,15 @@ def test_merge_onto_a_leftover_folder_without_a_branch_ends_through_new(root: Pa
     folder.rename(root / "aside")
 
     assert _run(root, "new", "r", RC).returncode == 0
+
+
+def test_list_prints_one_line_per_tree_with_the_fix_a_ready_one_names(root: Path) -> None:
+    assert _run(root, "new", "r", LANE).returncode == 0
+    tree = root / "worktrees/r" / LANE
+    write_text(tree / "x.py", "x = 1\n")
+    _git(tree, "add", "x.py")
+    _git(tree, "commit", "-qm", "x")
+
+    listed = _run(root, "list")
+
+    assert listed.stdout.splitlines() == [f"ready  {tree}  fix: {_script()} merge {_word(tree)}"]

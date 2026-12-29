@@ -31,14 +31,12 @@ __all__ = [
     "BACKLOG_SCRIPT",
     "BUGS_SCRIPT",
     "LEDGER_SCRIPTS",
-    "MEMORY_SCRIPT",
     "RELEASE_SCRIPT",
     "LedgerScript",
     "load_owner",
     "own_workspace_root",
     "resolve_script",
     "script_findings",
-    "script_repairs",
     "worktree_rows",
 ]
 
@@ -60,9 +58,6 @@ class LedgerScript:
     name: str
     skill: str
     filename: str
-    #: The script's own verb that re-derives a DERIVED ledger from its source — empty
-    #: for a ledger of record, which no repair may rewrite.
-    regenerate: tuple[str, ...] = ()
 
     @property
     def code(self) -> str:
@@ -74,7 +69,6 @@ BUGS_SCRIPT = LedgerScript("BUGS", "dd-bug-resolution", "bugs.py")
 BACKLOG_SCRIPT = LedgerScript("BACKLOG", "dd-backlog-definition", "backlog.py")
 RELEASE_SCRIPT = LedgerScript("RELEASE", "dd-release-implementation", "release.py")
 AUDIT_SCRIPT = LedgerScript("FINDINGS", "dd-audit-project", "audit.py")
-MEMORY_SCRIPT = LedgerScript("MEMORY", "dd-spec-navigator", "memory.py", ("catalog", "generate"))
 #: Not a ledger: the worktrees' owner, read by `worktree_rows` alone.
 WORKTREE_SCRIPT = LedgerScript("WORKTREES", "dd-gitflow-default", "worktree.py")
 LEDGER_SCRIPTS = (BUGS_SCRIPT, BACKLOG_SCRIPT, RELEASE_SCRIPT, AUDIT_SCRIPT)
@@ -166,28 +160,6 @@ def script_findings(specs_dir: Path, runner: _Runner | None = None) -> list[Sect
             if record.get("verdict") != "info"
         )
     return findings
-
-
-def script_repairs(specs_dir: Path, runner: _Runner | None = None) -> list[str]:
-    """Re-derive every derived ledger whose check has findings, through its ONE writer —
-    the repair never writes a ledger itself."""
-    process = runner if runner is not None else SubprocessProcessRunner()
-    repaired: list[str] = []
-    for script in (MEMORY_SCRIPT,):
-        path = resolve_script(script, specs_dir) if script.regenerate else None
-        if path is None:
-            continue
-        run = [sys.executable, str(path)]
-        tail = ["--specs", str(specs_dir)]
-        checked = process.run(
-            [*run, "check", *tail], cwd=specs_dir.parent, timeout=_TIMEOUT_SECONDS
-        )
-        if checked.returncode == 1:
-            process.run(
-                [*run, *script.regenerate, *tail], cwd=specs_dir.parent, timeout=_TIMEOUT_SECONDS
-            )
-            repaired.append(f"[ledgers] {script.code}: {' '.join(script.regenerate)}")
-    return repaired
 
 
 def _parse(result: Any) -> list[dict[str, Any]] | None:

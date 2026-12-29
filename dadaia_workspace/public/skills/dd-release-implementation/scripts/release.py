@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate and write a release's `_RELEASE.json` and SPEC stub, stdlib only.
 
-Also validates the candidate's SPEC/PLAN/job files and the ship ledger. Every write is validated by `check`
+Also validates the candidate's SPEC and PLAN and the ship ledger. Every write is validated by `check`
 before an atomic replace; `ship` records the promote merge and moves the release to `_archive/<v>/`.
 """
 
@@ -48,12 +48,12 @@ from _release_store import (
     window_start,
 )
 from _release_tree import check, drift, memory_errors, ship_findings
-from _specs import choice, find_specs, refuse, require_governed, workspace_of
+from _specs import choice, find_specs, refuse
 
 _HELP = {
     "new": "open the next candidate: its rc-<N+1>/SPEC.md stub and _RELEASE.json, in one act",
     "phase": "move the live release to IMPLEMENTATION or CLOSURE, stamping its milestone",
-    "drift": "the closure worklist over the live release's memory window (memory.py drift)",
+    "drift": "the worklist over the live release's memory window (memory.py drift)",
     "memory": "append a structured `kind: memory` entry to the live log",
     "ship": "record the promote merge: shipped, a delivered histo line, the dir archived",
     "origin": "print the ids a SPEC's **Origin:** line carries, one `<kind> <id>` per line",
@@ -91,7 +91,7 @@ def _parser() -> argparse.ArgumentParser:
             )
         if verb == "memory":
             for name in ("--reviewed", "--changed"):
-                command.add_argument(name, default="", help="comma-separated atom slugs")
+                command.add_argument(name, default="", help="comma-separated memory file slugs")
         if verb in ("check", "drift"):
             command.add_argument("--json", action="store_true", help="emit findings as JSON")
     return parser
@@ -139,12 +139,12 @@ def _phase(args: argparse.Namespace, specs: Path) -> int:
 
 
 def _drift(args: argparse.Namespace, specs: Path) -> int:
-    """The worklist over the window `memory` records: from the newest earlier candidate's memory pass HEAD reaches, else the live IMPLEMENTATION commit, else the root commit."""
+    """The worklist over the window `memory` records: from the newest earlier candidate's memory pass HEAD reaches, else the release's first IMPLEMENTATION commit, else the root commit."""
     report = drift.report(
         specs, drift.reach(specs.parent, window_start(specs.parent, live_release(specs)))
     )
     print(json.dumps(report, indent=2) if args.json else drift.render(report))
-    return 1 if report["atoms"] or report["uncovered"] else 0
+    return 1 if drift.pending(report) else 0
 
 
 def _memory(args: argparse.Namespace, specs: Path) -> int:
@@ -162,7 +162,7 @@ def _memory(args: argparse.Namespace, specs: Path) -> int:
                  "text": f"Memory reconciled over {since}..{until[:12]}: {len(lists[0])} "
                  f"reviewed, {len(lists[1])} changed.", "since": since, "until": until,
                  "reviewed": lists[0], "changed": lists[1]}  # fmt: skip
-        errors = memory_errors(specs, str(live.state.get("phase")), entry)
+        errors = memory_errors(specs, entry)
     except drift.Refusal as refusal:
         raise Refusal(str(refusal), refusal.fix) from refusal
     if errors:
@@ -284,8 +284,6 @@ def main(argv: list[str] | None = None) -> int:
         )
         return int(any(f["verdict"] == "error" for f in findings))
     try:
-        if not reads and (root := workspace_of(specs)):
-            require_governed(root)
         return _VERBS[args.verb](args, specs)
     except (Refusal, drift.Refusal) as refusal:
         return refuse(refusal, specs)

@@ -34,6 +34,11 @@ SHA_RE = re.compile(r"^(?:[0-9a-f]{7,40}|[0-9a-f]{64})$")
 OBJECT_ID_RE = re.compile(r"^[0-9a-fA-F]{40}$|^[0-9a-fA-F]{64}$")
 
 
+def version_key(version: str) -> tuple[int, ...]:
+    """The order of a release name, ``M.m.p`` or ``vM.m.p``: its numbers as integers."""
+    return tuple(map(int, re.findall(r"\d+", version)))
+
+
 def extract_status(text: str) -> str | None:
     """The declared token verbatim (so 'not canonical' differs from absent), or ``None``."""
     match = STATUS_RE.search(text)

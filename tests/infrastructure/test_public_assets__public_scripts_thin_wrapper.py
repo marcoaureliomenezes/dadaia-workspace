@@ -116,8 +116,8 @@ def test_a_planted_cross_skill_import_or_path_line_bites(tmp_path: Path) -> None
     folder = tmp_path / "dd-release-implementation" / "scripts"
     folder.mkdir(parents=True)
     plant = folder / "_plant.py"
-    write_text(plant, "import _memory_catalog\n")
-    assert _foreign_imports(plant) == {"_memory_catalog"}
+    write_text(plant, "import _memory_check\n")
+    assert _foreign_imports(plant) == {"_memory_check"}
     write_text(
         plant, 'import sys\nsys.path.insert(0, str(HERE.parent.parent / "dd-spec-navigator"))\n'
     )
@@ -147,7 +147,7 @@ _GRAMMAR_HEADS = {r"\*\*Origin:\*\*": set(), r"\*\*Status:\*\*": set()}
 #: Each owner's pinned file and top-level names.
 _SCHEMA = "public/skills/dd-release-implementation/scripts/_release_schema.py"
 _OWNERS = {
-    _SCHEMA: {"origin", "writes"},
+    _SCHEMA: {"origin"},
     "public/skills/dd-bug-resolution/scripts/_grammar.py": {
         "STATE",
         "STATUS_RE",

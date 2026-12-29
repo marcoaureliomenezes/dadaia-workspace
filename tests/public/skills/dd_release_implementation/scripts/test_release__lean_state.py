@@ -70,8 +70,7 @@ def _write_release(
     tasks.mkdir(parents=True)
     write_text(
         candidate.joinpath("SPEC.md"),
-        "# SPEC\n\n**Status:** Approved\n**Origin:** operator-demand\n\n"
-        "## Bug window review\n\n## 1. Problem\n",
+        "# SPEC\n\n**Status:** Approved\n**Origin:** operator-demand\n\n## 1. Problem\n",
     )
     second_path = "src/a.py" if overlap else "src/b.py"
     write_text(
@@ -124,7 +123,7 @@ def test_check_accepts_lean_jobs_and_refuses_same_wave_write_overlap(
     assert messages == ["PLAN.md DAG wave 1: two jobs write src/a.py — `W:` sets overlap"]
 
 
-def test_new_spec_uses_the_seven_approved_default_sections(script: Path, tmp_path: Path) -> None:
+def test_new_spec_uses_the_approved_default_sections(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
     created = _run(script, "new", "0.6.0", "--specs", str(specs))
     assert created.returncode == 0, created.stderr
@@ -134,7 +133,6 @@ def test_new_spec_uses_the_seven_approved_default_sections(script: Path, tmp_pat
         if line.startswith("## ")
     ]
     assert headings == [
-        "## Bug window review",
         "## 1. Problem",
         "## 2. Measurable Goals",
         "## 3. Non-goals",
@@ -180,7 +178,7 @@ def test_check_reads_legacy_log_history_but_rejects_a_new_legacy_kind(
     assert "reviews" in json.loads(refused.stdout)[0]["message"]
 
 
-def test_memory_is_a_closure_only_log_entry(script: Path, tmp_path: Path) -> None:
+def test_a_memory_entry_is_valid_before_closure(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
     _write_release(
         specs,
@@ -196,9 +194,8 @@ def test_memory_is_a_closure_only_log_entry(script: Path, tmp_path: Path) -> Non
             ),
         ],
     )
-    refused = _run(script, "check", "--specs", str(specs), "--json")
-    assert refused.returncode == 1
-    assert "memory" in json.loads(refused.stdout)[0]["message"]
+    checked = _run(script, "check", "--specs", str(specs), "--json")
+    assert (checked.returncode, json.loads(checked.stdout)) == (0, [])
 
 
 def test_ship_requires_each_open_bug_flag_and_its_verbatim_authorization_note(
@@ -287,23 +284,9 @@ def test_ship_names_who_clears_a_missing_authorization_or_carry(
     assert refused.stderr.splitlines()[-1] == f"fix: {fix}"
 
 
-def test_closure_check_needs_the_memory_entry_but_not_git(script: Path, tmp_path: Path) -> None:
+def test_a_candidate_closes_with_no_memory_record(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
-    _write_release(
-        specs,
-        phase="CLOSURE",
-        log=[
-            _entry("note", "Candidate born on 0.5.0"),
-            _entry(
-                "memory",
-                "memory reconciled",
-                since="1111111",
-                until="2222222",
-                reviewed=[],
-                changed=[],
-            ),
-        ],
-    )
+    _write_release(specs, phase="CLOSURE", log=[_entry("note", "Candidate born on 0.5.0")])
     checked = run(
         [sys.executable, str(script), "check", "--specs", str(specs), "--json"],
         check=False,

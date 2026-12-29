@@ -6,7 +6,6 @@ two git reads (``published``, ``work_version``) are patched at the adapter; the 
 
 from __future__ import annotations
 
-import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
@@ -45,9 +44,6 @@ def _specs(tmp_path: Path, name: str = "app", *, audited: bool = False) -> Path:
     if audited:
         for stub in ("ARCHITECTURE.md", "QUALITY.md"):
             os_write_text(specs / "memory" / stub, f"# {stub}\n\nreal content\n")
-        os_write_text(
-            specs / "memory" / "product" / "catalog.json", json.dumps({"features": [{"slug": "x"}]})
-        )
         os_write_text(specs / "memory" / "product" / "x.md", _ATOM)
         os_write_text(specs / "memory" / "product" / "index.md", "# Product\n\nReal vision.\n")
     return specs
@@ -143,26 +139,9 @@ def test_a_pending_bind_prints_the_refusal_the_caller_gives_instead_of_the_bind(
     assert step.text() == f"Next (operator step bind): {why}\nfix: {relaunch}"
 
 
-@pytest.mark.parametrize("catalog", ['{"features": []}', "{not json"], ids=["empty", "unreadable"])
-def test_the_first_pass_counts_the_atom_files_not_the_catalog(tmp_path: Path, catalog: str) -> None:
-    """A catalog that holds no feature, or does not parse, never hides an atom file: the files
-    are the owner's answer, so no atom is pending."""
-    specs = _specs(tmp_path, audited=True)
-    write_text(specs / "memory" / "product" / "catalog.json", catalog)
-
-    step = next_step(tmp_path, {"app": specs})
-
-    assert step is None or step.id != "first-pass", step and step.command
-
-
-def test_the_first_pass_names_no_atom_when_only_the_catalog_claims_one(tmp_path: Path) -> None:
-    """The catalog names feature x, but no atom file exists: the files answer, and the first
-    pass is pending with the no-atom finding."""
+def test_the_first_pass_names_no_atom_when_the_product_holds_none(tmp_path: Path) -> None:
     specs = _specs(tmp_path, audited=True)
     (specs / "memory" / "product" / "x.md").unlink()
-    write_text(
-        specs / "memory" / "product" / "catalog.json", json.dumps({"features": [{"slug": "x"}]})
-    )
 
     step = next_step(tmp_path, {"app": specs})
 
@@ -177,16 +156,15 @@ _SCAFFOLD_INDEX = (_SCAFFOLD / "memory" / "product" / "index.md").read_text(enco
     ("index", "pending"),
     [
         (_SCAFFOLD_INDEX, True),
-        (_SCAFFOLD_INDEX.replace("_No features found._", "### product\n\n| `x` | X | x |"), True),
-        (_SCAFFOLD_INDEX.replace("The product vision is not documented yet.", "Real vision."), False),
+        (_SCAFFOLD_INDEX.replace("State in a few lines what the product is.", "Real."), False),
     ],
-    ids=["scaffold", "scaffold-with-generated-catalog", "hand-written"],
+    ids=["scaffold", "hand-written"],
 )
-def test_the_first_pass_judges_the_product_index_apart_from_its_generated_catalog(
+def test_the_first_pass_judges_the_product_index_by_its_authored_text(
     tmp_path: Path, index: str, pending: bool
 ) -> None:
-    """With an atom and filled stubs, the index is pending exactly while what the catalog
-    section leaves is still the shipped scaffold text."""
+    """With an atom and filled stubs, the index is pending exactly while it is still the
+    shipped scaffold text."""
     specs = _specs(tmp_path, audited=True)
     write_text(specs / "memory" / "product" / "index.md", index)
 

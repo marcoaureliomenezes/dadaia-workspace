@@ -34,6 +34,7 @@ __all__ = [
     "MEMORY_TOPLEVEL_FILES",
     "REPO_LAW",
     "INSTALLED_GIT_HOOKS",
+    "RETIRED_GIT_HOOKS",
     "REPO_TREE_EXCLUDED",
     "REQUIRED_ROOT_DIRS",
     "ROOT_ALLOWED_DIRS",
@@ -395,8 +396,10 @@ def zone_table_rows() -> tuple[tuple[str, str, str, str, str], ...]:
 
 
 #: The git chokepoints: ``(.git/hooks/<target>, public/scripts/<source>)``.
-INSTALLED_GIT_HOOKS: tuple[tuple[str, str], ...] = (
-    ("pre-push", "pre-push-ci-gate.sh"),
+INSTALLED_GIT_HOOKS: tuple[tuple[str, str], ...] = (("pre-push", "pre-push-ci-gate.sh"),)
+#: Hooks the library shipped and no longer ships, same pairs: an installed shipped version of one
+#: is removed, an operator's own file under that name is kept.
+RETIRED_GIT_HOOKS: tuple[tuple[str, str], ...] = (
     ("reference-transaction", "reference-transaction.sh"),
 )
 
@@ -473,7 +476,6 @@ SPECS_CANON: tuple[CanonEntry, ...] = (
     CanonEntry("memory/AGENTS.md", "memory", True),
     *(CanonEntry(f"memory/{name}", "memory", True) for name in MEMORY_TOPLEVEL_FILES),
     CanonEntry("memory/product/index.md", "memory", True),
-    CanonEntry("memory/product/catalog.json", "memory"),  # written by memory.py only
     CanonEntry("memory/product/<area>/<slug>.md", "memory"),
     CanonEntry("releases/AGENTS.md", "releases", True),
     CanonEntry("releases/_archive/releases_histo.jsonl", "releases", True),
@@ -484,14 +486,11 @@ SPECS_CANON: tuple[CanonEntry, ...] = (
     CanonEntry("releases/<M.m.p>/rc-<N>/SPEC.md", "releases"),
     CanonEntry("releases/<M.m.p>/rc-<N>/PLAN.md", "releases"),
     CanonEntry("releases/<M.m.p>/rc-<N>/TASKS.md", "releases", display=""),  # a closed rc's
-    CanonEntry(
-        "releases/<M.m.p>/rc-<N>/tasks/<slug>.md",
-        "releases",
-        display="releases/<M.m.p>/rc-<N>/tasks/job<n>.md",
-    ),  # one per job
+    CanonEntry("releases/<M.m.p>/rc-<N>/tasks/<slug>.md", "releases", display=""),  # an open rc's
     CanonEntry("backlog/AGENTS.md", "backlog", True),
     CanonEntry("backlog/BACKLOG.json", "backlog", True),
     CanonEntry("backlog/_archive/backlog_histo.jsonl", "backlog", True),
+    CanonEntry("backlog/research/<slug>.md", "backlog"),
     CanonEntry("bugs/AGENTS.md", "bugs", True),
     CanonEntry("bugs/BUGS.jsonl", "bugs"),
     CanonEntry("bugs/_archive/bugs_histo.jsonl", "bugs", True),

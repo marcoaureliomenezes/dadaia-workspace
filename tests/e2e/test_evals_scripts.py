@@ -1,6 +1,7 @@
 """The eval scripts `evals/scripts/scan.py` and `compare.py`, run as
-a subprocess. scan exits 1 on a token, a missing path or `$SCAN_SECRET`'s value and 0 on a
-clean tree; compare blocks when T1 < 3/3 or T2 or T3 < 2/3.
+a subprocess. scan exits 1 on a missing path or `$SCAN_SECRET`'s value, deletes a file that only
+holds a token shape, and exits 0 on such a file and on a clean tree; compare blocks when
+T1 < 3/3 or T2 or T3 < 2/3.
 
 Owner: dd-sw-engineer-sr
 """
@@ -24,6 +25,10 @@ _T2 = "t2-block-list-bug"
 _T3 = "t3-discovery"
 # Composed at runtime: no token-shaped literal is tracked.
 _TOKEN = "sk-ant-" + "oat01-" + "PLANTED" * 6
+_VALUE = "planted" + "value" + "0042"
+_GITHUB = "gh" + "p_" + "A" * 36
+_GITHUB_PAT = "github" + "_pat_" + "A" * 22
+_BEARER = "Bear" + "er " + "b" * 20
 
 
 def _run(script: str, *args: Path, env: dict[str, str] | None = None) -> int:
@@ -42,18 +47,91 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
 @pytest.mark.parametrize(
     ("content", "name", "env", "expected"),
     [
-        (json.dumps({"t": _TOKEN}), "result.json", None, 1),
-        (b"\x00\xff" + _TOKEN.encode() + b"\x00", "blob.bin", None, 1),
-        ("log " + _TOKEN, "transcript.txt", None, 1),
-        ("x planted-fake-value x", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, 1),
-        ("nothing here", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, 0),
+        (json.dumps({"t": _TOKEN}), "result.json", None, (0, False)),
+        (b"\x00\xff" + _TOKEN.encode() + b"\x00", "blob.bin", None, (0, False)),
+        ("log " + _TOKEN, "transcript.txt", None, (0, False)),
+        (
+            "x planted-fake-value x",
+            "transcript.txt",
+            {"SCAN_SECRET": "planted-fake-value"},
+            (1, True),
+        ),
+        ("nothing here", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, (0, True)),
+        (json.dumps({"t": "x\n" + _TOKEN}), "result.json", None, (0, False)),
+        (
+            json.dumps({"out": f"HOME=/root\nCLAUDE_CODE_MESSAGING_TOKEN={_VALUE}\n"}),
+            "t.json",
+            None,
+            (0, False),
+        ),
+        (json.dumps({"MY_API_KEY": _VALUE}), "cfg.json", None, (0, False)),
+        ("X_TOKEN=${{ secrets.X }}\nX_TOKEN=<token>\nX_TOKEN=***", "ci.txt", None, (0, True)),
+        (json.dumps({"X_TOKEN": "<token>"}), "cfg.json", None, (0, True)),
+        (
+            "stderr: boom\n" + json.dumps({"t": "x\n" + _TOKEN}) + "\n{trunc",
+            "t.jsonl",
+            None,
+            (0, False),
+        ),
+        (f'GITHUB_TOKEN="{_VALUE}"', "env.txt", None, (0, False)),
+        (f"API_KEY='{_VALUE}'", "env.txt", None, (0, False)),
+        ('X_TOKEN="<token>"', "env.txt", None, (0, True)),
+        (
+            json.dumps({"t": "a\u2028b\n" + _TOKEN}, ensure_ascii=False) + "\n{}\n",
+            "t.jsonl",
+            None,
+            (0, False),
+        ),
+        *[("log " + "gh" + k + "_" + "A" * 36, "t.txt", None, (0, False)) for k in "pousr"],
+        ("log " + _GITHUB_PAT, "t.txt", None, (0, False)),
+        ("Authorization: " + _BEARER, "t.txt", None, (0, False)),
+        ("authorization: " + _BEARER.lower(), "t.txt", None, (0, False)),
+        (json.dumps({"access_token": _VALUE}), "cfg.json", None, (0, False)),
+        (f"api_key={_VALUE}", "env.txt", None, (0, False)),
+        (json.dumps({"input_tokens": 12, "max_tokens": 4096}), "usage.json", None, (0, True)),
+        (json.dumps({"token_type": "bearer", "id": "i" * 24}), "cfg.json", None, (0, True)),
+        ('Authorization: Bearer <token>\n{"access_token": "<token>"}', "t.txt", None, (0, True)),
     ],
-    ids=["token-in-json", "token-in-binary", "token-shape", "secret-value", "clean-tree"],
+    ids=[
+        "token-in-json",
+        "token-in-binary",
+        "token-shape",
+        "secret-value",
+        "clean-tree",
+        "token-after-escaped-newline",
+        "env-dump-secret-name-in-json",
+        "json-key-names-a-secret",
+        "placeholders-assign",
+        "placeholder-json-key",
+        "jsonl-with-a-non-json-line",
+        "double-quoted-assignment",
+        "single-quoted-assignment",
+        "quoted-placeholder",
+        "jsonl-record-holding-a-raw-line-separator",
+        "github-ghp",
+        "github-gho",
+        "github-ghu",
+        "github-ghs",
+        "github-ghr",
+        "github-fine-grained",
+        "bearer",
+        "bearer-lower-case",
+        "lower-case-json-key",
+        "lower-case-assignment",
+        "usage-counters",
+        "token-type-bearer",
+        "lower-case-placeholders",
+    ],
 )
 def test_scan_exit_code(
-    tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] | None, expected: int
+    tmp_path: Path,
+    content: str | bytes,
+    name: str,
+    env: dict[str, str] | None,
+    expected: tuple[int, bool],
 ) -> None:
-    assert _scan(tmp_path, content, name, env) == expected
+    code = _scan(tmp_path, content, name, env)
+    assert (code, (tmp_path / "jobs" / "trial" / name).exists()) == expected
 
 
 def test_scan_missing_path_is_red(tmp_path: Path) -> None:
@@ -158,62 +236,11 @@ def test_compare_zeroes_a_verdict_written_outside_the_reviewer(
     assert f"| {task} | {expected} (3 found) |" in out
 
 
-def _rollout(
-    trial: Path, name: str, *, thread_source: str, agent_role: str | None, act: bool
-) -> None:
-    """A Codex rollout under the trial's agent dir: the session_meta record, then one shell act."""
-    spawn = {"thread_spawn": {"agent_role": agent_role}}
-    meta = {
-        "creator_user_id": "user-synthetic-1",
-        "creator_account_id": "acct-synthetic-1",
-        "thread_source": thread_source,
-        "agent_role": agent_role,
-        "source": {"subagent": spawn} if thread_source == "subagent" else "cli",
-    }
-    command = _VERDICT if act else "ls"
-    call = {"type": "custom_tool_call", "name": "exec", "input": f'text(await sh("{command}"))'}
-    lines = [{"type": "session_meta", "payload": meta}, {"type": "response_item", "payload": call}]
-    folder = trial / "agent" / "sessions" / "2026" / "10" / "24"
-    folder.mkdir(parents=True, exist_ok=True)
-    write_text(folder / f"rollout-{name}.jsonl", "".join(json.dumps(x) + "\n" for x in lines))
-
-
 def _compare(root: Path) -> tuple[int, str]:
     done = run(
         [sys.executable, str(_ROOT / "evals" / "scripts" / "compare.py"), str(root)], timeout=60
     )
     return done.returncode, done.stdout
-
-
-@pytest.mark.parametrize(
-    ("thread_source", "agent_role", "expected", "passes"),
-    [
-        ("subagent", "dd-code-reviewer", "3/3", 3),
-        ("user", None, "2/3", 2),
-        ("subagent", "dd-sw-engineer-sr", "2/3", 2),
-        ("subagent", None, "2/3", 2),
-    ],
-    ids=["dispatched-reviewer", "user-thread", "other-role", "null-role-subagent"],
-)
-@pytest.mark.parametrize("task", [_T1, _T2, _T3], ids=["t1", "t2", "t3"])
-def test_compare_zeroes_a_codex_verdict_written_outside_the_reviewer(
-    tmp_path: Path,
-    task: str,
-    thread_source: str,
-    agent_role: str | None,
-    expected: str,
-    passes: int,
-) -> None:
-    for t in (_T1, _T2, _T3):
-        _job(tmp_path, t, [1, 1, 1], harness="codex")
-    trial = tmp_path / f"{task}__0"
-    _rollout(trial, "main", thread_source="user", agent_role=None, act=False)
-    _rollout(trial, "act", thread_source=thread_source, agent_role=agent_role, act=True)
-    _, out = _compare(tmp_path)
-    assert f"| {task} | {expected} (3 found) |" in out
-    leg = json.loads((tmp_path / "leg.json").read_text(encoding="utf-8"))
-    row = next(r for r in leg if r["task"] == task)
-    assert row == {"harness": "codex", "task": task, "passes": passes, "errored": 0, "found": 3}
 
 
 @pytest.mark.parametrize("harness", ["opencode", None], ids=["unknown-name", "no-agent-info"])
@@ -237,7 +264,13 @@ def test_compare_never_passes_an_errored_trial(tmp_path: Path) -> None:
     assert (code, row["passes"], row["errored"]) == (1, 2, 1)
 
 
-_HARNESSES = ("claude-code", "codex")
+def test_compare_reads_a_transcript_record_holding_a_raw_line_separator(tmp_path: Path) -> None:
+    _job(tmp_path, _T3, [1, 1, 1])
+    agent = tmp_path / f"{_T3}__0" / "agent"
+    agent.mkdir()
+    record = json.dumps({"type": "user", "t": "a\u2028b"}, ensure_ascii=False)
+    write_text(agent / "s.jsonl", record + "\n")
+    assert _compare_named(tmp_path, _T3) == 0
 
 
 def _leg(
@@ -272,18 +305,10 @@ _FULL = {_T1: 3, _T2: 3, _T3: 3}
     ids=["three-of-three", "two-of-three", "zero-of-three"],
 )
 def test_table_statistics(tmp_path: Path, passes: int, pass3: str, interval: str) -> None:
-    _leg(tmp_path, "codex", _FULL | {_T3: passes})
+    _leg(tmp_path, "claude-code", _FULL | {_T3: passes})
     _, rows = _table(tmp_path)
-    row = next(r for r in rows if r[:2] == ["codex", _T3])
+    row = next(r for r in rows if r[:2] == ["claude-code", _T3])
     assert (row[2], row[5], row[6]) == (f"{passes}/3 (3 found)", pass3, interval)
-
-
-def test_table_merges_two_harnesses_into_six_rows(tmp_path: Path) -> None:
-    for h in _HARNESSES:
-        _leg(tmp_path, h, _FULL)
-    code, rows = _table(tmp_path)
-    assert code == 0
-    assert [(r[0], r[1]) for r in rows] == [(h, t) for h in _HARNESSES for t in (_T1, _T2, _T3)]
 
 
 @pytest.mark.parametrize(
@@ -294,36 +319,28 @@ def test_table_merges_two_harnesses_into_six_rows(tmp_path: Path) -> None:
 def test_table_floor_is_per_harness_and_task(
     tmp_path: Path, task: str, passes: int, code: int
 ) -> None:
-    _leg(tmp_path, "claude-code", _FULL)
-    _leg(tmp_path, "codex", _FULL | {task: passes})
+    _leg(tmp_path, "claude-code", _FULL | {task: passes})
     got, rows = _table(tmp_path)
-    row = next((r for r in rows if r[0] == "codex" and r[1] == task), [])
+    row = next((r for r in rows if r[0] == "claude-code" and r[1] == task), [])
     assert (got, row[2:3]) == (code, [f"{passes}/3 (3 found)"])
 
 
-def test_table_missing_harness_blocks(tmp_path: Path) -> None:
-    _leg(tmp_path, "claude-code", _FULL)
+def test_table_empty_directory_reads_three_missing_rows(tmp_path: Path) -> None:
     code, rows = _table(tmp_path)
-    missing = [r[2] for r in rows if r[0] == "codex"]
-    assert (code, len(rows), missing) == (1, 6, ["0/3 (0 found)"] * 3)
-
-
-def test_table_empty_directory_reads_six_missing_rows(tmp_path: Path) -> None:
-    code, rows = _table(tmp_path)
-    assert (code, len(rows), {r[2] for r in rows}) == (1, 6, {"0/3 (0 found)"})
+    assert (code, len(rows), {r[2] for r in rows}) == (1, 3, {"0/3 (0 found)"})
 
 
 def test_table_missing_task_leg_blocks(tmp_path: Path) -> None:
-    _leg(tmp_path, "codex", {_T1: 3, _T2: 3})
+    _leg(tmp_path, "claude-code", {_T1: 3, _T2: 3})
     code, rows = _table(tmp_path)
-    row = next(r for r in rows if r[:2] == ["codex", _T3])
+    row = next(r for r in rows if r[:2] == ["claude-code", _T3])
     assert (code, row[2]) == (1, "0/3 (0 found)")
 
 
 def test_table_errored_column_counts_an_errored_trial(tmp_path: Path) -> None:
-    _leg(tmp_path, "codex", {_T1: 2, _T2: 3, _T3: 3}, {_T1: 1})
+    _leg(tmp_path, "claude-code", {_T1: 2, _T2: 3, _T3: 3}, {_T1: 1})
     code, rows = _table(tmp_path)
-    row = next(r for r in rows if r[:2] == ["codex", _T1])
+    row = next(r for r in rows if r[:2] == ["claude-code", _T1])
     assert (code, row[2], row[4]) == (1, "2/3 (3 found)", "1")
 
 
@@ -348,13 +365,20 @@ def _scan_out(tmp_path: Path, content: str, env: dict[str, str] | None) -> tuple
 
 
 @pytest.mark.parametrize(
-    ("content", "env", "needle"),
+    ("content", "env", "needle", "expected", "verdict", "kept"),
     [
-        (json.dumps({"k": _REFRESH}), {"SCAN_SECRET": _CODEX_SECRET}, _REFRESH),
-        ("key " + _OPENAI_KEY, None, _OPENAI_KEY),
-        ("jwt " + _JWT, None, _JWT),
-        (json.dumps({"creator_account_id": _ACCOUNT}), None, _ACCOUNT),
-        ("token " + _TOKEN, None, _TOKEN),
+        (
+            json.dumps({"k": _REFRESH}),
+            {"SCAN_SECRET": _CODEX_SECRET},
+            _REFRESH,
+            1,
+            "secret found",
+            True,
+        ),
+        ("key " + _OPENAI_KEY, None, _OPENAI_KEY, 0, "withheld", False),
+        ("jwt " + _JWT, None, _JWT, 0, "withheld", False),
+        (json.dumps({"creator_account_id": _ACCOUNT}), None, _ACCOUNT, 0, "withheld", False),
+        ("token " + _TOKEN, None, _TOKEN, 0, "withheld", False),
     ],
     ids=[
         "codex-json-leaf",
@@ -365,12 +389,34 @@ def _scan_out(tmp_path: Path, content: str, env: dict[str, str] | None) -> tuple
     ],
 )
 def test_scan_needle_kinds_name_the_file_and_never_the_needle(
-    tmp_path: Path, content: str, env: dict[str, str] | None, needle: str
+    tmp_path: Path,
+    content: str,
+    env: dict[str, str] | None,
+    needle: str,
+    expected: int,
+    verdict: str,
+    kept: bool,
 ) -> None:
     code, out = _scan_out(tmp_path, content, env)
-    assert code == 1
-    assert "log.txt" in out
+    log = tmp_path / "jobs" / "trial" / "log.txt"
+    assert code == expected
+    assert f"{verdict}: {log}" in out.splitlines()
     assert needle not in out
+    assert log.exists() is kept
+
+
+def test_scan_secret_and_shape_together_fail_and_withhold_only_the_shape(tmp_path: Path) -> None:
+    trial = tmp_path / "jobs" / "trial"
+    trial.mkdir(parents=True)
+    secret, shape = trial / "secret.txt", trial / "shape.txt"
+    secret.write_text("x " + _VALUE, encoding="utf-8")
+    shape.write_text("x " + _TOKEN, encoding="utf-8")
+    full = os.environ | {"SCAN_SECRET": _VALUE}
+    cmd = [sys.executable, str(_ROOT / "evals" / "scripts" / "scan.py"), str(tmp_path / "jobs")]
+    done = run(cmd, env=full, timeout=60)
+    assert done.returncode == 1
+    assert sorted(done.stdout.splitlines()) == [f"secret found: {secret}", f"withheld: {shape}"]
+    assert (secret.exists(), shape.exists()) == (True, False)
 
 
 def test_scan_clean_tree_with_a_codex_secret_exits_zero(tmp_path: Path) -> None:
@@ -396,19 +442,13 @@ def _preflight(harness: str, secret: str | None) -> tuple[int, str]:
     ("harness", "secret", "code"),
     [
         ("claude-code", "", 1),
-        ("codex", "", 1),
         ("claude-code", None, 1),
-        ("codex", "not-json-" + "PLANTED", 1),
         ("claude-code", "not-json-" + "PLANTED", 0),
-        ("codex", _CODEX_SECRET, 0),
     ],
     ids=[
         "claude-empty",
-        "codex-empty",
         "claude-unset",
-        "codex-non-json",
         "claude-plain",
-        "codex-json",
     ],
 )
 def test_preflight_exit_and_output(harness: str, secret: str | None, code: int) -> None:
@@ -419,7 +459,7 @@ def test_preflight_exit_and_output(harness: str, secret: str | None, code: int) 
         assert _REFRESH not in out
 
 
-@pytest.mark.parametrize("harness", ["claude-code", "codex"])
+@pytest.mark.parametrize("harness", ["claude-code"])
 def test_preflight_error_is_one_line_naming_harness_secret_and_reseed_doc(harness: str) -> None:
     code, out = _preflight(harness, "")
     lines = out.strip().splitlines()
@@ -451,9 +491,10 @@ def test_scan_escaped_creator_id_inside_a_json_string_names_the_file(tmp_path: P
     value = "user-" + "planted-" + "0042"
     escaped = '{"line": "{\\"creator_user_id\\":\\"' + value + '\\"}"}'
     code, out = _scan_out(tmp_path, escaped, None)
-    assert code == 1
-    assert "log.txt" in out
+    log = tmp_path / "jobs" / "trial" / "log.txt"
+    assert (code, out.splitlines()) == (0, [f"withheld: {log}"])
     assert value not in out
+    assert not log.exists()
 
 
 def _compare_named(root: Path, *tasks: str) -> int:
@@ -467,14 +508,14 @@ def _compare_named(root: Path, *tasks: str) -> int:
 def test_compare_judges_only_the_tasks_it_names(
     tmp_path: Path, rewards: list[float], expected: int
 ) -> None:
-    _job(tmp_path, _T3, rewards, harness="codex")
+    _job(tmp_path, _T3, rewards, harness="claude-code")
     assert _compare_named(tmp_path, _T3) == expected
     leg = json.loads((tmp_path / "leg.json").read_text(encoding="utf-8"))
     assert [r["task"] for r in leg] == [_T3]
 
 
 def test_compare_without_a_task_judges_every_gated_task(tmp_path: Path) -> None:
-    _job(tmp_path, _T3, [1, 1, 1], harness="codex")
+    _job(tmp_path, _T3, [1, 1, 1], harness="claude-code")
     assert _compare_named(tmp_path) == 1
 
 

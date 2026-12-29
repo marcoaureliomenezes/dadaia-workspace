@@ -324,11 +324,6 @@ class GitSubprocessClient:
         result = _git(path, "ls-files", "--others", "--exclude-standard", "-z")
         return [rel for rel in result.stdout.split("\0") if rel]
 
-    def tracked(self, path: Path) -> frozenset[str]:
-        """Tracked plus untracked-unignored paths under *path*, *path*-relative; empty outside a repo."""
-        result = _git(path, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
-        return frozenset(rel for rel in result.stdout.split("\0") if rel)
-
     def remote_url(self, path: Path) -> str:
         """Return the URL of the ``origin`` remote, or ``""`` if none is configured.
 

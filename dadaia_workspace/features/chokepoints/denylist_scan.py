@@ -3,10 +3,9 @@
 Zero I/O, exactly like the rest of ``features/chokepoints/**``: this module NEVER
 imports ``infrastructure`` and NEVER spawns a subprocess. Term sources — the operator
 denylist and the packaged baseline patterns, which carry no repo or context name — are
-loaded by the CLI (``cli/commands/ci.py``) via ``infrastructure.privacy_check``'s public
-accessors and passed in here as plain data; :class:`BaselinePatternLike` is a
+loaded through ``container`` and passed in here as plain data; :class:`BaselinePatternLike` is a
 structural Protocol so this module can accept those instances without importing the
-concrete type that produces them (features-no-infrastructure import-linter contract).
+concrete type that produces them.
 
 Masking (``first…last``) happens INSIDE this module so an unmasked term never leaves it
 (CWE-532): :attr:`Hit.masked_term` is the only term-shaped value this module ever

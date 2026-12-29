@@ -1,4 +1,4 @@
-"""``canon`` — the ONE canon predicate shared by TREE-8 and the pre-push gate."""
+"""``canon`` — the ONE canon predicate read by TREE-8."""
 
 from __future__ import annotations
 
@@ -22,7 +22,6 @@ _CANON_PATHS: tuple[str, ...] = (
     "memory/ARCHITECTURE.md",
     "memory/QUALITY.md",
     "memory/product/index.md",
-    "memory/product/catalog.json",
     "memory/product/sdd/specs-doctor.md",
     "releases/AGENTS.md",
     "releases/_archive/releases_histo.jsonl",
@@ -35,6 +34,7 @@ _CANON_PATHS: tuple[str, ...] = (
     "backlog/AGENTS.md",
     "backlog/BACKLOG.json",
     "backlog/_archive/backlog_histo.jsonl",
+    "backlog/research/an-idea.md",
     "bugs/AGENTS.md",
     "bugs/BUGS.jsonl",
     "bugs/_archive/bugs_histo.jsonl",
@@ -57,6 +57,8 @@ _NON_CANON_PATHS: tuple[str, ...] = (
     "SPEC.md",
     "foundation/vision.md",
     "backlog/loose-entry.md",
+    "backlog/research/notes.txt",
+    "backlog/research/an-idea/extra.md",
     "bugs/some-bug.md",
     "audits/orphan-file.md",
     "memory/product/index.txt",
@@ -113,7 +115,7 @@ def test_a_fresh_backlog_stub_is_the_stores_empty_render(tmp_path: Path) -> None
 def test_a_fresh_constitution_is_unchanged_by_merge_frontmatter(tmp_path: Path) -> None:
     specs = _fresh(tmp_path)
     scaffolded = (specs / "constitution.md").read_bytes()
-    merge_frontmatter(specs, specs_pattern_version=13, gitflow=DEFAULT)
+    merge_frontmatter(specs, specs_pattern_version=14, gitflow=DEFAULT)
     assert (specs / "constitution.md").read_bytes() == scaffolded
 
 

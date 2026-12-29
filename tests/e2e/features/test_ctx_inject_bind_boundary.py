@@ -46,7 +46,6 @@ def _add_context(workspace: Path, slug: str, *, tech: str) -> None:
     mem = workspace / "repos" / slug / "specs" / "memory"
     (mem / "product").mkdir(parents=True, exist_ok=True)
     write_text(mem / "ARCHITECTURE.md", f"# Architecture\n\n## Tech Stack\n\n{tech}")
-    write_text(mem / "product" / "catalog.json", '{"features": []}')
     write_text(mem.parent / "constitution.md", f"# {slug} CONSTITUTION-MARKER\n")
 
 

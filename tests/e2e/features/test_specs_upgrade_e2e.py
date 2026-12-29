@@ -138,3 +138,24 @@ def test_upgrade_refuses_a_two_tier_tree_without_stamping_or_writing(tmp_path: P
     assert "two-tier" in (upgrade.stderr + upgrade.stdout)
     assert _snapshot(specs) == before
     assert f"{_MARKER}: 6" in read_text(specs / "constitution.md")
+
+
+def test_upgrade_from_13_removes_the_retired_adr_list_block_once(tmp_path: Path) -> None:
+    specs = tmp_path / "consumer" / "specs"
+    (specs / "memory").mkdir(parents=True)
+    write_text(specs / "constitution.md", f"---\n{_MARKER}: 13\n---\n\n# Constitution — consumer\n")
+    architecture = specs / "memory" / "ARCHITECTURE.md"
+    write_text(
+        architecture,
+        _V6_ARCHITECTURE
+        + "\n<!-- dadaia:fixed adr-list -->\n- 0001 — Old\n<!-- /dadaia:fixed adr-list -->\n",
+    )
+
+    first = _cli(tmp_path, "specs", "upgrade", "--specs-dir", str(specs))
+
+    assert first.returncode == 0, first.stderr or first.stdout
+    upgraded = read_text(architecture)
+    assert "adr-list" not in upgraded
+    assert upgraded.startswith(_V6_ARCHITECTURE.rstrip("\n"))
+    assert _cli(tmp_path, "specs", "upgrade", "--specs-dir", str(specs)).returncode == 0
+    assert read_text(architecture) == upgraded

@@ -35,13 +35,15 @@ PREDECESSOR = dict(zip(PHASES[1:], PHASES, strict=False))
 
 
 def _refuse_unapproved_docs(live: Live) -> Path:
-    """A candidate enters IMPLEMENTATION only with SPEC and PLAN `Approved`; returns the
-    candidate folder that holds them (no folder yet: the first candidate's folder is where they
-    belong)."""
+    """A candidate enters IMPLEMENTATION only with its SPEC, and its PLAN when it has one,
+    `Approved`; returns the candidate folder that holds them (no folder yet: the first
+    candidate's folder is where they belong)."""
     candidate = live.candidate or live.release_dir / "rc-1"
     for name in CANDIDATE_DOCS:
         document = candidate / name
         if not document.is_file():
+            if name != CANDIDATE_DOCS[0]:
+                continue
             raise Refusal(
                 f"release {live.release_id} has no {document.relative_to(live.release_dir).as_posix()}",
                 act(
@@ -53,8 +55,8 @@ def _refuse_unapproved_docs(live: Live) -> Path:
         if status != APPROVED:
             raise Refusal(
                 f"{document.relative_to(live.release_dir).as_posix()} of release {live.release_id} "
-                f"carries status {status!r} — SPEC and PLAN "
-                f"must both be '**Status:** {APPROVED}' to enter {IMPLEMENTATION}",
+                f"carries status {status!r} — the SPEC, and a PLAN when present, "
+                f"must be '**Status:** {APPROVED}' to enter {IMPLEMENTATION}",
                 act("operator", f"set '**Status:** {APPROVED}' in {document.resolve()}"),
             )
     return candidate

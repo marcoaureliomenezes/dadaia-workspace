@@ -60,39 +60,50 @@ def _specs(
     return specs
 
 
-_FIRST = _entry("2026-09-22T12:00:00Z")
+def test_the_doctor_demands_no_memory_record_at_closure(tmp_path: Path) -> None:
+    """The pass is per release: `ship` demands its record, `check` does not."""
+    specs = _specs(tmp_path, "CLOSURE", [])
+
+    assert [f for f in _check(specs) if "`kind: memory`" in f["message"]] == []
 
 
 @pytest.mark.parametrize(
-    ("phase", "log", "expected"),
-    [
-        ("CLOSURE", [], "reconciled no memory"),
-        ("CLOSURE", [_entry("2026-09-21T10:00:00Z")], "reconciled no memory"),
-        ("CLOSURE", [_FIRST, _entry("2026-09-22T13:00:00Z", since="0000003")], None),
-        ("CLOSURE", [_entry(_IMPLEMENTED)], None),
-        ("DEFINITION", [], None),
-        ("IMPLEMENTATION", [], None),
-    ],
+    ("stamp", "accepted"),
+    [("2026-09-22T09:59:59Z", False), (_IMPLEMENTED, True)],
+    ids=["older", "same-second"],
 )
-def test_closure_memory_record_is_judged_by_the_script(
-    tmp_path: Path, phase: str, log: list[Any], expected: str | None
+def test_ship_demands_a_memory_record_stamped_at_or_after_implemented(
+    tmp_path: Path, stamp: str, accepted: bool
 ) -> None:
-    """A memory entry stamped at or after implemented.ts exists; its fix names the real
-    script and --specs, and no placeholder."""
-    specs = _specs(tmp_path, phase, log)
-    record = [f for f in _check(specs) if "`kind: memory`" in f["message"]]
+    """An older pass does not cover what ships; one in the same second does."""
+    specs = _specs(tmp_path, "CLOSURE", [_entry(stamp)])
+    write_text(
+        specs / "releases/0.5.0/rc-1/SPEC.md",
+        "# S\n\n**Status:** Approved\n**Origin:** operator-demand\n",
+    )
+
+    result = _run("ship", "--specs", str(specs))
+
     run = (sys.executable, str(_SCRIPT))
     where = ("--specs", str(specs.resolve()))
     fix = (
-        f"Agent action: run `{shell_line(*run, 'drift', *where)}`, judge its worklist, then run "
-        f"`{shell_line(*run, 'memory', *where)}` with the atom slugs the memory pass reviewed as "
+        f"fix: Agent action: run `{shell_line(*run, 'drift', *where)}`, judge its worklist, then run "
+        f"`{shell_line(*run, 'memory', *where)}` with the memory file slugs the pass reviewed as "
         "--reviewed and changed as --changed"
     )
-    if expected is None:
-        assert record == []
-    else:
-        assert len(record) == 1 and expected in record[0]["message"], record
-        assert record[0]["fix"] == fix, record
+    fixes = [line for line in result.stderr.splitlines() if line.startswith("fix: ")]
+    assert (result.returncode, fixes) == ((0, []) if accepted else (1, [fix])), result.stderr
+
+
+def test_ship_refuses_what_check_refuses(tmp_path: Path) -> None:
+    """A current memory record never clears `check`'s own error: `ship` prints its fix."""
+    specs = _specs(tmp_path, "CLOSURE", [_entry(_IMPLEMENTED)])  # its SPEC names no Origin
+    [error] = [f for f in _check(specs) if f["verdict"] == "error"]
+
+    result = _run("ship", "--specs", str(specs))
+
+    fixes = [line for line in result.stderr.splitlines() if line.startswith("fix: ")]
+    assert (result.returncode, fixes) == (1, [f"fix: {error['fix']}"]), result.stderr
 
 
 def test_a_live_release_in_implementation_missing_its_trio_is_one_finding(tmp_path: Path) -> None:
@@ -107,8 +118,7 @@ def test_release_doctor_judges_status_only_on_the_two_candidate_documents(
     candidate = specs / "releases/0.5.0/rc-1"
     write_text(
         candidate.joinpath("SPEC.md"),
-        "# S\n\n**Status:** Approved\n**Origin:** customer-conversation\n\n"
-        "## Bug window review\n\n## User-added section\n",
+        "# S\n\n**Status:** Approved\n**Origin:** customer-conversation\n\n## User-added section\n",
     )
     write_text(
         candidate.joinpath("TASKS.md"),

@@ -2,13 +2,14 @@
 
 Sequence: read the tree through ``specs_version.state`` -- an absent, malformed or
 foreign tree raises :class:`UpgradeRefused` carrying that state's fix, without touching
-the filesystem; an upgradable tree walks the hops (:func:`fold_tech_stack`, the doctor's repair set) and is re-stamped;
-a tree already at canonical is a no-op except for the empty ``_ideas/`` removal.
-Every other repair is the doctor's (``specs upgrade`` runs its repair set).
+the filesystem; an upgradable or canonical tree walks the hops (the flat candidate documents, the
+empty ``_ideas/``, the retired status tokens, ``TECHSTACK.md``, ``catalog.json``), and only an
+upgradable one is re-stamped. Every other repair is the doctor's, run by the ``specs upgrade`` verb.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -52,6 +53,8 @@ class UpgradeResult:
     tech_stack_folded: list[Path] = field(default_factory=list)
     #: A flat live trio moved into the next ``rc-<N>/``.
     trio_folded: list[Path] = field(default_factory=list)
+    #: The retired ``memory/product/catalog.json``, removed (planned-only when ``dry_run``).
+    catalog_removed: list[Path] = field(default_factory=list)
 
 
 def upgrade(
@@ -83,22 +86,25 @@ def upgrade(
         removed = plan_empty_ideas_dir(specs_dir)
         restated = plan_status_token_rewrites(specs_dir)
         folded = plan_tech_stack_fold(specs_dir)
+        catalogs = plan_catalog_removal(specs_dir)
     else:
         trio = fold_flat_trio(specs_dir)
         removed = remove_empty_ideas_dir(specs_dir, remove)
         restated = rewrite_status_tokens(specs_dir)
         folded = fold_tech_stack(specs_dir, remove)
+        catalogs = [path for path in plan_catalog_removal(specs_dir) if remove(path)]
         if kind == "upgradable":
             merge_frontmatter(specs_dir, specs_pattern_version=goal)
     return UpgradeResult(
         stamped=kind == "upgradable",
         to_version=goal,
         dry_run=dry_run,
-        no_op=kind == "canonical" and not (removed or restated or folded or trio),
+        no_op=kind == "canonical" and not (removed or restated or folded or trio or catalogs),
         ideas_removed=removed,
         status_rewritten=restated,
         tech_stack_folded=folded,
         trio_folded=trio,
+        catalog_removed=catalogs,
     )
 
 
@@ -129,8 +135,8 @@ def fold_flat_trio(specs_dir: Path) -> list[Path]:
     return [source for source, _ in planned]
 
 
-#: The section ``TECHSTACK.md``'s body becomes, appended at the END of ``ARCHITECTURE.md``
-#: so the canonical file's existing sections keep their order and their anchors.
+#: The section ``TECHSTACK.md``'s body goes into; ``ARCHITECTURE.md``'s existing sections
+#: keep their order and their anchors.
 _TECH_STACK_HEADING = "## Tech Stack"
 
 #: The retired two-tier shape: a fold appended to it lands outside both parts, so
@@ -146,8 +152,8 @@ def plan_tech_stack_fold(specs_dir: Path) -> list[Path]:
 
 
 def fold_tech_stack(specs_dir: Path, remove: Callable[[Path], object]) -> list[Path]:
-    """Append ``TECHSTACK.md``'s body under ``## Tech Stack`` at the end of
-    ``ARCHITECTURE.md``, then delete the file.
+    """Append ``TECHSTACK.md``'s body to ``ARCHITECTURE.md``'s ``## Tech Stack`` section,
+    then delete the file.
 
     The body is everything after the document's own H1/frontmatter title block, taken
     verbatim: the hop moves a consumer's authored text, it never rewrites it. A refused
@@ -160,7 +166,7 @@ def _fold(tech: Path, remove: Callable[[Path], object]) -> bool:
     architecture = tech.parent / "ARCHITECTURE.md"
     body = _tech_stack_body(platform.read_text(tech))
     original = platform.read_text(architecture)
-    atomic_write(architecture, f"{original.rstrip(chr(10))}\n\n{_TECH_STACK_HEADING}\n\n{body}\n")
+    atomic_write(architecture, _with_tech_stack(original, body))
     folded = False
     try:
         folded = bool(remove(tech))
@@ -170,6 +176,17 @@ def _fold(tech: Path, remove: Callable[[Path], object]) -> bool:
     return folded
 
 
+def _with_tech_stack(text: str, body: str) -> str:
+    """*text* with *body* at the end of its ``## Tech Stack`` section; without one, under a new
+    heading at the end of *text*."""
+    heading = re.search(r"^##[ \t]+Tech Stack[ \t]*$", text, re.MULTILINE)
+    if heading is None:
+        return f"{text.rstrip(chr(10))}\n\n{_TECH_STACK_HEADING}\n\n{body}\n"
+    following = re.compile(r"^## ", re.MULTILINE).search(text, heading.end())
+    at = len(text[: following.start() if following else None].rstrip("\n"))
+    return f"{text[:at]}\n\n{body}{text[at:]}"
+
+
 def _tech_stack_body(text: str) -> str:
     """*text* minus its YAML frontmatter and its leading ``# `` title line."""
     parts = split(text)
@@ -177,6 +194,12 @@ def _tech_stack_body(text: str) -> str:
     while lines and (not lines[0].strip() or lines[0].startswith("# ")):
         lines.pop(0)
     return "\n".join(lines).strip()
+
+
+def plan_catalog_removal(specs_dir: Path) -> list[Path]:
+    """The retired ``memory/product/catalog.json``, when it is still there."""
+    catalog = specs_dir / "memory" / "product" / "catalog.json"
+    return [catalog] if catalog.is_file() else []
 
 
 def plan_empty_ideas_dir(specs_dir: Path) -> list[Path]:

@@ -689,7 +689,7 @@ _ADD_PARSER_RE = re.compile(r"add_parser\(\s*\"([a-z][a-z-]*)\"")
 
 def test_every_cited_skill_script_verb_exists() -> None:
     """A verb cited after `<script>.py`, inline (`memory.py drift`) or as the backticked list
-    that follows (`memory.py` — `catalog generate`, …), is one of that script's `add_parser`
+    that follows (`memory.py` — `drift`, …), is one of that script's `add_parser`
     names."""
     verbs: dict[str, set[str]] = {}
     for script in sorted(_PUBLIC.glob("skills/*/scripts/[a-z]*.py")):
@@ -697,7 +697,7 @@ def test_every_cited_skill_script_verb_exists() -> None:
         for source in [script, *script.parent.glob(f"_{script.stem}*.py")]:
             found.update(_ADD_PARSER_RE.findall(read_text(source)))
     verbs = {name: found for name, found in verbs.items() if found}
-    assert "catalog" in verbs.get("memory", set()), "script verb scan mis-rooted"
+    assert "drift" in verbs.get("memory", set()), "script verb scan mis-rooted"
     violations: list[str] = []
     for md_path in sorted(_PUBLIC.rglob("*.md")):
         rel = md_path.relative_to(_REPO_ROOT).as_posix()

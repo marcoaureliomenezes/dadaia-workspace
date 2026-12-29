@@ -25,7 +25,6 @@ _ROWS = """1 fix-induced bugs\t{}\t<= 20%
 4 closure duration\t{}\t<= 4 h
 6 non-block commits after closure\t{}\t0
 7 memory drift\t{}\t0
-9 rebuild-due patches\t{}\t0
 oldest record\t{}
 """
 
@@ -88,7 +87,7 @@ def table(root: Path, specs: Path, rc: str) -> str:
     state = parse_object(read_text(p), act("agent", f"repair {p} until release.py check passes")) if p.is_file() else {}  # fmt: skip
     window = _window(state, rc)
     seen: list[str] = []
-    vals = [NA] * 6
+    vals = [NA] * 5
     if window:
         birth, prior, end, closed, newest = window
         version, _, n = rc.partition("-rc")
@@ -121,6 +120,5 @@ def table(root: Path, specs: Path, rc: str) -> str:
             if sha or not closed
             else f"{NA} (no closure commit)",  # fmt: skip
             atoms,
-            got.get("rebuild-due", NA),
         ]
     return "metric\tvalue\ttarget\n" + _ROWS.format(*vals, min(seen, default=NA))

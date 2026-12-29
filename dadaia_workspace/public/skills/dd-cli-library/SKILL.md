@@ -21,13 +21,13 @@ line here and `--help` disagree, `--help` wins.
 6. Workspace compliance: `.dadaia/.venv/bin/dadaia doctor --context <ctx> [--json]`; `--fix` semantics: `.dadaia/AGENTS.md`, heading "Doctor — the one scan and reaper".
 7. Pass an explicit `--context` on every command that takes it.
 8. Converge a runtime: `v=$(.dadaia/.venv/bin/dadaia capabilities --json | <the venv's python> -c 'import json,sys;print(json.load(sys.stdin)["provider"]["distribution_version"])')`, then `.dadaia/.venv/bin/dadaia reconcile --expect-version "$v" --json`, then `.dadaia/.venv/bin/dadaia certify --json` — a failed certify check is a release blocker.
-9. On a failing command: preserve the evidence trail (command, exit code, output); propose a genuine bug (`dd-bug-registration`, heading "Propose") before any workaround.
+9. On a failing command: preserve the evidence trail (command, exit code, output); a genuine defect is fixed or recorded (`specs/bugs/AGENTS.md`) before any workaround.
 
 ## Workspace state is CLI-owned
 
 - Each `.dadaia/states/` file changes through its owning verb (`.dadaia/states/AGENTS.md`); `repos/` clones and `.dadaia/dist/` change only through the `dadaia` verbs that own them, `worktree pause` and `worktree resume` among them; their index is `.dadaia/.venv/bin/dadaia help tree`.
 - Onboarding levels: the root `AGENTS.md`, heading "Onboarding — three levels"; retire with `context dead` → `context delete`.
-- Verb index (flags: `--help`): `.dadaia/.venv/bin/dadaia init`, `.dadaia/.venv/bin/dadaia export`, `.dadaia/.venv/bin/dadaia context list`, `.dadaia/.venv/bin/dadaia context alive`, `.dadaia/.venv/bin/dadaia context dead`, `.dadaia/.venv/bin/dadaia context session-check`, `.dadaia/.venv/bin/dadaia context delete`, `.dadaia/.venv/bin/dadaia context repo add`, `.dadaia/.venv/bin/dadaia context repo remove`, `.dadaia/.venv/bin/dadaia ci push-gate-check`, `.dadaia/.venv/bin/dadaia ci ref-gate-check`, `.dadaia/.venv/bin/dadaia specs upgrade`, `.dadaia/.venv/bin/dadaia migrate`, `.dadaia/.venv/bin/dadaia help tree`, `.dadaia/.venv/bin/dadaia worktree`.
+- Verb index (flags: `--help`): `.dadaia/.venv/bin/dadaia init`, `.dadaia/.venv/bin/dadaia export`, `.dadaia/.venv/bin/dadaia context list`, `.dadaia/.venv/bin/dadaia context alive`, `.dadaia/.venv/bin/dadaia context dead`, `.dadaia/.venv/bin/dadaia context session-check`, `.dadaia/.venv/bin/dadaia context delete`, `.dadaia/.venv/bin/dadaia context repo add`, `.dadaia/.venv/bin/dadaia context repo remove`, `.dadaia/.venv/bin/dadaia ci push-gate-check`, `.dadaia/.venv/bin/dadaia specs upgrade`, `.dadaia/.venv/bin/dadaia migrate`, `.dadaia/.venv/bin/dadaia help tree`, `.dadaia/.venv/bin/dadaia worktree`.
 
 ## Dev servers
 
@@ -51,5 +51,5 @@ line here and `--help` disagree, `--help` wins.
 
 ## References
 
-- `dd-bug-registration` — the ask-first proposal a genuine bug takes before `python3 .agents/skills/dd-bug-resolution/scripts/bugs.py append --specs <specs-dir>`.
+- `dd-bug-registration` — the record of a defect that stays open, `python3 .agents/skills/dd-bug-resolution/scripts/bugs.py append --specs <specs-dir>`.
 - `dd-handoff-emitter` — emit/validate the final handoff.

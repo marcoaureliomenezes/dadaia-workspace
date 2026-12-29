@@ -130,7 +130,6 @@ _BROKEN = [
     ("dd-release-implementation/scripts/release.py", {f"{_R}/1.0.0/_RELEASE.json": "{x",
                                                       f"{_R}/2.0.0/_RELEASE.json": "{}"}),
     ("dd-spec-navigator/scripts/memory.py", {"memory/product/core/a.md": "no frontmatter\n"}),
-    ("dd-spec-navigator/scripts/memory.py", {"memory/product/core/a.md": "---\ntitle: a\ntldr: t\n---\n"}),
 ]  # fmt: skip
 
 

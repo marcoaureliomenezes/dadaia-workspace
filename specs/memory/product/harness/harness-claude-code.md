@@ -13,20 +13,22 @@ sources:
 
 ## Load path
 
-- Claude Code is the harness with native sub-agent dispatch (the Agent tool): the main thread runs there and dispatches the five `dd-` personas as sub-agents ([[agent-orchestration]]).
-- It reads the root `AGENTS.md` map natively at session start when no `CLAUDE.md` sits on or above the cwd; a scoped `AGENTS.md` attaches when a file in its directory is read ([[agentic-entities]]).
-- The workspace ships no `CLAUDE.md` and `dadaia init` prints no settings advice — the root `AGENTS.md` is read natively; sessions launch at the workspace root.
-- `.claude/skills/<name>` and `.claude/agents/<name>.md` are relative symlinks into `.agents/skills/` and `.agents/agents/`, with a hash-verified copy where `os.symlink` fails; `dadaia public doctor` judges every entry ([[public-asset-distribution]]).
-- Least privilege is rendered into each persona at install from its `activity_class`: `permissionMode` plus, for a read-only persona, `disallowedTools`.
+- Claude Code dispatches sub-agents natively (the Agent tool): the main thread dispatches the five `dd-` personas as sub-agents ([[agent-orchestration]]).
+- It reads the root `AGENTS.md` map natively at session start when no `CLAUDE.md` sits on or above the cwd, and the workspace ships none; a scoped `AGENTS.md` attaches when a file in its directory is read ([[agentic-entities]]).
+- `.claude/skills/<name>` and `.claude/agents/<name>.md` are relative symlinks into `.agents/skills/` and `.agents/agents/`, with a hash-verified copy where the platform refuses a symlink; `dadaia public doctor` judges every entry ([[public-asset-distribution]]).
+- A read-only persona cannot use the file-edit tools; any other runs with file edits accepted ([[agent-orchestration]]).
 
 ## Hooks and binding
 
-- `dadaia harness add claude` writes `.claude/settings.json` and the symlink set; its `env` carries the absolute tool caches under `.dadaia/tmp/<tool>-cache` and `PLAYWRIGHT_MCP_OUTPUT_DIR=<ws>/.dadaia/mcps/playwright`; every other key the operator set there is kept; `.claude/settings.local.json`, which outranks that registration, is PROTECTED beside it (`HookDialect.overrides`, [[sdd-gate-v3]]).
-- The hook behaviours ([[agentic-entities]]) are registered there: `PreToolUse` `dadaia_workspace.hooks.pre_gate` (matcher `Edit|Write|MultiEdit|NotebookEdit|Bash`, the rows of `hook_wrappers.HOOK_DIALECTS`), a match-all `PostToolUse` `dadaia_workspace.hooks.sdd_post_gate` (the session heartbeat), `UserPromptSubmit` and `SessionStart` `dadaia_workspace.hooks.ctx_inject`, and the session-start reaper; the git chokepoints run beside them ([[sdd-gate-v3]]).
-- Claude Code's pre-tool payload names the running subagent under `agent_type`, its registry record's `subagent_key`, so on `Bash` the gate judges only the verdict-writer act: `verdict.py … --verdict` from any session but the dispatched `dd-code-reviewer` is refused ([[sdd-gate-v3]]).
-- `SessionStart` matchers `startup`, `resume`, `compact` and `clear` re-emit the bootstrap after a compact or `/clear` as well as at a new session.
-- A block answers `hookSpecificOutput.permissionDecision: deny` with its reason, the top-level `decision: block`/`reason` pair riding along for other consumers; an allow carries no permission verdict, so the user's permission prompts are never bypassed.
-- `dadaia context bind <ctx>` records the bind in this session's own record, keyed by Claude Code's native session id (`CLAUDE_CODE_SESSION_ID`); ctx-inject then injects that context's bootstrap — its onboarding next step while one remains, `constitution.md`, tech-stack section, feature catalog and open worktrees — once, and again after a re-bind ([[context-management]]).
+- `dadaia harness add claude` writes `.claude/settings.json` and the symlinks, and keeps every other key and hook the operator set in that file.
+- `dadaia public doctor` warns on each hook command in `.claude/settings.json` that is not dadaia's; it never counts one as drift.
+- The settings' `env` points the mypy and ruff caches into `.dadaia/tmp/` and the Playwright MCP output into `.dadaia/mcps/playwright`.
+- `.claude/settings.json` is PROTECTED, and so is `.claude/settings.local.json`, which outranks it ([[sdd-gate-v3]]).
+- The hook behaviours ([[agentic-entities]]) are registered there: the gate before a file edit or a `Bash` call, the session heartbeat after every tool, context injection on each prompt and at session start, and the reaper at session start; each repository's `pre-push` hook runs beside them ([[sdd-gate-v3]]).
+- On `Bash` the gate judges one act, writing a review verdict: `verdict.py … --verdict` is refused to every agent but the dispatched `dd-code-reviewer`, since Claude Code names the running subagent ([[sdd-gate-v3]]).
+- A compaction or a `/clear` injects the bootstrap again, as a new session does.
+- A block denies the call and gives its reason; an allow carries no permission verdict, so the user's own permission prompts are never bypassed.
+- `dadaia context bind <ctx>` needs no export: it records the bind under Claude Code's own session id (`CLAUDE_CODE_SESSION_ID`). That context's bootstrap — its onboarding next step while one remains, `constitution.md`, tech-stack section, product photo page, open worktrees and CLI help digest — is then injected once, and again after a re-bind ([[context-management]]).
 
 ## Dependencies
 

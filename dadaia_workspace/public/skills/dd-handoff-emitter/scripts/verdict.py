@@ -130,6 +130,8 @@ def _run(argv: list[str]) -> int:
         "scope": bound["scope"],
         "reviewed_sha": bound["reviewed_sha"],
         "diff_sha256": bound["diff_sha256"],
+        "artifact": {"type": "other"},
+        "metrics": {},
         **body,
     }
     root = Path(bound["root"])

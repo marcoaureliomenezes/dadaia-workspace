@@ -135,7 +135,7 @@ def test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is
     result = _runner.invoke(app, ["specs", "init", "--specs-dir", str(tree / "specs")])
 
     assert result.exit_code == 0, result.output
-    assert "already at pattern version 13 \u2014 no-op." in result.output
+    assert "already at pattern version 14 \u2014 no-op." in result.output
     assert _git(tree, "rev-parse", "--abbrev-ref", "HEAD") == "wt/x"
     assert _git(tree, "rev-parse", "HEAD") == head
 
@@ -271,18 +271,11 @@ def test_init_commits_nothing_and_prints_no_committed_line_when_the_scaffold_is_
     assert _git(repo, "rev-parse", "HEAD") == tip
 
 
-def test_the_catalog_pair_is_written_by_its_one_generator(repo: Path) -> None:
-    """The scaffold writes no catalog; `specs init` runs
-    `memory.py catalog generate`, so the pair it leaves passes `memory.py check`."""
-    assert "memory/product/catalog.json" not in canon.TEMPLATES
-
+def test_specs_init_writes_no_catalog(repo: Path) -> None:
     result = _runner.invoke(app, ["specs", "init", "--context", "c"])
 
     assert result.exit_code == 0, result.output
-    assert "[created] [ledgers] LEDGER-MEMORY-SCHEMA: catalog generate" in result.output
-    memory = _PUBLIC / "skills" / "dd-spec-navigator" / "scripts" / "memory.py"
-    check = [sys.executable, str(memory), "check", "--specs", str(repo / "specs")]
-    assert run(check).returncode == 0
+    assert not (repo / "specs" / "memory" / "product" / "catalog.json").exists()
 
 
 def test_an_existing_scoped_law_is_never_overwritten(repo: Path) -> None:

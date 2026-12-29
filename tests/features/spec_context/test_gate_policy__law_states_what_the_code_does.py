@@ -20,6 +20,7 @@ from dadaia_workspace.features.spec_context import gate_policy
 from dadaia_workspace.hooks import pre_gate, root_whitelist, sdd_gate
 from dadaia_workspace.infrastructure.runtime_transforms import hook_wrappers
 from tests.helpers.oslib import read_text, run, write_text
+from tests.helpers.worktree_ws import git
 
 _REPO = Path(__file__).resolve().parents[3]
 _PKG = _REPO / "dadaia_workspace"
@@ -161,6 +162,8 @@ _SKILLS = _PKG / "public" / "skills"
                      id="the-bug-ledger-has-no-event-stream"),
         pytest.param("dd-backlog-definition/SKILL.md", "merge a near-duplicate",
                      id="the-backlog-writer-has-no-merge"),
+        pytest.param("../scaffold/bugs/AGENTS.md", "review refuses",
+                     id="a-label-never-rejects-a-review"),
     ],
 )  # fmt: skip
 def test_a_skill_prescribes_no_act_its_own_laws_forbid_or_its_writer_cannot_do(
@@ -171,11 +174,29 @@ def test_a_skill_prescribes_no_act_its_own_laws_forbid_or_its_writer_cannot_do(
     assert phrase not in read_text(_SKILLS / skill)
 
 
-def test_the_orchestration_skill_dispatches_a_task_never_a_job() -> None:
-    """The task is the dispatch unit, so step 6 of `dd-manager-orchestration` names no
-    job as a unit of dispatch."""
+def test_the_reviewers_fetch_command_shows_what_a_merge_authored(tmp_path: Path) -> None:
+    """A line that only a merge commit adds is in the output of the persona's one command."""
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "base")
+    base = git(tmp_path, "rev-parse", "HEAD").strip()
+    git(tmp_path, "switch", "-q", "-c", "side")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "side")
+    git(tmp_path, "switch", "-q", "main")
+    git(tmp_path, "merge", "-q", "--no-ff", "--no-commit", "side")
+    write_text(tmp_path / "evil.py", "authored_by_the_merge = 1\n")
+    git(tmp_path, "add", "evil.py")
+    git(tmp_path, "commit", "-q", "-m", "merge")
+    persona = read_text(_PKG / "public" / "agents" / "dd-code-reviewer.md")
+    command = re.findall(r"Fetch the range: `git ([^`]+)`", persona)[0]
+    shown = git(tmp_path, *command.replace("<from>", base).replace("<target>", "main").split())
+    assert "+authored_by_the_merge = 1" in shown
+
+
+def test_the_orchestration_skill_dispatches_a_job_never_a_task() -> None:
+    """The job is the dispatch unit: one fresh agent per job, and no task tree is offered."""
     skill = read_text(_SKILLS / "dd-manager-orchestration/SKILL.md")
-    assert "unit of dispatch is a job" not in skill
+    assert "One fresh agent per job" in skill
+    assert "wt-task" not in skill
 
 
 def test_the_map_cites_the_write_tools_and_a_bash_write_passes_where_a_file_tool_write_blocks(

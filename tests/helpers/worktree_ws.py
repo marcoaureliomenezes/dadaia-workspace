@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -23,8 +24,8 @@ from dadaia_workspace.features.spec_context.doctor import DoctorService
 from dadaia_workspace.infrastructure.git_subprocess import GitSubprocessClient
 from tests.fixtures.harness_env import CLAUDE_SESSION_ENV_VAR, run_bash, suite_env
 from tests.fixtures.stores import context_store, fake_venv
+from tests.helpers.oslib import inline, write_text
 from tests.helpers.oslib import run as run_text
-from tests.helpers.oslib import write_text
 
 SCRIPT = (
     Path(__file__).resolve().parents[2]
@@ -116,7 +117,7 @@ def make_workspace(root: Path) -> Path:
     git(repo, "init", "-q")
     write_text(
         rel / "SPEC.md",
-        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n\n## Bug window review\n",
+        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n",
     )
     write_text(
         rel / "PLAN.md",
@@ -164,7 +165,7 @@ def associate(root: Path, spec: str, slugs: tuple[str, ...] = ("a",)) -> None:
     spec_md = root / "repos/r/specs/releases/0.5.0/rc-1/SPEC.md"
     write_text(
         spec_md,
-        f"# SPEC\n\n**Status:** {spec}\n\n**Origin:** operator-demand\n\n## Bug window review\n",
+        f"# SPEC\n\n**Status:** {spec}\n\n**Origin:** operator-demand\n",
     )  # a SPEC `release.py check` passes
     git(root / "repos/r", "commit", "-qam", "spec", "--allow-empty")
     git(root / "repos/r", "branch", "-f", "feature/0.5.0")
@@ -223,10 +224,16 @@ def _parent(name: str) -> str:
 
 
 def open_tree(root: Path, name: str) -> Path:
-    """The tree *name* opened by `new`, which must succeed."""
+    """The tree *name* opened by `new`, which must succeed; a task or hotfix tree, which `new`
+    refuses, is added by git under the same lock, as one already open."""
+    tree = root / "worktrees/r" / name
+    if "/wt-task-" in name or "/wt-hotfix-" in name:
+        git(root / "repos/r", "worktree", "add", "-q", "--lock", "--reason", f"dadaia:{name}",
+            "-b", f"wt/{name}", str(tree), _parent(name))  # fmt: skip
+        return tree
     created = run(root, "new", "r", name)
     assert created.returncode == 0, created.stderr
-    return root / "worktrees/r" / name
+    return tree
 
 
 PLUMBING = ("--no-renames", "--no-ext-diff", "--no-color", "--full-index")
@@ -314,3 +321,63 @@ def land(root: Path, rel: str, text: str = "x = 1\n", task_id: str = "") -> str:
     sha, merged = attempt(root, {rel: text}, task_id)
     assert merged.returncode == 0, merged.stderr
     return sha
+
+
+_TO_COMMIT = "commit the test paths it leaves"
+
+
+def follow(root: Path, tree: Path, verb: str = "merge") -> list[str]:
+    """Land *tree* doing only what each refusal prints, a conflicted file resolved to `x = 3` and
+    the redo's two commits made by hand; the fix lines, in the order printed."""
+    printed: list[str] = []
+    for _ in range(8):
+        done = run(root, verb, str(tree))
+        if done.returncode == 0:
+            if verb == "merge":
+                return printed
+            verb = "merge"
+            continue
+        [fix] = fixes(done)
+        printed.append(fix)
+        lines = re.findall(r"`(git [^`]+)`", fix)
+        if not lines:  # nothing to redo: it asks for `worktree sync <tree>`, as a command or an act
+            assert " worktree sync " in fix, fix
+            verb = "sync"
+            continue
+        for line in lines:
+            run_bash(line, cwd=root)
+            if unmerged := git(tree, "diff", "--name-only", "--diff-filter=U").split():
+                for rel in unmerged:
+                    write_text(tree / rel, "x = 3\n")
+                git(tree, "add", "-A")
+                git(tree, "commit", "-q", "--no-edit")
+        if _TO_COMMIT in fix:
+            redo_commits(tree)
+    raise AssertionError(printed)
+
+
+def redo_commits(tree: Path) -> None:
+    """The two commits the redo asks for, made as an agent would: the tests, then `add -A`."""
+    if (tree / "tests").is_dir():
+        git(tree, "add", "tests")
+        git(tree, "commit", "-q", "--allow-empty", "-m", "test(J1.T1): redone")
+    git(tree, "add", "-A")
+    git(tree, "commit", "-q", "--allow-empty", "-m", "feat(J1.T1): redone")
+
+
+def redo_act(tree: Path, base: str, held: bool) -> str:
+    """The redo a refusal prints for *tree* over the *base* sha, *held* when the tree holds it."""
+    merge = "" if held else f"{base_merge_act(tree, base)} and "
+    return (
+        f"run {merge}`{inline('git', '-C', str(tree), 'reset', base)}`, then commit the test paths "
+        "it leaves under a test( subject apart from the source paths, each commit carrying the id "
+        "lines of the commits it replaces"
+    )
+
+
+def base_merge_act(tree: Path, base: str) -> str:
+    """The base merge a refusal prints, with its ledger clause."""
+    return (
+        f"`{inline('git', '-C', str(tree), 'merge', '--no-edit', base)}` (a ledger conflict is "
+        "redone by the ledger's own writer, never hand-merged)"
+    )

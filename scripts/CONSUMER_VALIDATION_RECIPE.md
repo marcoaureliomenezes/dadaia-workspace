@@ -1,7 +1,7 @@
 # Consumer Validation Recipe — dadaia-workspace
 
 - Read first: memory atoms `platform/consumer-agent-support`, `distribution/pypi-distribution` and `QUALITY.md`; they hold the behavior, this file only lists the checks.
-- Run every check against the INSTALLED candidate wheel, in throwaway dirs under `/tmp`, never the production workspace; read this copy from that wheel.
+- Run every check against the INSTALLED candidate wheel, in throwaway dirs under `/tmp`, never the production workspace.
 - Setup: `python3 -m venv /tmp/val && /tmp/val/bin/pip install <wheel>`; `D=/tmp/val/bin/dadaia`; `export DADAIA_BOOTSTRAP_PACKAGE=<wheel>` except where a check unsets it.
 - A workspace: `$D init /tmp/w<NN> --harness claude && cd /tmp/w<NN>`; skill scripts: `S=.agents/skills`.
 - Assert every exit code directly, never through a pipe; capture command, exit code and output as evidence.
@@ -20,10 +20,10 @@
 - F-07 `export DADAIA_SESSION_ID=f07`; unbound `$D context show --json` → `{"context": null}`; `$D context bind beta` twice → same session id, one session record.
 - F-08 pipe PreToolUse JSON payloads into `python -m dadaia_workspace.hooks.pre_gate`: with vp bound, `repos/vp/specs/bugs/BUGS.jsonl` → block, `repos/vp/specs/audits/x/AUDIT.md` → allow, `.dadaia/reports/vp/r.html` → allow; `.dadaia/sessions/x` → block; a new root entry → block; each block carries one `fix:` line that is itself allowed.
 - F-09 `python3 $S/dd-bug-resolution/scripts/bugs.py append` with every required field `--specs repos/vp/specs` → exit 0, listed by `bugs.py status --specs repos/vp/specs`; an append missing fields → non-zero, nothing written.
-- F-10 `$D doctor --json --specs-dir repos/vp/specs` → parseable JSON, exit 0; a `candidate` entry with no `intents[]` in `BACKLOG.json` → `BL-SCHEMA`, non-zero.
+- F-10 `$D doctor --json --specs-dir repos/vp/specs` → parseable JSON, exit 0; a terminal `status` on an `active[]` entry of `BACKLOG.json` → `LEDGER-BACKLOG-SCHEMA`, non-zero.
 - F-12 `$D reports validate <good>.handoff.json` → exit 0 for a document valid against `.dadaia/agentic/schemas/handoff-v1.schema.json`; a tampered copy → non-zero, names the failure.
 - F-14 `python3 $S/dd-cli-library/scripts/registry.py register --port <p> --project val`; re-register → exit 0; `--project other` on the same port → exit 1, names the owner.
-- F-15 `python3 $S/dd-spec-navigator/scripts/memory.py catalog generate --specs repos/vp/specs`; `$D doctor --specs-dir repos/vp/specs` → 0 errors, 0 warnings.
+- F-15 `python3 $S/dd-spec-navigator/scripts/memory.py check --specs repos/vp/specs`; `$D doctor --specs-dir repos/vp/specs` → 0 errors, 0 warnings.
 - F-16 `$D export` → writes `.dadaia/dist/spec-contexts.json` only; in a new workspace `$D init ws2 --from <file>` → contexts DEAD; `$D context alive <slug>` clones; `$D doctor` → exit 0.
 - F-17 `$D migrate --dry-run` then `$D migrate -y` on a v1 `spec_contexts.json` → schema_version 3 after migrate, a re-run prints nothing to do; `$D specs upgrade --specs-dir <old tree>` → nothing dropped, `$D doctor` 0 errors.
 - F-18 `unset DADAIA_BOOTSTRAP_PACKAGE`; `$D init ws --harness claude` → exit 0, no `ERROR:`/`Traceback`; `env -i PATH="$PATH" ws/.dadaia/.venv/bin/python -c "import importlib.metadata as m; print(m.version('dadaia-workspace'))"` prints the candidate version.
@@ -33,9 +33,9 @@
 
 ## Real-use checks (R-) — required with the F- checks, never optional
 
-- R-02 `python3 $S/dd-backlog-definition/scripts/backlog.py new <slug> --specs <specs>`, fill its intents; `$D doctor --specs-dir <specs>` accepts every ref.
+- R-02 `python3 $S/dd-backlog-definition/scripts/backlog.py new <slug> --specs <specs>`; `$D doctor --specs-dir <specs>` stays clean.
 - R-03 `$D specs init --specs-dir /tmp/r03/specs`; `$D doctor --specs-dir /tmp/r03/specs` → 0 errors, 0 warnings.
-- R-04 a legacy placeholder atom (a memory atom whose frontmatter keeps a template token such as `SLUG_PLACEHOLDER`): `$D doctor --fix --specs-dir <specs>` leaves the file byte for byte and exits 1 with `MEM-PLACEHOLDER-1`, not auto-fixable, its fix line naming fill or delete only when slug and title are both tokens (`doctor_memory.py:53-56,96-99`), else the token replacement; `$D specs upgrade --specs-dir <specs>` leaves it too; a filled atom is never flagged.
+- R-04 a legacy placeholder atom (a memory atom whose frontmatter keeps a template token such as `SLUG_PLACEHOLDER`): `$D doctor --fix --specs-dir <specs>` leaves the file byte for byte and exits 1 with `MEM-PLACEHOLDER-1`, not auto-fixable, its fix line naming fill or delete only when slug and title are both tokens, else the token replacement; `$D specs upgrade --specs-dir <specs>` leaves it too; a filled atom is never flagged.
 - R-06 `bugs.py append`, then `bugs.py resolve <id>` with its evidence flags, then `bugs.py status` → the record reads resolved; `bugs.py check --specs <specs>` → exit 0.
 - R-08 `export KIMI_CODE_HOME=<tmp>`; `$D init ws --harness kimi-code` → `.kimi-code/AGENTS.md` and four `dadaia-kimi-*` shims; the pre-gate shim blocks a root-law write with exit 2; `$D public doctor` → exit 0, a tampered shim flagged and healed by `$D public install`.
 - R-13 `python3 $S/dd-release-implementation/scripts/release.py new 0.1.0 --specs <specs>`; `backlog.py new`; `$D context create` → `$D context bind` → `$D specs init --context` → `$D context baseline` → `$D doctor` 0/0 after each; a gate never accepts what the doctor rejects.

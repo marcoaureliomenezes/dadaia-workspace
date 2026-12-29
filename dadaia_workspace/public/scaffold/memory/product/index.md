@@ -1,35 +1,31 @@
 ---
 slug: index
-title: Product catalog
-tldr: Index of every product feature with summaries and context metadata.
-summary: Consolidated view of every product feature. Entry point for self-pulling a specific feature atom. Maintained by dd-product-engineer at each release CLOSURE.
+title: Product photo
+tldr: What the product is now, on one page every session loads.
+summary: The photo page of the product, hand-written by the memory pass.
 tags:
-  - catalog
   - product
   - index
 ---
 
-## Atomic view
+# Product
 
-The product vision is not documented yet. Describe the project's core purpose here.
+## What it is
 
-## Users
+Not documented yet. State in a few lines what the product is.
 
-| User | Description |
-|------|-------------|
-| placeholder | Users not documented yet. Describe who uses the product and how. |
+## Capabilities
 
-## Feature catalog
+Not documented yet. One line per capability: what it does, its entry point, its atom path.
 
-_No features found._
+## Tech
 
-## Capability map
-
-```mermaid
-graph TD
-  A[No data]
-```
+Not documented yet. The technology names.
 
 ## Known limits
 
-Limits not documented yet.
+Not documented yet.
+
+## Product decisions
+
+None recorded.

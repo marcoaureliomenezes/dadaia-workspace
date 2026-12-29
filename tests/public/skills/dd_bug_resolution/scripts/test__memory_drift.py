@@ -18,7 +18,7 @@ import pytest
 
 from dadaia_workspace.core.cli_line import git_line
 from tests.fixtures.harness_env import git_bash
-from tests.helpers.oslib import command, read_text, replace, run, write_text
+from tests.helpers.oslib import command, replace, run, write_text
 from tests.helpers.skill_scripts import stage_skill_scripts
 
 pytestmark = pytest.mark.slow(reason="runs git over a tmp repository")
@@ -72,10 +72,6 @@ def repo(tmp_path: Path, script: Path) -> Path:
     _git(root.parent, "init", "-q", root.name)
     _git(root, "config", "user.email", "fixture@example.invalid")
     _git(root, "config", "user.name", "fixture")
-    run(
-        [sys.executable, str(script), "catalog", "generate", "--specs", str(root / "specs")],
-        check=True,
-    )
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "base")
     return root
@@ -131,10 +127,6 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
             ),
         ),
     )
-    run(
-        [sys.executable, str(script), "catalog", "generate", "--specs", str(repo / "specs")],
-        check=True,
-    )
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "cover beta")
     base = _git(repo, "rev-parse", "HEAD")
@@ -145,12 +137,191 @@ def test_a_window_with_nothing_drifted_exits_zero(script: Path, repo: Path) -> N
     result = _run(script, repo, "--since", base, "--json")
 
     assert result.returncode == 0, result.stdout
-    assert json.loads(result.stdout) == {"since": base, "atoms": [], "uncovered": []}
+    files = [
+        {"slug": s, "path": f"specs/memory/product/platform/{s}.md", "delete": [], "thin": []}
+        for s in ("alpha", "beta")
+    ]
+    assert json.loads(result.stdout) == {
+        "since": base,
+        "atoms": [],
+        "uncovered": [],
+        "files": files,
+    }
 
 
-def test_the_atom_file_decides_its_sources_not_a_stale_catalog(script: Path, repo: Path) -> None:
-    """The catalog still names alpha's package, but the atom file no longer declares it: the
-    file answers, so alpha covers nothing and its package is uncovered again."""
+def _commit(repo: Path, message: str) -> str:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-qm", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _files(script: Path, repo: Path, since: str) -> dict[str, dict[str, object]]:
+    report = json.loads(_run(script, repo, "--since", since, "--json").stdout)
+    return {f["slug"]: f for f in report["files"]}
+
+
+def test_a_name_the_code_dropped_inside_the_window_is_listed_with_its_line(
+    script: Path, repo: Path
+) -> None:
+    """A name still in the code, a name absent at both ends and a name only `specs/` or
+    `docs/` keep are told apart from a name the window removed."""
+    code = repo / "dadaia_workspace" / "features" / "alpha" / "core.py"
+    write_text(code, "def old_helper(): ...\ndef kept_helper(): ...\nFLAG = '--old-flag'\n")
+    write_text(repo / "dadaia_workspace" / "features" / "alpha" / "gone_module.py", "x = 1\n")
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(
+        atom,
+        _ATOM.format(slug="alpha", sources="\n  - dadaia_workspace/features/alpha/**")
+        + "\n- `kept_helper` and `never_there` stay.\n"
+        + "- Call `alpha.old_helper --old-flag` or read `features/alpha/gone_module.py`.\n",
+    )
+    base = _commit(repo, "cite the code")
+    write_text(code, "def kept_helper(): ...\n")
+    (repo / "dadaia_workspace" / "features" / "alpha" / "gone_module.py").unlink()
+    (repo / "docs").mkdir()
+    write_text(repo / "docs" / "old.md", "old_helper gone_module --old-flag\n")
+    _commit(repo, "drop the helper, the flag and the module")
+
+    listed = _files(script, repo, base)["alpha"]["delete"]
+    shown = _run(script, repo, "--since", base)
+
+    assert listed == [
+        {"line": 14, "name": "--old-flag"},
+        {"line": 14, "name": "gone_module"},
+        {"line": 14, "name": "old_helper"},
+    ]
+    assert shown.returncode == 1
+    assert f"    DELETE :14 old_helper left the code since {base}\n" in shown.stdout
+
+
+def test_an_item_over_the_ceiling_is_listed_with_its_line_and_length(
+    script: Path, repo: Path
+) -> None:
+    """An item is its text with its continuation lines, whitespace collapsed; one at the
+    ceiling, one in a fixed block and one in canonical memory are not listed."""
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(
+        atom,
+        _ATOM.format(slug="alpha", sources="\n  - dadaia_workspace/features/alpha/**")
+        + f"\n- {'a' * 500}\n"
+        + f"- {'b' * 250}\n  {'c' * 250}\n"
+        + f"\n<!-- dadaia:fixed x -->\n- {'d' * 600}\n<!-- /dadaia:fixed x -->\n",
+    )
+    write_text(repo / "specs" / "memory" / "ARCHITECTURE.md", f"- {'e' * 600}\n")
+    base = _commit(repo, "long items")
+
+    files = _files(script, repo, base)
+    shown = _run(script, repo, "--since", base)
+
+    assert files["alpha"]["thin"] == [{"line": 14, "chars": 501}]
+    assert files["ARCHITECTURE"]["thin"] == []
+    assert shown.returncode == 1
+    assert "    THIN :14 501 chars (ceiling 500)\n" in shown.stdout
+
+
+def test_every_memory_file_is_listed_in_path_order_and_reads_when_nothing_is_computed(
+    script: Path, repo: Path
+) -> None:
+    """The photo page and the canonical files are on the worklist, the scoped law is not;
+    `READ` lines alone exit 0. The order is the repo-relative POSIX text's, in the lines
+    and in the changed atoms."""
+    memory = repo / "specs" / "memory"
+    for name in ("AGENTS.md", "ARCHITECTURE.md", "QUALITY.md", "product/index.md"):
+        write_text(memory / name, "# x\n")
+    for feature in ("beta", "hooks"):
+        source = "hooks" if feature == "hooks" else "features/beta"
+        write_text(
+            memory / "product" / "platform" / f"{feature}.md",
+            _ATOM.format(slug=feature, sources=f"\n  - dadaia_workspace/{source}/**"),
+        )
+    (memory / "product" / "platform-cli").mkdir()
+    write_text(
+        memory / "product" / "platform-cli" / "gamma.md",
+        _ATOM.format(slug="gamma", sources="\n  - dadaia_workspace/hooks/**"),
+    )
+    base = _commit(repo, "memory")
+
+    result = _run(script, repo, "--since", base)
+
+    assert result.returncode == 0, result.stdout
+    assert result.stdout.splitlines() == [
+        f"[drift] since {base}",
+        "  ARCHITECTURE specs/memory/ARCHITECTURE.md",
+        "    READ",
+        "  QUALITY specs/memory/QUALITY.md",
+        "    READ",
+        "  index specs/memory/product/index.md",
+        "    READ",
+        "  gamma specs/memory/product/platform-cli/gamma.md",
+        "    READ",
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    READ",
+        "  beta specs/memory/product/platform/beta.md",
+        "    READ",
+        "  hooks specs/memory/product/platform/hooks.md",
+        "    READ",
+    ]
+
+    write_text(repo / "dadaia_workspace" / "hooks" / "ctx_inject.py", "y = 2\n")
+    _commit(repo, "touch the hook")
+    report = json.loads(_run(script, repo, "--since", base, "--json").stdout)
+
+    assert [atom["slug"] for atom in report["atoms"]] == ["gamma", "hooks"]
+
+
+def test_a_files_lines_print_delete_update_thin_then_the_uncovered_units_add(
+    script: Path, repo: Path
+) -> None:
+    code = repo / "dadaia_workspace" / "features" / "alpha" / "core.py"
+    write_text(code, "def old_helper(): ...\n")
+    atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+    write_text(
+        atom,
+        _ATOM.format(slug="alpha", sources="\n  - dadaia_workspace/features/alpha/**")
+        + f"\n- `old_helper` {'a' * 500}\n",
+    )
+    base = _commit(repo, "cite")
+    write_text(code, "x = 2\n")
+    _commit(repo, "drop")
+
+    result = _run(script, repo, "--since", base)
+
+    assert result.returncode == 1, result.stderr
+    assert result.stdout.splitlines() == [
+        f"[drift] since {base}",
+        "  alpha specs/memory/product/platform/alpha.md",
+        f"    DELETE :13 old_helper left the code since {base}",
+        "    UPDATE 1 source files changed: dadaia_workspace/features/alpha/core.py",
+        "    THIN :13 513 chars (ceiling 500)",
+        "  uncovered",
+        "    ADD dadaia_workspace/features/beta",
+        "    ADD dadaia_workspace/hooks",
+    ]
+
+
+def test_a_repo_with_no_code_outside_specs_lists_its_memory(script: Path, tmp_path: Path) -> None:
+    """A specs-only tree cites a name no code holds at either end: nothing to delete."""
+    root = tmp_path / "specs-only"
+    memory = root / "specs" / "memory"
+    memory.mkdir(parents=True)
+    write_text(memory / "ARCHITECTURE.md", "- `old_helper` is cited.\n")
+    _git(root.parent, "init", "-q", root.name)
+    _git(root, "config", "user.email", "fixture@example.invalid")
+    _git(root, "config", "user.name", "fixture")
+    base = _commit(root, "specs only")
+
+    result = _run(script, root, "--since", base)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[1:] == [
+        "  ARCHITECTURE specs/memory/ARCHITECTURE.md",
+        "    READ",
+    ]
+
+
+def test_an_atom_that_declares_no_sources_covers_nothing(script: Path, repo: Path) -> None:
+    """An atom with no `sources` matches no change, and the package it used to cover is
+    uncovered."""
     atom = repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
     write_text(atom, _ATOM.format(slug="alpha", sources=""))
     _git(repo, "commit", "-aqm", "alpha drops its source")
@@ -162,28 +333,6 @@ def test_the_atom_file_decides_its_sources_not_a_stale_catalog(script: Path, rep
 
     assert report["atoms"] == []
     assert "dadaia_workspace/features/alpha" in report["uncovered"]
-
-
-def test_a_catalog_without_sources_does_not_hide_the_sources_the_atom_file_declares(
-    script: Path, repo: Path
-) -> None:
-    """The catalog entry lost its `sources` field, the atom file kept them: the file answers,
-    so alpha's package is covered and never listed as uncovered."""
-    catalog = repo / "specs" / "memory" / "product" / "catalog.json"
-    document = json.loads(read_text(catalog))
-    for entry in document["features"]:
-        entry.pop("sources", None)
-    write_text(catalog, json.dumps(document, ensure_ascii=False, indent=2) + "\n")
-    _git(repo, "commit", "-aqm", "catalog without sources")
-    base = _git(repo, "rev-parse", "HEAD")
-
-    report = json.loads(_run(script, repo, "--since", base, "--json").stdout)
-
-    assert "dadaia_workspace/features/alpha" not in report["uncovered"]
-    assert report["uncovered"] == [
-        "dadaia_workspace/features/beta",
-        "dadaia_workspace/hooks",
-    ]
 
 
 def test_an_unreadable_atom_is_a_refusal_with_the_check_that_names_it(

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The two verbs an audit moves by: disposition a finding, close the audit.
 
-`close` is all-or-nothing: every finding must already be terminal and the releases they
-name must be one release, or nothing is written and nothing is deleted. The histo record
+`close` is all-or-nothing: every finding must already be terminal, or nothing is written
+and nothing is deleted. The histo record
 is appended LAST, immediately before the directory is deleted, so the directory is never
 gone without its record.
 """
@@ -15,7 +15,14 @@ from shutil import rmtree
 from typing import Any
 
 import _clock
-from _audit_check import AUDITS, DISPOSITIONS, FINDINGS, PILLARS, REQUIRED_EVIDENCE
+from _audit_check import (
+    AUDITS,
+    DISPOSITIONS,
+    FINDINGS,
+    GOVERNANCE,
+    PILLARS,
+    REQUIRED_EVIDENCE,
+)
 from _audit_store import (
     SCRIPT,
     append_histo,
@@ -23,6 +30,7 @@ from _audit_store import (
     read_findings,
     write_findings,
 )
+from _grammar import version_key
 from _platform import command
 from _refusal import Refusal
 from _specs import choice
@@ -64,10 +72,7 @@ def disposition(specs: Path, audit: str, finding_id: str, values: dict[str, Any]
         )
     for record in records:
         if record.get("id") == finding_id:
-            record["disposition"] = verdict
-            for field in ("release", "reason"):
-                if values.get(field) is not None:
-                    record[field] = values[field]
+            record.update({field: values.get(field) for field in GOVERNANCE})
     write_findings(directory, records)
     return f"[ok] {finding_id} -> {verdict}"
 
@@ -83,25 +88,17 @@ def close(specs: Path, audit: str, sha: str) -> str:
                      "before the audit closes",
                      SCRIPT("disposition", audit, open_ids[0])),
                      "with the --disposition it earned and the evidence that requires")  # fmt: skip
-    releases = sorted({str(r["release"]) for r in records if r.get("release")})
-    if len(releases) > 1:
-        other = next(r["id"] for r in records if r.get("release") and r["release"] != releases[0])
-        raise Refusal(
-            f"audit {audit!r} names {len(releases)} remediation releases "
-            f"({', '.join(releases)}); an audit generates at most one",
-            SCRIPT(
-                "disposition", audit, other, "--disposition", "resolved", "--release", releases[0]
-            ),
-        )
+    named = [str(r["release"]) for r in records if r.get("release")]
+    release = max(named, key=version_key, default=None)
     pillars = Counter(str(record.get("pillar")) for record in records)
     verdicts = Counter(str(record.get("disposition")) for record in records)
-    verdict = "resolved" if releases else "rejected"
+    verdict = "resolved" if release else "rejected"
     append_histo(specs, {
         "id": audit,
         "ts": _clock.today(),
         "disposition": verdict,
-        "release": releases[0] if releases else None,
-        "reason": None if releases else f"no finding resolved ({dict(verdicts) or 'none'})",
+        "release": release,
+        "reason": None if release else f"no finding resolved ({dict(verdicts) or 'none'})",
         "summary": ", ".join(f"{pillar} {pillars[pillar]}" for pillar in PILLARS),
         "entry": {
             "sha": sha,

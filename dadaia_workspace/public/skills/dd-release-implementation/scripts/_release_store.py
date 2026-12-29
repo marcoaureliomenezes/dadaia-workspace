@@ -53,12 +53,13 @@ def window_start(repo: Path, live: Live) -> list[str]:
     """The memory window's start candidates, newest first: the newest memory pass of any
     candidate in any release except the live candidate's own passes in the live release
     (product memory is one per repo; sync rebases what landed after an own pass under it),
-    then the live candidate's IMPLEMENTATION commit."""
+    then the live release's first IMPLEMENTATION commit."""
     if not live.candidate:
         return []
-    name, own = live.candidate.name, by_subject(repo, live.release_id, live.candidate.name, PASS)
+    own = by_subject(repo, live.release_id, live.candidate.name, PASS)
     other = [sha for sha in by_subject(repo, "", r"rc-\d+", PASS) if sha not in own]
-    return [*other[:1], *by_subject(repo, live.release_id, name, IMPLEMENTATION)[:1]]
+    first = by_subject(repo, live.release_id, r"rc-\d+", IMPLEMENTATION)[-1:]
+    return [*other[:1], *first]
 
 
 def validated(state: State, rel: str) -> str:

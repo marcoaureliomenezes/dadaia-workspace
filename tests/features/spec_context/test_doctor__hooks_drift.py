@@ -8,6 +8,7 @@ can notice.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -99,11 +100,8 @@ def test_a_gate_git_never_runs_is_a_finding(tmp_path: Path) -> None:
     run(["git", "-C", str(root / "repos" / "demo"), "config", "core.hooksPath", ".husky"])
     rule = next(r for r in workspace_rules() if "HOOKS-DRIFT-1" in r.codes)
     found = rule.run(DoctorService(_Store([_ctx("demo")]), None, root))  # type: ignore[arg-type]
-    assert [f.error for f in found] == [True, True]
-    assert [f.message.split(" ")[0] for f in found] == [
-        "repos/demo/.husky/pre-push",
-        "repos/demo/.husky/reference-transaction",
-    ]
+    assert [f.error for f in found] == [True]
+    assert [f.message.split(" ")[0] for f in found] == ["repos/demo/.husky/pre-push"]
 
 
 def test_no_module_computes_the_hooks_dir_itself() -> None:
@@ -157,15 +155,26 @@ def test_a_non_git_repo_listed_first_never_hides_a_drifted_one(tmp_path: Path) -
     assert all(f.message.startswith("repos/demo/") for f in found)
 
 
-def test_a_repo_without_the_reference_transaction_hook_is_told_so(tmp_path: Path) -> None:
-    """The ref-gate hook is a shipped row: a repo holding only the pre-push gate lacks it."""
-    root = _workspace(tmp_path, installed=False)
-    hooks = root / "repos" / "demo" / ".git" / "hooks"
-    shipped = workspace_layout.public_scripts_dir() / "pre-push-ci-gate.sh"
-    (hooks / "pre-push").write_bytes(shipped.read_bytes())
+@pytest.mark.parametrize(
+    ("installed", "reported"),
+    [
+        pytest.param(b"#!/bin/sh\n# the ref gate the library shipped\n", True, id="shipped"),
+        pytest.param(b"#!/bin/sh\necho mine\n", False, id="operator-hook"),
+    ],
+)
+def test_a_retired_hook_is_a_finding_only_while_it_is_the_shipped_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, installed: bytes, reported: bool
+) -> None:
+    shipped = b"#!/bin/sh\n# the ref gate the library shipped\n"
+    monkeypatch.setattr(
+        "dadaia_workspace.core.template_history.load_shipped_hashes",
+        lambda _d: {"scripts/reference-transaction.sh": {hashlib.sha256(shipped).hexdigest()}},
+    )
+    root = _workspace(tmp_path)
+    (root / "repos" / "demo" / ".git" / "hooks" / "reference-transaction").write_bytes(installed)
     found = DoctorService(_Store([_ctx("demo")]), None, root).check_installed_hooks()  # type: ignore[arg-type]
-    [finding] = [f for f in found if "reference-transaction" in f.message]
-    assert finding.code == "HOOKS-DRIFT-1"
-    assert finding.message.startswith("repos/demo/.git/hooks/reference-transaction is absent — ")
-    assert finding.fix == _install_hook(root)
-    assert len(found) == 1
+    assert [(f.code, f.message.split(" ")[0], f.fix) for f in found] == (
+        [("HOOKS-DRIFT-1", "repos/demo/.git/hooks/reference-transaction", _install_hook(root))]
+        if reported
+        else []
+    )

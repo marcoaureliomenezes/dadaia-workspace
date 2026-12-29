@@ -20,8 +20,8 @@ cd demo
 ```
 
 After the 3b first pass (below), publish and file the first entry in a backlog lane,
-the worktree `<v>/wt-backlog-<slug>` — only `context create` (the `--repo` clone) and the first `specs init` write
-`specs/` directly (ADR 0154). `V` is the work branch's version, read from the repo:
+the worktree `<v>/wt-backlog-<slug>` — besides `specs/audits/`, only `specs init`, `specs upgrade` and `doctor --fix` write
+`specs/` directly; `context create` (the `--repo` clone) clones and installs the hook. `V` is the work branch's version, read from the repo:
 
 ```bash
 V=$(git -C "repos/$SLUG" branch --list 'feature/*' --format='%(refname:short)' | sed 's|^feature/||')
@@ -32,9 +32,9 @@ python3 .agents/skills/dd-backlog-definition/scripts/backlog.py new my-first-ide
 git -C "$B" commit -qam "chore(backlog): new my-first-idea"
 ```
 
-After an APPROVED `dd-code-reviewer` verdict, `.dadaia/.venv/bin/dadaia worktree merge "$B"` lands it
-on the work branch. The release is born in its `<M.m.p>/rc-<N>/wt-rc` worktree, the rc's
-integration branch that its jobs' `job-<n>/wt-main` trees merge into; the block keeps the
+`.dadaia/.venv/bin/dadaia worktree merge "$B"` lands it
+on the work branch. The release is born in its `<M.m.p>/rc-<N>/wt-rc` worktree, where its
+jobs run in sequence (only a job the PLAN marks parallel opens a `job-<n>/wt-main` that merges into it); the block keeps the
 default origin, because `--origin backlog:my-first-idea` names an entry that is not on the work
 branch until that merge lands:
 
@@ -48,7 +48,7 @@ python3 .agents/skills/dd-release-implementation/scripts/release.py new "$V" --s
   virtualenv; every later command runs through the workspace's CLI,
   `.dadaia/.venv/bin/dadaia`, which `init` prints by its absolute path.
 - **Level 2 — project.** `--repo` clones the repo into `repos/<slug>/`, installs the
-  pre-push and reference-transaction hooks and makes the context (named after the slug) ALIVE.
+  pre-push hook and makes the context (named after the slug) ALIVE.
 - **Level 3 — specs.** 3a `specs init` brings the repo's `specs/` to the canon and, on a
   repo with no work branch, cuts the local one and commits only the scaffold on it; a foreign
   `specs/` is refused until `--replace-foreign` moves it to `specs-bkp/` (to
@@ -81,7 +81,7 @@ is refused with one `fix:` line.
   `--skip-assets` leaves the workspace ungated until
   `.dadaia/.venv/bin/dadaia public install` runs, and the output says so.
 - with `--repo <url>` (and any repeatable `--associated-repo <url>`), the project
-  cloned and ALIVE, and the pre-push and reference-transaction hooks installed — never bound.
+  cloned and ALIVE, and the pre-push hook installed — never bound.
 
 Without `--repo`, a later project is one step:
 `.dadaia/.venv/bin/dadaia context create --main-repo <url> [--associated-repo <url>]`
@@ -105,7 +105,8 @@ id, else `DADAIA_CONTEXT`, never the cwd: sitting inside a repository is not a b
 
 `doctor` is the one instance validator; three sections run in fixed order —
 `workspace`, `specs`, `ledgers`. Every finding prints as one `<CODE> <verdict>
-<message>` line, every error-class finding carries one fix line (its forms are the root `AGENTS.md` map's
+<message>` line, every error-class finding
+but an invalid `.dadaiaignore` line carries one fix line (its forms are the root `AGENTS.md` map's
 *What is enforced* section), and any error-class finding exits 1. There is no score: the findings and the exit code are the
 run. `--fix` moves slop to `.dadaia/reaped/`; a TTL expiry acts by zone class, an OUTPUT
 entry held, an EPHEMERAL one deleted.
@@ -113,21 +114,21 @@ entry held, an EPHEMERAL one deleted.
 ## 5. The first backlog entry
 
 `backlog.py new` appends one entry, born `idea`, to `specs/backlog/BACKLOG.json`'s
-`active[]` — the operator's demand queue; from the workspace root `--specs` names the
-context's specs tree, since no `specs/` sits at or above the cwd. The script is the
-document's one writer and validator: every write validates the bytes it is about to
-commit. Only the operator creates demand, and the document is written in a `<v>/wt-backlog-<slug>`
-lane.
+`active[]` — the stack the operator picks from; from the workspace root `--specs` names the
+context's specs tree, since no `specs/` sits at or above the cwd. The script adds and exits
+entries and validates the bytes of each write; a later status of a live entry is a hand edit
+that `backlog.py check` validates. An entry is the operator's demand, or the one line a review or an implementation names, and
+the document is written in a `<v>/wt-backlog-<slug>` lane.
 
 ## 6. The first release
 
 `release.py new` is one birth act, all or nothing: a `SPEC.md` stub in
 `specs/releases/<id>/rc-1/` plus `_RELEASE.json` in `DEFINITION` at the release root, refusing a second live
-release or a non-SemVer id with a `fix:` line; the stub opens with `## Bug window review`. From there, author
-`SPEC.md`, `PLAN.md` and one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, `PLAN.md`
-opening with the As-is review table (`unit | today | bugs | verdict | why`) and carrying the
-`## DAG` of jobs with waves and exact write sets; `release.py phase IMPLEMENTATION --specs <specs-dir>` opens
-implementation once SPEC and PLAN carry `**Status:** Approved` and every job file is well formed.
+release or a non-SemVer id with a `fix:` line. From there, author
+`SPEC.md` and, when the candidate needs more than one job, `PLAN.md` in that `rc-<N>/`,
+`PLAN.md` carrying the `## DAG` table of jobs and one result list per job;
+`release.py phase IMPLEMENTATION --specs <specs-dir>` opens implementation once the SPEC,
+and the PLAN when there is one, carry `**Status:** Approved`.
 
 Next: [positioning](positioning.md) for why this shape, [the bug loop](bug-loop.md)
 for the path a defect takes.

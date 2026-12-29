@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 import yaml
@@ -141,20 +142,27 @@ def test_contract_coverage_writes_no_coverage_file_into_the_checkout(tmp_path: P
     assert list(tmp_path.rglob("*coverage*")) == []
 
 
-def _plan(*argv: str) -> list[str]:
-    """``ci.py``'s step plan for *argv*, read without running a step."""
+def _ci_module() -> ModuleType:
     spec = importlib.util.spec_from_file_location("ci", _REPO / "scripts" / "ci.py")
     assert spec and spec.loader
     ci = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ci)
-    return [f"{job}: {name}" for job, (name, _, _) in ci.plan(list(argv))]
+    return ci
+
+
+def _plan(*argv: str) -> list[str]:
+    """``ci.py``'s step plan for *argv*, read without running a step."""
+    return [f"{job}: {name}" for job, (name, _, _) in _ci_module().plan(list(argv))]
 
 
 def test_job_verify_is_the_fast_check() -> None:
     assert _plan("job") == _plan() == [
         "lint: ruff format", "lint: ruff check", "lint: lint-imports", "typecheck: mypy",
-        "guards: guards", "guards: guards --planted", "unit-fast: unit-fast", "doctor: doctor",
+        "typecheck: secret guards", "unit-fast: unit-fast", "doctor: doctor",
     ]  # fmt: skip
+    (guard,) = [cmd for _, (name, cmd, _) in _ci_module().plan(["job"]) if name == "secret guards"]
+    assert guard[1:] == ["scripts/guards/run.py", "no-model-api-in-ci", "workflow-never-rules"]
+    assert _plan("guards") == ["guards: guards", "guards: guards --planted"]
 
 
 @pytest.mark.parametrize("job", ["task", "stage"])

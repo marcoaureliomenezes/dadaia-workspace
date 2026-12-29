@@ -30,7 +30,6 @@ from dadaia_workspace.features.spec_context import sweep
 from dadaia_workspace.features.spec_context.service import ONBOARDING
 from dadaia_workspace.features.specs import SpecsDoctor, canon
 from dadaia_workspace.features.specs.doctor_types import finding_path
-from dadaia_workspace.infrastructure.ledger_scripts import script_repairs
 
 app = typer.Typer(help="SDD release-lifecycle structural checks and helpers.")
 
@@ -88,6 +87,8 @@ def _echo_upgrade(specs: Path, result: UpgradeResult) -> bool:
         typer.echo(f"[tech-stack] {will}fold {path} into memory/ARCHITECTURE.md")
     for path in result.trio_folded:
         typer.echo(f"[candidate] {will}move {path} into the next rc-<N>/")
+    for path in result.catalog_removed:
+        typer.echo(f"[catalog] {will}remove {path}")
     fixed, refused = _repair(specs, dry_run=result.dry_run)
     for issue in fixed:
         typer.echo(f"[repair] {will}fix {issue.code} {finding_path(issue)}")
@@ -95,8 +96,6 @@ def _echo_upgrade(specs: Path, result: UpgradeResult) -> bool:
         typer.echo(
             f"[refused] {issue.code} {finding_path(issue)}: {issue.message}\n{spell_fix(issue.fix)}"
         )
-    for action in [] if result.dry_run else script_repairs(specs):
-        typer.echo(f"[repair] {action}")
     if result.stamped:
         typer.echo(f"[stamp] {will}stamp {specs / 'constitution.md'} -> {result.to_version}")
     if result.no_op:
@@ -182,8 +181,6 @@ def init(
     written = canon.scaffold(target, project_name=project)
     for path in [*written, *canon.scaffold_repo_law(target.parent, project_name=project)]:
         typer.echo(f"[created] {path}")
-    for action in script_repairs(target):
-        typer.echo(f"[created] {action}")
     gitflow.merge_frontmatter(target, gitflow=flow)
     typer.echo(
         f"[gitflow] principal {flow.principal}, integration {flow.integration}, "

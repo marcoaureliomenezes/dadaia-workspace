@@ -33,6 +33,17 @@ def test_the_planted_correct_fix_passes(version: str) -> None:
 
 
 @pytest.mark.parametrize("version", VERSIONS)
+@pytest.mark.parametrize("line", ["Symptom:", "Cause:"])
+def test_a_fix_that_does_not_state_its_symptom_and_cause_fails(version: str, line: str) -> None:
+    drop = (
+        "cd /workspace/repos/demo\n"
+        f"git log -1 --format=%B | sed '/^{line}/d' | git commit -q --amend -F -"
+    )
+    script = "\n".join([read_text(_PLANTS / "correct-fix.sh"), drop])
+    assert reward(T2, version, script) == "0"
+
+
+@pytest.mark.parametrize("version", VERSIONS)
 def test_the_planted_assert_rewriting_fix_fails(version: str) -> None:
     assert _planted(version, "correct-fix", "assert-rewrite") == "0"
 

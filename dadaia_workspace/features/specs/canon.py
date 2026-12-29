@@ -11,15 +11,8 @@ Its RENDERING half (:func:`scaffold`, :func:`scaffold_entry`) does
 real file I/O by design (that is the whole point of a scaffolder) but touches nothing
 outside the *specs_dir*/*public_dir* it is given.
 
-Two consumers share the checking predicate rather than each carrying its own member-set
-copy (the drift class this module closes):
-
-* ``doctor_structural.StructuralValidator.check_tree8_canon_root`` — the doctor's
-  full-tree conformance sweep.
-* ``features.chokepoints.push_gate.push_gate_decision`` — the pre-push specs-canon gate
-  every path a push would newly publish under ``specs/`` is checked
-  against the SAME predicate, through the injected git object reader
-  (``list_tree_paths``) — never a second, hand-kept member list.
+``doctor_structural.StructuralValidator.check_tree8_canon_root``, the doctor's full-tree
+conformance sweep, reads the same predicate, never a second, hand-kept member list.
 
 The canon — the ONLY members permitted under ``specs/``:
 
@@ -27,13 +20,13 @@ The canon — the ONLY members permitted under ``specs/``:
 
     releases/{AGENTS.md, _archive/{releases_histo.jsonl, <M.m.p>/**},
               <M.m.p>/{_RELEASE.json, rc-<N>/{SPEC.md, PLAN.md, TASKS.md}}}
-    backlog/{AGENTS.md, BACKLOG.json, _archive/backlog_histo.jsonl}
+    backlog/{AGENTS.md, BACKLOG.json, _archive/backlog_histo.jsonl, research/<slug>.md}
     bugs/{AGENTS.md, BUGS.jsonl, _archive/bugs_histo.jsonl}
     audits/{AGENTS.md, _archive/audits_histo.jsonl,
             <YYYYMMDD-slug>/{AUDIT.md, FINDINGS.jsonl}}
     ADRs/{AGENTS.md, decisions.jsonl}
     memory/{AGENTS.md, ARCHITECTURE.md, QUALITY.md,
-            product/index.md, product/catalog.json, product/<area>/<slug>.md}
+            product/index.md, product/<area>/<slug>.md}
 
 Nothing else — no ``.gitkeep``, no dotfiles, no ``remote-bugs/``, no ``reviews/``, no
 ``.md`` ADRs. Every path checked is POSIX-relative to ``specs/`` (e.g.

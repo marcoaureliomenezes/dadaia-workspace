@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The closure worklist: which atoms the window's code changes touched, and which code no
-atom describes at all.
+"""The memory worklist: for every memory file the names that left the code, the changed
+sources and the oversized items, then the code no atom describes.
 
-A pure function of the atom files' `sources`, `git diff --name-only <since>..HEAD` and `git
-ls-files`; `release.py memory` imports :func:`report`, so no caller hands it a worklist.
+A function of the memory files and git's view of the window; `release.py memory` imports
+:func:`report`, so no caller hands it a worklist.
 
 `sources` globs are matched with `fnmatch` over repo-relative POSIX paths, where `*` and
 `**` both cross `/`: a prefix glob (`features/specs/**`) is the shape the
@@ -28,6 +28,12 @@ CODE = "LEDGER-MEMORY-SCHEMA"
 PRODUCT = "memory/product"
 INDEX = "memory/product/index.md"
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
+CEILING = 500  # characters of one list item of product memory
+_TICKED = re.compile(r"`([^`\n]+)`")
+_NAME = re.compile(r"(?:--)?[A-Za-z_][A-Za-z0-9_./-]*")
+_FIXED = re.compile(r"<!-- dadaia:fixed .*?<!-- /dadaia:fixed[^>]*-->", re.DOTALL)
+_MARK = r"[ \t]*(?:[-*+]|\d+[.)]) "
+_ITEM = re.compile(rf"^{_MARK}(.*(?:\n(?!{_MARK}|#|<!--)[ \t]*\S.*)*)", re.MULTILINE)
 
 
 def parse(text: str) -> tuple[dict[str, Any] | None, str, str | None]:
@@ -56,42 +62,28 @@ def parse(text: str) -> tuple[dict[str, Any] | None, str, str | None]:
 
 
 def atoms(specs: Path) -> list[Path]:
-    """Every feature atom under `product/`, in the alphabetical order `rank` follows."""
+    """Every feature atom under `product/`, in path order."""
     product = specs / PRODUCT
     if not product.is_dir():
         raise Refusal(
-            f"no {PRODUCT}/ under {specs} — there is no catalog to generate",
+            f"no {PRODUCT}/ under {specs} — there is no atom to read",
             mkdir_line(product),
         )
-    return sorted(path for path in product.rglob("*.md") if path.name != "index.md")
+    return sorted((p for p in product.rglob("*.md") if p.name != "index.md"), key=Path.as_posix)
 
 
-def _depends_on(body: str) -> list[str]:
-    """The body's `[[wikilink]]` slugs, first-occurrence order, deduplicated."""
-    return list(dict.fromkeys(WIKILINK_RE.findall(body)))
-
-
-def feature(path: Path, specs: Path, rank: int) -> dict[str, Any]:
-    """One catalog entry built from *path*'s frontmatter and body."""
-    data, body, error = parse(read_text(path))
+def feature(path: Path, specs: Path) -> dict[str, Any]:
+    """The slug, repo-relative path and ``sources`` globs of the atom at *path*."""
+    data, _body, error = parse(read_text(path))
     if error is not None or data is None:
         fix = script(Path(__file__).parents[2] / "dd-spec-navigator" / "scripts" / "memory.py")(
             "check"
         )
         raise Refusal(f"{path}: {error}", fix)
-    sources = [str(item) for item in data.get("sources") or []]
     return {
-        "rank": rank,
         "slug": str(data.get("slug", path.stem)),
-        "title": str(data.get("title", data.get("slug", path.stem))),
-        "area": "product" if path.parent == specs / PRODUCT else path.parent.name,
-        "tldr": str(data.get("tldr", "")),
-        "summary": str(data.get("summary", "")),
         "path": path.relative_to(specs.parent).as_posix(),
-        "tags": list(data.get("tags") or []),
-        "token_estimate": round(len(body.split()) * 1.35),
-        "depends_on": _depends_on(body),
-        **({"sources": sources} if sources else {}),
+        "sources": [str(item) for item in data.get("sources") or []],
     }
 
 
@@ -99,7 +91,7 @@ def entries(specs: Path) -> list[dict[str, Any]]:
     """The feature entries the atom files declare, in `atoms` order; none without a product tree."""
     if not (specs / PRODUCT).is_dir():
         return []
-    return [feature(path, specs, rank) for rank, path in enumerate(atoms(specs), start=1)]
+    return [feature(path, specs) for path in atoms(specs)]
 
 
 NOT_CODE = frozenset({"specs", "specs-bkp", "tests", "test", "docs"})
@@ -145,6 +137,78 @@ def reach(repo: Path, bounds: list[str]) -> str:
     return next((b for b in bounds if _git.reaches(repo, b)), None) or _root(repo)
 
 
+def memory_files(specs: Path) -> dict[str, Path]:
+    """Every memory file but the scoped `AGENTS.md`, in path order, by its slug: an atom's
+    own, else the file's stem."""
+    described = set(atoms(specs)) if (specs / PRODUCT).is_dir() else set()
+    return {
+        feature(path, specs)["slug"] if path in described else path.stem: path
+        for path in sorted((specs / "memory").rglob("*.md"), key=Path.as_posix)
+        if path.name != "AGENTS.md"
+    }
+
+
+def _held(repo: Path, rev: str, names: set[str]) -> set[str]:
+    """Those of *names* that the code of *rev* (outside `specs/` and `docs/`) holds, in a
+    text file's line or a tracked path."""
+    if not names:
+        return set()
+    # the empty pattern prints every line of every text file in one child; it exits 1 on none
+    lines = _git.git(repo, "grep", "-I", "-h", "-e", "", rev, "--", ".",
+                     ":(exclude)specs", ":(exclude)docs", check=False)  # fmt: skip
+    paths = git(repo, "ls-tree", "-r", "--name-only", rev)
+    code = "\n".join([lines, *(p for p in paths if p.split("/", 1)[0] not in ("specs", "docs"))])
+    return {name for name in names if name in code}
+
+
+def _cited(text: str) -> list[tuple[int, str]]:
+    """``(line, name)`` for each name of four characters or more cited between backticks."""
+    return sorted(
+        {
+            (number, name)
+            for number, line in enumerate(text.split("\n"), 1)
+            for span in _TICKED.findall(line)
+            for word in _NAME.findall(span)
+            for name in re.split(r"[./:]", word)
+            if len(name) >= 4
+        }
+    )
+
+
+def _oversized(text: str) -> list[dict[str, int]]:
+    """Each list item of the body longer than `CEILING`, continuation lines included and
+    whitespace collapsed; a fixed block is skipped."""
+    parts = split(text)
+    body = parts[1] if parts else text
+    before = text.count("\n") - body.count("\n")
+    body = _FIXED.sub(lambda block: "\n" * block[0].count("\n"), body)
+    return [
+        {"line": before + body.count("\n", 0, item.start()) + 1, "chars": chars}
+        for item in _ITEM.finditer(body)
+        if (chars := len(" ".join(item[1].split()))) > CEILING
+    ]
+
+
+def _files(specs: Path, since: str, until: str) -> list[dict[str, Any]]:
+    """Every memory file with the names that left the code in the window and, in product
+    memory, its oversized items."""
+    repo = specs.parent
+    files = memory_files(specs)
+    texts = {slug: read_text(path) for slug, path in files.items()}
+    cited = {slug: _cited(text) for slug, text in texts.items()}
+    names = {name for found in cited.values() for _line, name in found}
+    gone = _held(repo, since, names - _held(repo, until, names))
+    return [
+        {
+            "slug": slug,
+            "path": path.relative_to(repo).as_posix(),
+            "delete": [{"line": n, "name": name} for n, name in cited[slug] if name in gone],
+            "thin": _oversized(texts[slug]) if path.is_relative_to(specs / PRODUCT) else [],
+        }
+        for slug, path in files.items()
+    ]
+
+
 def report(specs: Path, since: str, until: str = "HEAD") -> dict[str, Any]:
     """The worklist for the window *since*..*until* — the ONE decider every verb calls."""
     repo = specs.parent
@@ -160,9 +224,19 @@ def report(specs: Path, since: str, until: str = "HEAD") -> dict[str, Any]:
         raise Refusal(f"{bound} is not an ancestor of HEAD — a clone of this branch lacks it (a rebase rewrote it)",
                       script(Path(__file__).parents[2] / "dd-spec-navigator" / "scripts" / "memory.py")(
                           "drift", "--since", _root(repo), specs=specs))  # fmt: skip
-    catalog = {"features": entries(specs)}
+    features = entries(specs)
     changed = git(repo, "diff", "--name-only", f"{since}..{until}")
-    return {"since": since, **worklist(catalog, changed, git(repo, "ls-files"))}
+    listed = worklist(features, changed, git(repo, "ls-files"))
+    return {"since": since, **listed, "files": _files(specs, since, until)}
+
+
+def pending(report: dict[str, Any]) -> bool:
+    """Whether the worklist holds a line that asks for a change; `READ` alone does not."""
+    return bool(
+        report["atoms"]
+        or report["uncovered"]
+        or any(f["delete"] or f["thin"] for f in report["files"])
+    )
 
 
 def _units(tracked: list[str]) -> dict[str, list[str]]:
@@ -186,33 +260,41 @@ def _matches(sources: list[str], paths: list[str]) -> list[str]:
     return sorted({p for p in paths for glob in sources if fnmatch.fnmatch(p, glob)})
 
 
-def worklist(catalog: dict[str, Any], changed: list[str], tracked: list[str]) -> dict[str, Any]:
+def worklist(
+    features: list[dict[str, Any]], changed: list[str], tracked: list[str]
+) -> dict[str, Any]:
     """The two lists: atoms whose sources matched a changed path, and uncovered units.
 
     An atom with no `sources` covers nothing — it matches no change and leaves every unit
     it might have described in the uncovered list, which is exactly the drift to report.
     """
-    features = catalog.get("features", [])
     atoms = [
-        {"slug": str(f["slug"]), "path": str(f["path"]), "matched": matched}
+        {"slug": f["slug"], "path": f["path"], "matched": matched}
         for f in features
-        if (matched := _matches([str(s) for s in f.get("sources") or []], changed))
+        if (matched := _matches(f["sources"], changed))
     ]
     covered = {
         unit
         for unit, inside in _units(tracked).items()
         for f in features
-        if _matches([str(s) for s in f.get("sources") or []], inside)
+        if _matches(f["sources"], inside)
     }
     uncovered = sorted(set(_units(tracked)) - covered)
     return {"atoms": atoms, "uncovered": uncovered}
 
 
 def render(report: dict[str, Any]) -> str:
-    """The human rendering — one line per atom to reconcile, one per uncovered unit."""
-    lines = [f"[drift] since {report['since']}"]
-    lines += [f"  atom {a['slug']} <- {', '.join(a['matched'])}" for a in report["atoms"]]
-    lines += [f"  uncovered {unit}" for unit in report["uncovered"]]
-    if len(lines) == 1:
-        lines.append("  nothing drifted: every atom is current and every unit is covered")
+    """The human rendering: each memory file's lines in the order they are worked, then the
+    uncovered units."""
+    since = report["since"]
+    changed = {a["path"]: a["matched"] for a in report["atoms"]}
+    lines = [f"[drift] since {since}"]
+    for f in report["files"]:
+        todo = [f"DELETE :{d['line']} {d['name']} left the code since {since}" for d in f["delete"]]
+        if matched := changed.get(f["path"]):
+            todo.append(f"UPDATE {len(matched)} source files changed: {', '.join(matched)}")
+        todo += [f"THIN :{t['line']} {t['chars']} chars (ceiling {CEILING})" for t in f["thin"]]
+        lines += [f"  {f['slug']} {f['path']}", *(f"    {line}" for line in todo or ["READ"])]
+    if report["uncovered"]:
+        lines += ["  uncovered", *(f"    ADD {unit}" for unit in report["uncovered"])]
     return "\n".join(lines)

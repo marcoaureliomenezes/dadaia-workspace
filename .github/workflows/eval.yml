@@ -1,11 +1,9 @@
 name: eval
-# The one workflow that calls a model (ADR 0217): dispatch or weekly schedule, GitHub-hosted,
-# the secret at job level in the one leg that needs it, the scan before anything is published.
+# The one workflow that calls a model (ADR 0217): dispatch only, GitHub-hosted,
+# the secret at job level in each leg, the scan before anything is published.
 # The guard no-model-api-in-ci (scripts/guards/repo.py) judges every line of it.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 6 * * 1'
 permissions:
   contents: read
 env:
@@ -31,7 +29,7 @@ jobs:
           ok=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" --jq '[.check_runs[] | select(.name == "E2E Python (pytest)")] | length > 0 and all(.conclusion == "success")')
           test "$ok" = true
       - run: pipx install poetry==2.5.1
-      # The candidate is this checkout: the dispatched ref, or main on the schedule.
+      # The candidate is this checkout: the dispatched ref.
       - name: Build the candidate wheel
         id: build
         run: |
@@ -55,39 +53,20 @@ jobs:
             task: t1-cold-onboarding
             model: anthropic/claude-sonnet-5
             version: 2.1.284
-            secret_name: CLAUDE_CODE_OAUTH_TOKEN
           - harness: claude-code
             task: t2-block-list-bug
             model: anthropic/claude-sonnet-5
             version: 2.1.284
-            secret_name: CLAUDE_CODE_OAUTH_TOKEN
           - harness: claude-code
             task: t3-discovery
             model: anthropic/claude-sonnet-5
             version: 2.1.284
-            secret_name: CLAUDE_CODE_OAUTH_TOKEN
-          - harness: codex
-            task: t1-cold-onboarding
-            model: openai/gpt-6.1-sol
-            version: 0.163.0
-            secret_name: CODEX_AUTH_JSON
-          - harness: codex
-            task: t2-block-list-bug
-            model: openai/gpt-6.1-sol
-            version: 0.163.0
-            secret_name: CODEX_AUTH_JSON
-          - harness: codex
-            task: t3-discovery
-            model: openai/gpt-6.1-sol
-            version: 0.163.0
-            secret_name: CODEX_AUTH_JSON
     env:
-      SCAN_SECRET: ${{ secrets[matrix.secret_name] }}
+      SCAN_SECRET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       HARNESS: ${{ matrix.harness }}
       TASK: ${{ matrix.task }}
       MODEL: ${{ matrix.model }}
       VERSION: ${{ matrix.version }}
-      SECRET_NAME: ${{ matrix.secret_name }}
       WHEEL_SHA256: ${{ needs.prepare.outputs.wheel_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -100,21 +79,12 @@ jobs:
       - name: Check the wheel is the one prepare built
         run: echo "$WHEEL_SHA256  $(ls dist/*.whl)" | sha256sum --check
       - run: pipx install harbor==0.24.0
-      - run: python3 evals/scripts/preflight.py "$HARNESS" "$SECRET_NAME"
-      - if: matrix.harness == 'claude-code'
+      - run: python3 evals/scripts/preflight.py "$HARNESS" CLAUDE_CODE_OAUTH_TOKEN
+      - name: Export the token and the task tree
         run: |
           echo "CLAUDE_CODE_OAUTH_TOKEN=$SCAN_SECRET" >> "$GITHUB_ENV"
           echo "CLAUDE_FORCE_OAUTH=1" >> "$GITHUB_ENV"
           echo "TASKS=evals/tasks" >> "$GITHUB_ENV"
-      # The login is a 0600 file in RUNNER_TEMP; only its path reaches the environment. Harbor's
-      # Codex agent reads CODEX_AUTH_JSON_PATH first, so CODEX_FORCE_AUTH_JSON is not set.
-      - if: matrix.harness == 'codex'
-        run: |
-          umask 077
-          printf '%s' "$SCAN_SECRET" > "$RUNNER_TEMP/codex-auth.json"
-          echo "CODEX_AUTH_JSON_PATH=$RUNNER_TEMP/codex-auth.json" >> "$GITHUB_ENV"
-          python3 evals/scripts/render.py evals/tasks "$RUNNER_TEMP/tasks" codex Codex
-          echo "TASKS=$RUNNER_TEMP/tasks" >> "$GITHUB_ENV"
       # environment/lib/ is each image's last layer: the wheel and the requirements.txt naming it.
       # Written per run, never committed.
       - name: Run the task
@@ -122,8 +92,7 @@ jobs:
           w=$(ls dist/*.whl)
           lib="$TASKS/$TASK/environment/lib"
           rm -rf "$lib"; mkdir -p "$lib"; cp "$w" "$lib/"; echo "/lib/$(basename "$w")" > "$lib/requirements.txt"
-          extra=(); if [ "$HARNESS" = codex ]; then extra=(--ak dangerously_bypass_hook_trust=true --ak 'config={"projects":{"/workspace":{"trust_level":"trusted"}}}'); fi
-          harbor run -p "$TASKS" -i "$TASK" -a "$HARNESS" -m "$MODEL" --ak version="$VERSION" "${extra[@]}" -k 3 -n 3 -o "evals/jobs/$HARNESS/$TASK" \
+          harbor run -p "$TASKS" -i "$TASK" -a "$HARNESS" -m "$MODEL" --ak version="$VERSION" -k 3 -n 3 -o "evals/jobs/$HARNESS/$TASK" \
             --max-retries 2 \
             --retry-include EnvironmentStartTimeoutError \
             --retry-include SandboxBuildFailedError \
@@ -137,7 +106,7 @@ jobs:
         id: compare
         run: python3 evals/scripts/compare.py "evals/jobs/$HARNESS/$TASK" "$TASK" > evals/summary.md
         continue-on-error: true
-      # The raw rollouts hold account ids and the signed config of either harness; compare.py has already read them.
+      # The raw rollouts hold account ids and the signed config of the harness; compare.py has already read them.
       - run: find "evals/jobs/$HARNESS/$TASK" -type d -path '*/agent/sessions' -prune -exec rm -rf {} +
       - run: python3 evals/scripts/scan.py evals/jobs evals/summary.md
       - run: cat evals/summary.md >> "$GITHUB_STEP_SUMMARY"

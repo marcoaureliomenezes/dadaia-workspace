@@ -220,7 +220,7 @@ class StructuralValidator:
 
     def check_tree8_canon_root(self) -> list[SectionFinding]:
         """TREE-8: a root entry outside ``CANON_ROOT_MEMBERS`` (flagged once, whole), or a
-        file inside a canon area failing ``is_canon_path`` — the pre-push gate's predicate.
+        file inside a canon area failing ``is_canon_path``.
         Never fixable: it may be operator content."""
         if not self.specs_dir.is_dir():
             return []

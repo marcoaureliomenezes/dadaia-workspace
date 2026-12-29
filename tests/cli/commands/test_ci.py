@@ -19,10 +19,8 @@ from typer.testing import CliRunner
 from dadaia_workspace import container
 from dadaia_workspace.cli.commands import ci
 from dadaia_workspace.cli.main import app
-from dadaia_workspace.core.cli_line import fix_line
 from dadaia_workspace.core.gitflow import Gitflow, SeveralWorkBranches
 from dadaia_workspace.core.models.git_scan import GitRunError
-from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
 from dadaia_workspace.features.chokepoints.branch_policy import Decision
 from tests.helpers.oslib import run, write_text
 from tests.helpers.oslib import run as os_run
@@ -113,43 +111,6 @@ def test_onto_judges_the_scanned_repo_by_its_own_name_from_outside_it_fenced(
     done = _runner.invoke(app, ["ci", "push-gate-check", "--repo", str(repo), "--onto", base])
 
     assert done.exit_code == code, done.output
-
-
-def _stamped_specs(repo: Path, version: int) -> str:
-    """Commit the stamp: the gate reads the pushed commit, never the checkout."""
-    write_text(
-        repo / "specs" / "constitution.md",
-        f"---\nspecs_pattern_version: {version}\n---\n# constitution\n",
-    )
-    os_run(["git", "add", "-A"], cwd=repo, check=True)
-    os_run(["git", "commit", "-q", "-m", "stamp"], cwd=repo, check=True)
-    return f"refs/heads/feature/0.0.1 {_git(repo, 'rev-parse', 'HEAD')} refs/heads/feature/0.0.1 {_ZERO}\n"
-
-
-def test_canon_scan_does_not_apply_to_a_tree_stamped_below_the_canon(
-    monkeypatch, tmp_path: Path
-) -> None:
-    """A pushed tree stamped 5 is foreign: the push proceeds, printing state()'s fix;
-    stamped canonical, the same path is refused."""
-    repo = tmp_path / "repo"
-    _init_repo(repo)
-    (repo / "specs" / "backlog").mkdir(parents=True)
-    write_text(repo / "specs" / "backlog" / "candidates.md", "x\n")
-    monkeypatch.setattr(ci, "_repo_root", lambda: repo)
-
-    result = _runner.invoke(app, ["ci", "push-gate-check"], input=_stamped_specs(repo, 5))
-    assert result.exit_code == 0, result.output
-    # The fix is named through the builder.
-    assert (
-        fix_line(None, "specs", "init", "--specs-dir", str(repo / "specs"), "--replace-foreign")
-        in result.output
-    )
-
-    result = _runner.invoke(
-        app, ["ci", "push-gate-check"], input=_stamped_specs(repo, CANONICAL_SPECS_VERSION)
-    )
-    assert result.exit_code == 1
-    assert "specs/backlog/candidates.md" in result.output
 
 
 def test_mode_line_distinguishes_operator_denylist_from_baseline_only(

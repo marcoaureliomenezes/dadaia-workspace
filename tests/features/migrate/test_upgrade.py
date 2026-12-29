@@ -138,6 +138,33 @@ def test_a_fold_whose_delete_does_not_succeed_restores_architecture_md(tmp_path:
     assert read_text(arch) == "# Architecture\n"
 
 
+@pytest.mark.parametrize(
+    ("architecture", "folded"),
+    [
+        (
+            "# A\n\n## Tech Stack\n\n- git\n\n## Structure\n\nflat\n",
+            "# A\n\n## Tech Stack\n\n- git\n\npython\n\n## Structure\n\nflat\n",
+        ),
+        (
+            "# A\n\n## Tech Stack\n\n- git\n",
+            "# A\n\n## Tech Stack\n\n- git\n\npython\n",
+        ),
+    ],
+    ids=["a-section-follows", "last-section"],
+)
+def test_a_fold_appends_inside_the_tech_stack_section_already_there(
+    tmp_path: Path, architecture: str, folded: str
+) -> None:
+    """One `## Tech Stack`, never two: the doctor refuses a duplicated heading."""
+    (tmp_path / "memory").mkdir()
+    write_text(tmp_path / "memory" / "ARCHITECTURE.md", architecture)
+    write_text(tmp_path / "memory" / "TECHSTACK.md", "# Tech\n\npython\n")
+
+    fold_tech_stack(tmp_path, lambda path: path.unlink() or True)
+
+    assert read_text(tmp_path / "memory" / "ARCHITECTURE.md") == folded
+
+
 def test_b2_doctor_fix_leaves_a_symlinked_quality_md_a_link(tmp_path: Path) -> None:
     """`doctor --fix` neither replaces the link nor writes its target."""
     specs, outside = _tree_with_linked_quality(tmp_path)

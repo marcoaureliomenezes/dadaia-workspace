@@ -42,7 +42,7 @@ class WorkspaceService:
     ) -> list[str]:
         """Bootstrap ``.dadaia/`` and return installed assets.
 
-        Re-init merges required *harnesses* because init deletes no projection."""
+        Re-init merges *harnesses*: a narrower set would delete a harness's files."""
         states_dir = workspace_root / ".dadaia" / "states"
         chosen_set = set(harnesses)
 

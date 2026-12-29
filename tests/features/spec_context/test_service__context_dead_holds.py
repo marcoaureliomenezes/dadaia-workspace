@@ -14,9 +14,6 @@ A local branch carrying a commit origin lacks,
 - An empty unborn clone is held, never pushed.
 - dead never commits; a dirty checkout refuses, one fix line per
   file; a gitignored file is not dirty.
-The refusal fix lines on the main repo are the refusal harness's Cases
-(`test_refusal_fix_lines_clear_their_refusal.py`: untracked, no_origin,
-unpushed_side_branch, commits_no_remote).
 Size: MEDIUM — real git and bare origins in tmp_path (the question is a git question).
 """
 
@@ -33,7 +30,7 @@ import pytest
 
 from dadaia_workspace.container import scan_publish_candidates
 from dadaia_workspace.core.cli_line import shell_line
-from dadaia_workspace.core.exceptions import ContextStateError, RepoUrlMissingError
+from dadaia_workspace.core.exceptions import ContextStateError, GitSyncError, RepoUrlMissingError
 from dadaia_workspace.core.models.spec_context import (
     AssociatedRepo,
     ContextState,
@@ -210,6 +207,20 @@ def test_dead_refuses_an_unrecoverable_repo_anywhere_in_the_set_and_touches_noth
     assert store.get("proj").state is ContextState.ALIVE  # type: ignore[union-attr]
 
 
+def test_dead_on_a_context_that_is_not_alive_refuses_and_touches_nothing(tmp_path: Path) -> None:
+    """The record says DEAD: the checkout present stays in place and the record stays as it was."""
+    service, store, repo = _alive(tmp_path)
+    before = replace(store.get("proj"), state=ContextState.DEAD)  # type: ignore[type-var]
+    store.update(before)
+
+    with pytest.raises(ContextStateError, match="is not ALIVE"):
+        service.dead("proj")
+
+    assert (repo / ".git").is_dir() and (repo.parent / "lib" / ".git").is_dir()
+    assert not (tmp_path / "ws" / ".dadaia" / "reaped").exists()
+    assert store.get("proj") == before
+
+
 def test_dead_refuses_an_open_lane_and_passes_once_the_lane_is_paused(tmp_path: Path) -> None:
     """The open lane refuses with the merge fix; the paused files leave nothing for dead to lose."""
     service, store, repo = _alive(tmp_path)
@@ -259,6 +270,7 @@ _HOLDS = [
     pytest.param(lambda r: None, "README.md", "init\n", id="C1-clean-set"),
     pytest.param(lambda r: write_text(r / "ignored.txt", f"k={aws_key_shape()}\n"), "ignored.txt", None, id="gitignored-is-not-untracked"),
     pytest.param(_unborn, ".git/HEAD", None, id="unborn-empty-clone-no-push"),
+    pytest.param(lambda r: _git("switch", "--detach", cwd=r), "README.md", "init\n", id="clean-published-detached-head"),
 ]  # fmt: skip
 
 
@@ -381,4 +393,44 @@ def test_an_oserror_in_the_hold_loop_refuses_with_a_fix_line(
         f"fix: Agent action: free {repo} for the move, then run `{again}`"
     )
     assert (repo / ".git").is_dir()
+    assert store.get("proj").state is ContextState.ALIVE  # type: ignore[union-attr]
+
+
+def _work_commit(repo: Path, name: str) -> None:
+    write_text(repo / name, "work\n")
+    _git("add", name, cwd=repo)
+    _git("commit", "-m", name, cwd=repo)
+
+
+def test_dead_pushes_an_associated_repo_while_its_main_repo_is_absent(tmp_path: Path) -> None:
+    """The gitflow of an absent main repo is the default, never a traceback."""
+    service, store, repo = _alive(tmp_path)
+    lib = repo.parent / "lib"
+    _git("switch", "-c", "feature/1.0.0", cwd=lib)
+    _work_commit(lib, "a.md")
+    retire_tree(repo, repo.parents[1])
+
+    service.dead("proj")
+
+    assert _git_out(tmp_path / "lib.git", "branch", "--list", "feature/1.0.0")
+    assert not lib.exists()
+    assert store.get("proj").state is ContextState.DEAD  # type: ignore[union-attr]
+
+
+def test_dead_on_a_rejected_push_carries_gits_own_text_and_removes_nothing(tmp_path: Path) -> None:
+    """A non-fast-forward names no fix: a pull would lead dead into a conflicted merge."""
+    service, store, repo = _alive(tmp_path)
+    lib = repo.parent / "lib"
+    _git("switch", "-c", "feature/1.0.0", cwd=lib)
+    _git("push", "-u", "origin", "feature/1.0.0", cwd=lib)
+    _git("commit", "--allow-empty", "-m", "theirs", cwd=lib)
+    _git("push", "origin", "feature/1.0.0", cwd=lib)
+    _git("reset", "-q", "--hard", "HEAD~1", cwd=lib)
+    _work_commit(lib, "mine.md")
+
+    with pytest.raises(GitSyncError, match="rejected") as refused:
+        service.dead("proj")
+
+    assert "nothing was removed" in str(refused.value) and "\nfix: " not in str(refused.value)
+    assert repo.is_dir() and lib.is_dir() and not (lib / ".git" / "MERGE_HEAD").exists()
     assert store.get("proj").state is ContextState.ALIVE  # type: ignore[union-attr]

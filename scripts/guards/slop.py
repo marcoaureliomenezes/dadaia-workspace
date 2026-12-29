@@ -1,10 +1,10 @@
-"""Slop checks: the package's slop checks (``v32``, ``v37`` to ``v41``), the doctor section
+"""Slop checks: the package's slop checks (``v32``, ``v37``, ``v38``, ``v40``, ``v41``), the doctor section
 subset, the suppressed layering-edge cap and no file-size pin.
 
-``ALLOWANCES`` (``v38``, ``v39``) is data each check reads from the tree's own copy of this
+``ALLOWANCES`` (``v38``) is data each check reads from the tree's own copy of this
 file, so a plant edits it like any tracked file. A row is ``<check>[*] <key> <value>``: ``*``
 marks a key there at birth (the allowance only shrinks); a value is ``parity:<test file>``, an
-open bug id, ``report-only`` (v39) or ``-`` (a birth key no longer allowed).
+open bug id or ``-`` (a birth key no longer allowed).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ IGNORE_EDGES = 0
 
 # v38: each deleter outside sweep,
 # keyed to the test pinning its delete (a stdlib skill script cannot import the sweep, so its
-# row is unstarred when its value is parity:<test>). v39: a doctor code with no fix-clears plant.
+# row is unstarred when its value is parity:<test>).
 ALLOWANCES = """
 v38 public/skills/dd-bug-resolution/scripts/_atomic.py:atomic_write parity:tests/public/skills/dd_bug_resolution/scripts/test__atomic.py
 v38* features/certification/service.py:certify parity:tests/features/certification/test_service.py
@@ -52,39 +52,6 @@ v38 public/skills/dd-gitflow-default/scripts/_worktree_end.py:rmdir parity:tests
 v38 public/skills/dd-gitflow-default/scripts/_worktree_pause.py:write_bundle parity:tests/public/skills/dd_gitflow_default/scripts/test__worktree_pause.py
 v38 public/skills/dd-gitflow-default/scripts/_worktree_pause.py:resume parity:tests/public/skills/dd_gitflow_default/scripts/test__worktree_pause.py
 v38* public/skills/dd-release-implementation/scripts/_release_new.py:new_release parity:tests/public/skills/dd_release_implementation/scripts/test_release.py
-v39* ONBOARDING parity:tests/features/workspace/test_onboarding__onboarding_steps_property.py
-v39* WS-INVARIANT parity:tests/features/spec_context/test_doctor__unfixable_findings_carry_their_own_fix.py
-v39* RELEASE-TREE-ARCHIVED -
-v39* RELEASE-TREE-MEMORY -
-v39* RELEASE-TREE-PARSE -
-v39* RELEASE-TREE-PHASE -
-v39* RELEASE-TREE-SCHEMA -
-v39* RELEASE-TREE-STATE-MISSING -
-v39* RELEASE-TREE-TRIO -
-v39* RELEASE-TREE-TS-ORDER -
-v39* SPEC-DOC-002L -
-v39* SPEC-DOC-035 -
-v39* TREE-7 -
-"""
-
-PROBE = """
-def test_guard_doctor_codes(record_property):
-    from dadaia_workspace.features.backlog.doctor import RULES as BACKLOG
-    from dadaia_workspace.features.spec_context.doctor import workspace_rules
-    from dadaia_workspace.features.specs.rules import RULES as SPECS
-    from dadaia_workspace.features.workspace import onboarding
-    from dadaia_workspace.infrastructure.ledger_scripts import LEDGER_SCRIPTS
-    from tests.core.test_cli_line__fix_line_contract import (
-        AGENT_ACTION,
-        PLANTS,
-        REPORT_ONLY,
-        WORKSPACE_PLANTS,
-    )
-
-    rules = [*SPECS, *BACKLOG, *workspace_rules(expired_only=False, context=None)]
-    codes = {c for r in rules for c in r.codes} | {s.code for s in LEDGER_SCRIPTS} | {onboarding.CODE}
-    covered = {*PLANTS, *REPORT_ONLY, *AGENT_ACTION, *WORKSPACE_PLANTS}
-    record_property("doctor", {"codes": sorted(codes), "covered": sorted(covered)})
 """
 
 
@@ -110,11 +77,11 @@ def _skill_script(key: str) -> bool:
     return key.startswith("public/skills/") and "/scripts/" in key
 
 
-def _allowance(tree: Tree, hits: dict[str, str], check: str, also: str = "") -> list[str]:
+def _allowance(tree: Tree, hits: dict[str, str], check: str) -> list[str]:
     """*hits* (key -> its sub-rule) against the tree's allowance rows of *check*."""
     rows = [r for r in _table(tree.read(SELF)) if r[0].rstrip("*") == check]
     allow = {key: value for _, key, value in rows if value != "-"}
-    valid = {*_STORE.open_ids(tree.root / "specs"), also}
+    valid = set(_STORE.open_ids(tree.root / "specs"))
     out = [f"{r}: {k} has no allowance key" for k, r in sorted(hits.items()) if k not in allow]
     out += [f"stale-key: {k} matches nothing" for k in sorted(allow.keys() - hits.keys())]
     for key, value in sorted(allow.items()):
@@ -253,16 +220,6 @@ def v38(tree: Tree) -> list[str]:
     return _allowance(tree, hits, "v38")
 
 
-def v39(tree: Tree) -> list[str]:
-    """Every doctor code has a fix-clears plant, or an allowance key."""
-    doctor = tree.session.get("props", {}).get("doctor")
-    if doctor is None:
-        return ["probe-broke: the probe session recorded no doctor codes"]
-    codes, covered = set(doctor["codes"]), set(doctor["covered"])
-    out = [f"undeclared-code: {c} has a plant but no rule table" for c in sorted(covered - codes)]
-    return out + _allowance(tree, dict.fromkeys(codes - covered, "uncovered"), "v39", "report-only")
-
-
 def _attr(node: ast.AST) -> str:
     return str(getattr(getattr(node, "func", None), "attr", ""))
 
@@ -303,7 +260,7 @@ def v40(tree: Tree) -> list[str]:
 
 def v41(tree: Tree) -> list[str]:
     """A call with ``text=True`` or ``universal_newlines=True`` and no ``encoding``: the
-    locale decodes its output; CI's ``PYTHONUTF8=1`` hides it. A ``**`` spread is not judged."""
+    locale decodes its output. A ``**`` spread is not judged."""
     out = []
     for rel, text in _files(tree, PKG, "scripts", py=True).items():
         for node in ast.walk(ast.parse(text)):
@@ -480,7 +437,6 @@ def CONTROL(root: Path) -> Session:
         if value.startswith("parity:"):
             _write(root, value[7:], "")
     _edit_row(root, "v38", lambda r: f"{r[0]} {r[1]} zz-open-bug", -2)
-    _edit_row(root, "v39", lambda r: f"{r[0]} {r[1]} report-only", -1)
     _write(
         root,
         "specs/bugs/BUGS.jsonl",
@@ -521,8 +477,7 @@ def CONTROL(root: Path) -> Session:
         f"{PKG}/zz_ignored/x.py",
         'def f(p):\n    p.unlink(); r["sections"]\nok = p.stat().st_size > 9\n',
     )
-    allowed = [r[1] for r in rows if r[0] == "v39*" and r[2] != "-"]
-    return {"props": {"doctor": {"codes": ["ZZ-COVERED", *allowed], "covered": ["ZZ-COVERED"]}}}
+    return {}
 
 
 def _edit_row(root: Path, check: str, edit: Callable[[list[str]], str], index: int = 0) -> None:
@@ -575,16 +530,6 @@ def _rows(check: str, bad: str) -> dict[str, Plant]:
 def _born_package_row(root: Path) -> None:
     _write(root, f"{PKG}/zz/tidy.py", "def tidy(p):\n    p.unlink()\n")
     _edit_row(root, "v38", lambda r: f"{' '.join(r)}\nv38 zz/tidy.py:tidy {r[2]}")
-
-
-def _doctor(codes: list[str], covered: list[str]) -> Plant:
-    def plant(root: Path) -> Session:
-        session = CONTROL(root)
-        session["props"]["doctor"]["codes"] += codes
-        session["props"]["doctor"]["covered"] += covered
-        return session
-
-    return plant
 
 
 def _cfg(edit: Callable[[str, str], str]) -> Plant:
@@ -694,12 +639,6 @@ _PLANTS: dict[str, dict[str, Plant]] = {
             "_worktree_end.py:rmdir parity:tests/public",
             "_worktree_end.py:rmdir parity:tests/zz/public",
         ),
-    },
-    "v39": {
-        "uncovered": _doctor(["ZZ-NEW"], []),
-        "undeclared-code": _doctor([], ["ZZ-GHOST"]),
-        "probe-broke": lambda root: {},
-        **_rows("v39", "zz-unknown"),
     },
     "v40": {},
     "v41": {},
