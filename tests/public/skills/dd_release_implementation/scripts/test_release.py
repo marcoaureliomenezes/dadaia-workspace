@@ -1042,6 +1042,45 @@ def test_ship_records_the_promote_and_new_births_the_next(script: Path, tmp_path
     assert schema["properties"]["phase"]["enum"] == ["DEFINITION", "IMPLEMENTATION", "CLOSURE"]
 
 
+def _histo_line(release_id: str, release: str) -> str:
+    """One `delivered` ship-ledger line: *release_id* shipped inside *release*."""
+    record = {"id": release_id, "ts": _TS, "disposition": "delivered", "release": release,
+              "reason": None, "entry": None, "summary": None}  # fmt: skip
+    return json.dumps(record) + "\n"
+
+
+def test_ship_passes_an_id_an_older_release_folded_in(script: Path, tmp_path: Path) -> None:
+    """A line whose `release` differs from its `id` is a candidate folded into that release,
+    not that id's ship."""
+    specs = _reconciled_closure(tmp_path, script)
+    histo = specs / "releases/_archive/releases_histo.jsonl"
+    write_text(histo, _histo_line("0.5.0", "0.4.5"))
+
+    result = _run(script, "ship", "--pr", "261", "--specs", str(specs))
+
+    assert result.returncode == 0, result.stderr
+    records = load_owner("dd-bug-resolution", "_ledger").records(histo)
+    assert [(r["id"], r["release"], r["disposition"]) for r in records] == [
+        ("0.5.0", "0.4.5", "delivered"),
+        ("0.5.0", "0.5.0", "delivered"),
+    ]
+    assert (specs / "releases/_archive/0.5.0/_RELEASE.json").is_file()
+    assert not (specs / "releases/0.5.0").exists()
+    assert _run(script, "check", "--specs", str(specs)).returncode == 0
+
+
+def test_ship_refuses_a_release_the_ledger_already_holds(script: Path, tmp_path: Path) -> None:
+    specs = _reconciled_closure(tmp_path, script)
+    write_text(specs / "releases/_archive/releases_histo.jsonl", _histo_line("0.5.0", "0.5.0"))
+    before = _tree_hash(specs)
+
+    refused = _run(script, "ship", "--pr", "261", "--specs", str(specs))
+
+    assert refused.returncode == 1
+    assert "'0.5.0' ships twice (first at line 1)" in refused.stderr
+    assert _tree_hash(specs) == before
+
+
 # ── closure with an open bug, ship with no PR ─────────────────────────────────
 
 
