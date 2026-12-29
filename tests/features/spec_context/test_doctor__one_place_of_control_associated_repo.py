@@ -25,7 +25,6 @@ module — the established convention for this feature.
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -37,16 +36,6 @@ from tests.helpers.oslib import run, write_text
 from tests.helpers.release_state import write_release_phase
 
 _runner = CliRunner()
-
-_MEMORY_SCRIPT = (
-    Path(__file__).resolve().parents[3]
-    / "dadaia_workspace"
-    / "public"
-    / "skills"
-    / "dd-spec-navigator"
-    / "scripts"
-    / "memory.py"
-)
 
 _MAIN_SLUG = "main-repo"
 _MAIN_NAME = "proj"
@@ -82,20 +71,6 @@ def _seed_main_repo(repo: Path) -> None:
     mem = repo / "specs" / "memory" / "product"
     mem.mkdir(parents=True)
     write_text(repo / "specs" / "memory" / "TECHSTACK.md", "# tech\nmain\n")
-    # The catalog pair is written by its ONE writer (the doctor's
-    # `ledgers` section validates it by running that same script), never hand-shaped here.
-    run(
-        [
-            sys.executable,
-            str(_MEMORY_SCRIPT),
-            "catalog",
-            "generate",
-            "--specs",
-            str(repo / "specs"),
-        ],
-        check=True,
-        timeout=60,
-    )
     # (backlog doctor) an empty backlog/ dir with NO BACKLOG.json is a clean no-op.
     (repo / "specs" / "backlog").mkdir(parents=True)
     _git(repo, "-c", "init.defaultBranch=main", "init")

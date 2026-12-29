@@ -15,7 +15,7 @@ from dadaia_workspace.core.harness_registry import HARNESS_RECORDS
 
 WRITE_TOOLS = frozenset({"Write", "write_file", "Edit", "edit_file", "MultiEdit", "NotebookEdit"})
 WRITE_TOOLS |= {"apply_patch"}
-_PATCH_PREFIXES = ("*** Update File: ", "*** Add File: ", "*** Delete File: ")
+_PATCH_PREFIXES = ("*** Update File: ", "*** Add File: ", "*** Delete File: ", "*** Move to: ")
 
 
 def read_stdin_json() -> dict[str, Any]:
@@ -67,8 +67,8 @@ def is_write_tool(name: str) -> bool:
 
 
 def target_paths(payload: dict[str, Any]) -> list[str]:
-    """Every write target: the direct path key, else EVERY ``apply_patch`` file header in
-    order (the gate judges each); ``[]`` when none parses."""
+    """Every write target: the direct path key, else EVERY ``apply_patch`` file header, ``Move to:`` destinations
+    included, in order (the gate judges each); ``[]`` when none parses."""
     inp = payload.get("tool_input")
     src: dict[str, Any] = inp if isinstance(inp, dict) else payload
     direct = src.get("file_path") or src.get("path") or src.get("notebook_path") or ""

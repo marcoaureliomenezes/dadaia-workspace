@@ -1,6 +1,4 @@
-"""The roster and the persona files agree; the retired-name greps are rows of
-test_public_source_hygiene::test_public_source_names_no_retired_surface.
-"""
+"""The roster and the persona files agree."""
 
 from __future__ import annotations
 

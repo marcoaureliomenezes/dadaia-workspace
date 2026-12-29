@@ -22,9 +22,8 @@
 
 ## 3. Git chokepoints
 
-- The pre-push hook admits its pushable branch shapes (`dd-gitflow-default`, The branch contract). It refuses a non-canon `specs/` path or a denylisted secret. It scans the pushed range only (published history is the baseline); the specs canon applies only to a tree at the canonical stamp, a tree whose `constitution.md` `specs_pattern_version` is lower passes the push, and `.dadaia/.venv/bin/dadaia doctor` prints its `specs init --context <ctx>` fix line.
-- The reference-transaction ref gate (create and move of `wt/*` and work branches) is specified in `worktrees/AGENTS.md` (top).
-- `HOOKS-DRIFT-1`: an ALIVE repo's installed `pre-push` or `reference-transaction` hook differing from the shipped script; run doctor's per-repo `fix:` line.
+- The pre-push hook admits its pushable branch shapes (`dd-gitflow-default`, The branch contract). It refuses a denylisted secret. It scans the pushed range only (published history is the baseline).
+- `HOOKS-DRIFT-1`: an ALIVE repo's installed `pre-push` hook differing from the shipped script, or a retired hook the library shipped still installed; run doctor's per-repo `fix:` line.
 
 ## 4. Projections and law files
 
@@ -34,6 +33,6 @@
 
 - `.dadaia/.venv/bin/dadaia doctor` scans `workspace`, `specs` and `ledgers`; exit 1 on an error finding.
 - One finding per line, `<CODE> <verdict> <message>`; findings and exit code are the whole report.
-- The workspace scan covers the root, the harness dirs, the zones and every ALIVE repo's top level, plus an excluded name or nested `.dadaia/` at any depth.
+- The workspace scan covers the root, `.dadaia/` and its zones, the first level of `repos/` and `worktrees/`, and a nested `.dadaia/` at any depth of every ALIVE repo.
 - Slop and dead-repo leftovers MOVE to `reaped/<YYYYMMDD>/<path>` (`WS-reaped-reaped`); nothing is deleted directly — an entry dies at its TTL; restore a wrongly held one before then with `mv .dadaia/reaped/<YYYYMMDD>/<path> <path>`.
 - SessionStart reaps TTL-expired entries only; slop moves on `--fix`.

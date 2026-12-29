@@ -1,32 +1,30 @@
 ---
 name: dd-bug-resolution
 description: >
-  Close out Arm B on a registered bug: the seven-phase diagnosing method (lineage,
-  red loop, minimise, hypotheses, instrument, seam test, cleanup) plus the resolve
-  record and commit. Use when a bug carries an open record in BUGS.jsonl; registering
-  one is dd-bug-registration's job.
+  Fix a defect (Arm B): the seven-phase diagnosing method (lineage, red loop,
+  minimise, hypotheses, instrument, seam test, cleanup), the fix commit and, for a
+  recorded bug, the resolve record. Use when a tool breaks a contract it documents;
+  recording one that stays open is dd-bug-registration's job.
 compatibility: Standalone Agent Skill; the full lifecycle lives in a dadaia-workspace.
 ---
 
 # dd-bug-resolution — Arm B
 
-> `dd-sw-engineer-sr` runs this directly once a bug carries a record.
+> `dd-sw-engineer-sr` runs this in the tree that found the defect.
 
 ## 1. Lifecycle frame
 
 1. Inside a dadaia workspace, open `specs/bugs/AGENTS.md` (the area's scoped law) and follow it — its redaction rule
    covers the whole arc: commands, outputs, captured artifacts.
-2. Hotfix lane or candidate scope: `specs/bugs/AGENTS.md` §2.
-3. When to fix: `specs/bugs/AGENTS.md` §2; bugs that share a cause are fixed together.
-4. Cap: two fix attempts on one bug, then a fresh session with a written diagnosis.
+2. Where and when to fix: `specs/bugs/AGENTS.md` §2; defects that share a cause are fixed together.
+3. Cap: two fix attempts on one defect, then a fresh session with a written diagnosis.
 
 ## 2. The method — seven phases, each gated
 
-**Phase 0 — Lineage.** Read the unit's prior fixes in the bounded window, found by the id-line query of [`LINEAGE.md`](LINEAGE.md) §The filter; inspect every prior fix as [`LINEAGE.md`](LINEAGE.md) §Read persisted facts says; whether this fix is a REBUILD is `specs/bugs/AGENTS.md` §2's;
+**Phase 0 — Lineage.** Read the unit's prior fixes in the bounded window, found by the id-line query of [`LINEAGE.md`](LINEAGE.md) §The filter; inspect every prior fix as [`LINEAGE.md`](LINEAGE.md) §Read persisted facts says;
 grep every decider of the same fact and name its one owner before any fix;
-carry the link to Phase 6 (`resolve --caused-by`; `update` repairs);
-echo the `caused_by:`/`evidence:`/`prior diffs read:`/`rebuild:` block in the fix commit body; a REBUILD names its unit in `rebuild:`, never `rebuild: none`.
-*Done when prior diffs were actually read, the owner is named, and the link and the rebuild decision (`rebuild` or `none`) are decided.*
+state the introducing commit, when known, on the fix's `Caused-by:` line.
+*Done when prior diffs were actually read and the owner is named.*
 
 **Phase 1 — Red loop.** This is the skill; everything after it is mechanical. Build a
 **tight** pass/fail signal that goes red on THIS bug (replay the reporter's commands on the reporter's real artifact, red then green; heal state already on disk; a second report of a family gets a class-level fix) — construction menu, tightening
@@ -61,9 +59,9 @@ before fixing.
 *Done when the test fails for the real reason and passes with the fix (or the seam
 gap was returned first).*
 
-**Phase 6 — Cleanup + resolve.** Grep the probe prefix to zero:
+**Phase 6 — Cleanup + commit.** Grep the probe prefix to zero:
 
-- Commit the GREEN source fix with shape 3 of `dd-gitflow-default` §3a, then resolve; it derives
+- Commit the GREEN source fix with shape 3 of `dd-gitflow-default` §3a. A recorded bug is then resolved; `resolve` derives
   `fix_sha` from that commit's id line (`specs/bugs/AGENTS.md` §2):
 
 ```bash
@@ -79,16 +77,16 @@ python3 .agents/skills/dd-bug-resolution/scripts/bugs.py resolve <bug-id> --spec
 
 ## 3. Done when
 
-- Phase 0 read the window; the link is declared at resolve and echoed in the fix commit body.
+- Phase 0 read the window; the fix commit body carries `Symptom:`, `Cause:` and any known `Caused-by:`.
 - The red loop was captured before any hypothesis; the repro is minimised to
   load-bearing.
 - The surviving hypothesis was confirmed by instrumentation.
 - The regression test sits at the correct seam, or the seam gap was returned first.
-- `git grep -n '\[DEBUG-'` prints nothing; the resolve record carries `cause`, `solution`, `caused_by`, `fix_sha`
-  and `closed_at`; the fix and ledger transition are isolated; worktree clean.
+- `git grep -n '\[DEBUG-'` prints nothing; a resolve record carries `cause`, `solution`, `caused_by`, `fix_sha`
+  and `closed_at`, the fix and its ledger transition isolated; worktree clean.
 - `python3 .agents/skills/dd-bug-resolution/scripts/bugs.py check --specs <specs-dir>` exits 0.
 
 ## 4. References
 
-- `dd-bug-registration` — classify-first registration; the record this skill requires.
+- `dd-bug-registration` — the record of a defect that stays open.
 - `dd-gitflow-default` §3a — the exact commit shape.

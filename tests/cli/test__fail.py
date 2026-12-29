@@ -9,8 +9,11 @@ import ast
 import json
 from pathlib import Path
 
+import pytest
+import typer
 from typer.testing import CliRunner
 
+from dadaia_workspace.cli._fail import fail
 from dadaia_workspace.cli.main import app
 from tests.helpers.oslib import read_text, write_text
 
@@ -90,3 +93,15 @@ def test_s6_reports_validate_refusals_exit_1(tmp_path: Path, monkeypatch) -> Non
         assert result.exit_code == 1, (argv, result.output)
         assert "Error: " in result.output
     json.dumps({})  # (keeps the json import honest for the payload helpers below)
+
+
+def test_s7_a_fix_longer_than_the_terminal_stays_one_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("COLUMNS", "80")
+    fix = f"Agent action: move /{'d' * 200}/notes.txt into a worktree"
+
+    with pytest.raises(typer.Exit):
+        fail("refused", fix)
+
+    assert capsys.readouterr().err.splitlines() == ["Error: refused", f"fix: {fix}"]

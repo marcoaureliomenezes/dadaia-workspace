@@ -1,9 +1,5 @@
-"""The release script's contracts: `measured_by`, the Authorities table, the pinned pair that
-resolves the live candidate, and the one Origin parser with its trace.
-
-`release.py phase IMPLEMENTATION` admits a candidate only when PLAN.md carries the As-is
-review table — structure only — and the skeleton `dd-release-definition` teaches passes
-it, so the teaching and the gate cannot drift. Size: SMALL.
+"""The release script's contracts: what `phase` and `check` admit of a candidate, the pinned
+pair that resolves the live candidate, and the one Origin parser with its trace. Size: SMALL.
 """
 
 from __future__ import annotations
@@ -43,7 +39,7 @@ def _specs(tmp_path: Path, plan: str, *, plan_status: str = "Approved") -> Path:
     release = specs / "releases" / "0.5.0"
     (release / "rc-1").mkdir(parents=True)
     for name, body in (
-        ("SPEC.md", "**Origin:** operator-demand\n\n## Bug window review\n"),
+        ("SPEC.md", "**Origin:** operator-demand\n"),
         ("PLAN.md", plan),
     ):
         status = plan_status if name == "PLAN.md" else "Approved"
@@ -76,7 +72,7 @@ def _admits(script: Path, tmp_path: Path, plan: str) -> None:
 def test_an_approved_spec_and_plan_enter_implementation_with_no_tasks_file(
     script: Path, tmp_path: Path
 ) -> None:
-    """The job files carry the tasks; no `TASKS.md`, no PLAN table judge."""
+    """An approved SPEC and PLAN are enough; no `TASKS.md` is needed."""
     _admits(script, tmp_path, _dag(*_CHAIN[:2]))
 
 
@@ -183,7 +179,7 @@ def test_origin_trace_reads_the_closure_summary_instead_of_derived_ledger_fields
     specs = _specs(tmp_path, _GOOD)
     state = specs / "releases/0.5.0/_RELEASE.json"
     write_text(specs / "releases/0.5.0/rc-1/SPEC.md", "# S\n\n**Status:** Approved\n**Origin:** backlog:a-real-entry; bugs:still-broken,already-fixed\n"
-        "\n## Bug window review\n")  # fmt: skip
+        "")  # fmt: skip
     summary = {
         "ts": "2026-01-02T00:00:00Z",
         "agent": "closer",
@@ -211,7 +207,7 @@ def test_an_untraced_origin_id_is_an_error_only_once_the_closure_summary_is_logg
     state = specs / "releases/0.5.0/_RELEASE.json"
     write_text(
         specs / "releases/0.5.0/rc-1/SPEC.md",
-        "# S\n\n**Status:** Approved\n**Origin:** bugs:half-written\n\n## Bug window review\n",
+        "# S\n\n**Status:** Approved\n**Origin:** bugs:half-written\n",
     )
     summary = {"ts": "2026-01-02T00:00:00Z", "agent": "closer", "kind": "summary",
                "text": "delivered: none; carried: none; backlog exits: none"}  # fmt: skip
@@ -222,9 +218,9 @@ def test_an_untraced_origin_id_is_an_error_only_once_the_closure_summary_is_logg
                                      "defined": {"sha": "abc1234", "ts": "2026-01-01T00:00:00Z"}}))  # fmt: skip
         lines = _run_text(script, specs).splitlines()
         at = next(n for n, ln in enumerate(lines) if "Origin bugs:half-written" in ln)
-        return lines[at].split(" ", 2)[1], lines[at + 1][:5]
+        return lines[at].split(" ", 2)[1], "".join(lines[at + 1 : at + 2])[:5]
 
-    assert origin_row([]) == ("info", "LEDGE")
+    assert origin_row([]) == ("info", "")
     assert origin_row([summary]) == ("error", "fix: ")
 
 
@@ -319,7 +315,7 @@ _JOB_TABLE = (  # job files' task tables: the `W:` column holds each row's write
 def test_check_judges_each_job_file(
     script: Path, tmp_path: Path, job: str, needle: str | None
 ) -> None:
-    """A job file parses into stages; stage 1 writes tests only."""
+    """A job file an open candidate holds is judged by neither `check` nor `phase`."""
     specs = _specs(tmp_path, _dag(*_CHAIN[:2]))
     (tasks := specs / "releases/0.5.0/rc-1/tasks").mkdir()
     write_text(tasks / "j2.md", job)
@@ -377,13 +373,6 @@ _RECON = ("Reconciliation", "Jobs 1–8")
                      id="no-job-1"),
         pytest.param(_dag(*_CHAIN, ("Job 9", "Job 8"), _RECON), _JOB, "8 jobs",
                      id="nine-jobs"),
-        pytest.param(_dag(*_CHAIN[:2]),
-                     _JOB + "- J2.S2.T2 — AC2.1 · `W:` `src/x.py` · owner `tests/unit/test_x.py`\n",
-                     "src/x.py", id="overlapping-w-in-a-stage"),
-        pytest.param(_dag(*_CHAIN[:2]),
-                     _JOB + "- J2.S2.T2 — AC2.1 · `W:` `pyproject.toml` · owner same\n"
-                     "- J2.S2.T3 — AC2.1 · `W:` `pyproject.toml` · owner same\n",
-                     "pyproject.toml", id="overlapping-root-file-in-a-stage"),
         pytest.param(_dag(), _JOB, "Job 1", id="empty-dag"),
     ],
 )  # fmt: skip
@@ -473,15 +462,6 @@ def _phase_with_current_jobs(
     ("plan", "jobs"),
     [
         pytest.param(
-            _current_plan("| Job 1 | — | 1 | `src/second.py` |\n"),
-            {
-                "job1.md": _current_job(1, "src/first.py", "src/second.py").replace(
-                    "|---|---|---|---|\n", "", 1
-                )
-            },
-            id="job-table",
-        ),
-        pytest.param(
             _current_plan(
                 "| Job 1 | — | 1 | `src/first.py` |\n",
                 "| Job 2 | Job 1 | 2 | `src/second.py` |\n",
@@ -506,22 +486,6 @@ def test_phase_implementation_refuses_a_current_authority_without_a_separator(
         pytest.param(
             _current_plan(
                 "| Job 1 | — | 1 | `src/a.py` |\n",
-                "| Job 2 | Job 1 | 2 | `src/b.py` |\n",
-            ),
-            {"job1.md": _current_job(1, "src/a.py")},
-            id="missing-job-file",
-        ),
-        pytest.param(
-            _current_plan("| Job 1 | — | 1 | `src/a.py` |\n"),
-            {
-                "job1.md": _current_job(1, "src/a.py"),
-                "job2.md": _current_job(2, "src/b.py"),
-            },
-            id="extra-job-file",
-        ),
-        pytest.param(
-            _current_plan(
-                "| Job 1 | — | 1 | `src/a.py` |\n",
                 "| Job 1 | — | 2 | `src/a.py` |\n",
             ),
             {"job1.md": _current_job(1, "src/a.py")},
@@ -531,11 +495,6 @@ def test_phase_implementation_refuses_a_current_authority_without_a_separator(
             _current_plan("| Job 1 | — | first | `src/a.py` |\n"),
             {"job1.md": _current_job(1, "src/a.py")},
             id="non-numeric-wave",
-        ),
-        pytest.param(
-            _current_plan("| Job 1 | — | 1 | `src/a.py` |\n"),
-            {"job1.md": _current_job(1, "src/a.py", "tests/test_a.py")},
-            id="incomplete-write-set",
         ),
     ],
 )
@@ -737,3 +696,34 @@ def test_phase_prints_the_subject_its_commit_carries(script: Path, tmp_path: Pat
     done = run([sys.executable, str(script), "phase", "IMPLEMENTATION", "--specs", str(specs)])
     assert done.returncode == 0, done.stderr
     assert "commit subject: chore(release): rc-1 phase IMPLEMENTATION" in done.stdout.splitlines()
+
+
+def test_a_candidate_with_only_a_spec_passes_check_and_moves_through_its_phases(
+    script: Path, tmp_path: Path
+) -> None:
+    specs = _specs(tmp_path, "")
+    (specs / "releases/0.5.0/rc-1/PLAN.md").unlink()
+    for phase in ("IMPLEMENTATION", "CLOSURE"):
+        moved = run([sys.executable, str(script), "phase", phase, "--specs", str(specs)])
+        assert moved.returncode == 0, moved.stderr
+    done = run([sys.executable, str(script), "check", "--json", "--specs", str(specs)])  # fmt: skip
+    assert [f["path"] for f in json.loads(done.stdout) if "PLAN" in f["message"]] == []
+
+
+_GRAPH = "## DAG\n\n| job | waits on | wave | `W:` |\n|---|---|---|---|\n"
+
+
+@pytest.mark.parametrize(
+    ("rows", "returncode"),
+    [
+        pytest.param("| Job 1 | — | 1 | — |\n| Job 2 | Job 1 | 2 | — |\n", 0, id="in-sequence"),
+        pytest.param(
+            "| Job 1 | — | 1 | `src/a.py` |\n| Job 2 | — | 1 | — |\n", 1, id="parallel-with-no-w"
+        ),
+    ],
+)
+def test_only_a_parallel_job_owes_a_write_set(
+    script: Path, tmp_path: Path, rows: str, returncode: int
+) -> None:
+    result = _phase(script, _specs(tmp_path, _GRAPH + rows))
+    assert result.returncode == returncode, result.stderr

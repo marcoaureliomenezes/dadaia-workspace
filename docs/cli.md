@@ -4,16 +4,15 @@
 
 ## dadaia certify — Certify assembled public features in a disposable local workspace.
 
-## dadaia ci — Git-hook chokepoints: the pre-push and ref gates and their installer.
-- ci install-hook — Install the pre-push and reference-transaction gates.
+## dadaia ci — Git-hook chokepoints: the pre-push gate and its installer.
+- ci install-hook — Install the pre-push gate and remove a retired hook the library shipped.
 - ci push-gate-check — Pre-push gate: branch policy by the project gitflow + the range-scoped denylist scan.
-- ci ref-gate-check — Reference-transaction gate: a work-branch update must land on origin's sha.
 
 ## dadaia context — Manage Spec Context Projects.
 - context alive — Transition a context to ALIVE; clone repo if absent. Idempotent if already ALIVE.
 - context baseline — Publish the project's main repo, append-only: adopt what origin holds, or give an
 - context bind — Bind this shell session to a context.
-- context create — Clone (or adopt) every repo, install the pre-push and reference-transaction hooks, make the context ALIVE —
+- context create — Clone (or adopt) every repo, install the pre-push hook, make the context ALIVE —
 - context dead — Transition a context to DEAD: push what is committed, hold each repo in reaped/.
 - context delete — Delete a context. Context must be dead.
 - context list — List all Spec Context Projects.

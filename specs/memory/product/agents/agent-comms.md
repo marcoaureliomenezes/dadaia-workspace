@@ -1,8 +1,8 @@
 ---
 slug: agent-comms
 title: agent-comms
-tldr: The handoff-v1 JSON contract agents emit, its validator behind `dadaia reports validate`, and ack-on-consume deletion with a one-day TTL.
-summary: Agent-to-agent coordination is a JSON handoff under the workspace handoff tree, validated against the packaged handoff-v1 schema, with an HTML report as optional evidence.
+tldr: Agents hand work over as validated handoff-v1 JSON that expires after one day; the reviewer's verdict is one more such record, kept, and read by the merge gate.
+summary: The JSON handoff between agents, its optional HTML report, the reviewer's verdict and the candidate readout computed from verdicts, and the one validator of all of them.
 tags: [agent-comms, handoff, schema]
 sources:
   - dadaia_workspace/core/handoff_index.py
@@ -11,27 +11,37 @@ sources:
   - dadaia_workspace/public/skills/dd-handoff-emitter/**
 ---
 
-## The contract
+## Handoffs
 
-- `handoff-v1` is the JSON record every agent emits, written to `.dadaia/handoff/<context>/<UTC>-<agent>-<slug>.handoff.json`.
-- An optional HTML report at `.dadaia/reports/<context>/<UTC>-<agent>-<slug>.html` — an output zone never reaped or committed — is referenced by `artifact.path` plus `artifact.content_hash`.
-- `schema_version` accepts `handoff-v1`, `handoff-v1.1` and `handoff-v1.2`; `handoff-v1.2` carries `self_pull.refs` — the `specs/`-prefixed atoms the session read — and `handoff-v1.1` is the emission for a session that read none.
-- An optional `verdict` (`APPROVED`/`REJECTED`) records `dd-code-reviewer`'s verdict, written only by the emitter's `verdict.py` (the reviewer's one write) into the protected `.dadaia/states/verdicts/<context>/`, outside every reaped zone, which binds it to `reviewed_sha`, the commit judged (a SHA-1 or SHA-256 object id), and `diff_sha256`, the hash of its diff from the worktree script's `hash`, then validates the written file with `reports validate --reviewed-root <tree>` (a workspace CLI that is missing or cannot start is a refusal carrying the `uvx dadaia-workspace init` fix; a CLI that refuses before validating is relayed as one `[error]` line holding its message without the `Error: ` prefix, with its own fix line): a file that fails is deleted and the refusal names the failing field, so the printed path is a valid verdict. `--context` follows the kernel's context-name grammar, and every `verdict.py` refusal prints one `fix:` line; the `merge` verb of `dadaia worktree` lands a `wt-main`, `wt-rc`, backlog or hotfix tree only when the newest verdict naming its rebased HEAD, or a reflog sha of the same patch and message series, as `reviewed_sha` is a valid `APPROVED` whose `diff_sha256` matches the diff the merge lands, a task needing none ([[worktrees]]).
-- `verdict.py stats <M.m.p>-rc<N> [--specs <dir>]` prints one candidate's local readout table, each metric with its value and target, read from the ledgers, the verdict handoffs and git, never a remote or a host CLI: (1) fix-induced bugs, the share of records closed in the bug window whose `caused_by` is not `none`; (2) first-pass approval, the share of trees, lanes included, whose first verdict between the candidate's birth and its CLOSURE stamp is `APPROVED`; (4) closure duration, the CLOSURE stamp to the first merge on the integration branch's first-parent line that holds the candidate's CLOSURE subject commit, else `n/a`; (6) commits landed after that commit that are neither a closure-record shape nor a `block:` fix, `n/a (no closure commit)` for a closed candidate whose CLOSURE commit is gone; (7) the atoms `release.py drift` names, for the newest candidate only; (9) the REBUILD-due fixes among the bugs closed in the bug window. The bug window runs from the previous candidate's CLOSURE stamp (empty for the first candidate) to this one's (now while it has none), read from `_RELEASE.json`'s `log`, so a bug closed between two candidates counts in exactly one; its counts come from running `bugs.py stats --closed-after <ts> --closed-until <ts>`, never from importing the ledger's code. It first runs `release.py check` on the specs tree and refuses, with `[error]` and check's first finding and one fix line, any tree check refuses — a release state that breaks the release schema included, and in CLOSURE one whose memory pass is not yet recorded — then reads `_RELEASE.json`; a version with no release folder, a candidate the log never names, or a malformed name reads `n/a` for every metric. Only verdicts of the context that owns the repo count, the repo named by the kernel's one main-checkout helper so a worktree reads the same table as its checkout, and the context and its integration branch read through the bug ledger's one context reader ([[bug-ledger]]), whose failing `context list --json` refuses with the CLI's own fix. A last row names the oldest verdict record read, and a value the local data cannot give reads `n/a` ([[release-lifecycle]]).
-- `dadaia_workspace/public/schemas/handoff-v1.schema.json` is the single source of field semantics, staged to `.dadaia/agentic/schemas/` and never projected into a harness root; only the CLI reads it.
+- `handoff-v1` is the JSON record an agent emits for the agent or main thread that acts next, written to `.dadaia/handoff/<context>/<UTC>-<agent>-<slug>.handoff.json`.
+- An optional HTML report at `.dadaia/reports/<context>/<UTC>-<agent>-<slug>.html`, never reaped or committed, is referenced by `artifact.path` plus `artifact.content_hash`.
+- `schema_version` accepts `handoff-v1.2` alone; `self_pull.refs`, the `specs/` files the session read, is required and never empty.
+- Every finding carries `fix_recommendation` except one of severity INFO.
+- `.dadaia/agentic/schemas/handoff-v1.schema.json` defines every field: agents assemble a handoff against it and the CLI validates against it. No harness directory gets a copy.
+- Every handoff expires one day after its mtime, with or without an artifact: the session-start reaper moves it to `.dadaia/reaped/` ([[workspace-doctor]]).
+- The main thread deletes a coordination handoff sooner, once the agent it names has acted on it.
+
+## Verdicts
+
+- `dd-code-reviewer` records `APPROVED` or `REJECTED` through the emitter's `verdict.py`, its one write, into `.dadaia/states/verdicts/<context>/`, which file tools cannot write and no reaper empties.
+- A verdict is bound to the commit judged (`reviewed_sha`) and to the hash of that range's diff and commit messages (`diff_sha256`).
+- `verdict.py` validates the file it wrote before it prints the path, so a printed path is a valid verdict; an invalid file is deleted and the refusal names the failing field, with one fix line. A `--context` or `--slug` outside its name grammar and a workspace CLI that cannot start are refused too.
+- `dadaia worktree merge` lands a tree only when the newest verdict naming its HEAD, or an earlier commit of its branch with the same `diff_sha256`, is a valid `APPROVED`; a task tree and a ledger-only backlog diff need none ([[worktrees]]).
+
+## Candidate readout
+
+- `verdict.py stats <M.m.p>-rc<N> [--specs <dir>]` prints one candidate's table, each metric with its value and target, from the ledgers, the verdicts and git, never a remote: fix-induced bugs, first-pass approval, closure duration, commits after closure and memory drift.
+- The fix-induced share counts the bugs closed from the previous candidate's CLOSURE to this one's, or to now while it is open, so each bug counts in one candidate ([[bug-ledger]]).
+- First-pass approval is the share of trees, lanes included, whose first verdict between the candidate's birth and its CLOSURE is `APPROVED`; only verdicts of the context that owns the repo count.
+- Closure duration runs from CLOSURE to the first merge on the integration branch that holds the closure commit. Commits after closure leave out ledger, memory, release-state and audit commits and `block:` fixes. Memory drift is read for the newest candidate only.
+- A value the local data cannot give reads `n/a`, as does every value of a candidate the release log never names; the last row dates the oldest verdict read. A release state `release.py check` refuses, or a failing `context list`, stops the command with its fix line ([[release-lifecycle]]).
 
 ## Validation
 
-- `dadaia reports validate` is the `reports` group's only verb: exit 0 all valid, 1 any refusal (an invalid file, a path not found, a bare call, no workspace); `--all` scans `.dadaia/handoff/`, `--release` filters by `release_id`, `--json` emits machine output.
-- `--workspace` pins the workspace root; `--reviewed-root` resolves `self_pull.refs` against another tree (a worktree at the reviewed commit) before `repos/<context>/<ref>` and `<workspace>/<ref>`.
-- `dadaia_workspace/core/handoff_index.py` is the one handoff reader: `HandoffIndex.validate_file()` validates, and `Handoff.validate()` checks schema shape (through `jsonschema`), version, the `self_pull` rule and the artifact hash; every other consumer calls it.
-- The `self_pull` rule lives in the reader, not the schema: a `handoff-v1.2` record needs non-empty `refs`, each an existing file inside its boundary root.
-- With `artifact.path` present the artifact is resolved inside the workspace (no `..` or symlink escape) and its SHA-256 recomputed; its hash status, in `--json` as `hash_status`, is `match`, `mismatch`, `missing_artifact` or `missing_hash` (an absent or empty `content_hash`), and any status but `match` fails `artifact.content_hash`.
-
-## Lifecycle
-
-- A consumed coordination handoff is deleted by the main thread once the agent it names has acted on it, scoped to that one file, refusing a target outside `.dadaia/` and never following a symlinked directory (`dd-handoff-emitter`).
-- The `handoff` zone has a one-day TTL: every handoff expires one day after its mtime and `dadaia doctor --fix --expired-only` reaps it at session start, `artifact.path` or not ([[workspace-doctor]]).
+- `dadaia reports validate` is the `reports` group's only verb and the one handoff validator; the verdict writer and the merge call it. It exits 0 when all files are valid and 1 on any refusal: an invalid file, a path not found, a bare call, no workspace.
+- `--all` scans `.dadaia/handoff/`; `--release` keeps the files of one `release_id`, and every invalid one; `--json` emits machine output; `--workspace` pins the workspace root.
+- Each `self_pull` ref must name an existing file, looked up in the `--reviewed-root` tree when given, then in the context's main repo, then at the workspace root; a ref that leaves its root is refused.
+- A declared `artifact.path` must stay inside the workspace, with no `..` or symlink escape, and its SHA-256 is recomputed: any `hash_status` but `match` (`mismatch`, `missing_artifact`, `missing_hash`) fails the file.
 
 ## Dependencies
 

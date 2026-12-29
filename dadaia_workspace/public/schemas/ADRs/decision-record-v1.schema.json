@@ -41,7 +41,7 @@
         "rejected",
         "superseded"
       ],
-      "description": "proposed: open. accepted: requires a non-empty measured_by and a ruling. rejected: no consequence elsewhere. superseded: retired in place by the successor named in that successor's `supersedes`."
+      "description": "proposed: open. accepted: requires a ruling. rejected: no consequence elsewhere. superseded: retired in place by the successor named in that successor's `supersedes`."
     },
     "context": {
       "type": "string",
@@ -63,7 +63,7 @@
         "string",
         "null"
       ],
-      "description": "The existing mechanical check that proves this decision holds. Free text; required non-empty once `accepted`."
+      "description": "The check that proves this decision holds, when one exists. Free text."
     },
     "supersedes": {
       "type": [
@@ -135,7 +135,7 @@
       }
     },
     {
-      "description": "The operator-only acceptance law, expressed MECHANICALLY: an 'accepted' record must carry a non-empty 'measured_by' — a decision nobody can measure is not a principle, it is prose. Stated in this schema rather than in a test's hand-rolled copy, so the one validator the ledgers doctor runs and the one the contract test runs are the same validator.",
+      "description": "The operator-only acceptance law: an 'accepted' record carries his ruling.",
       "if": {
         "properties": {
           "status": {
@@ -147,12 +147,6 @@
         ]
       },
       "then": {
-        "properties": {
-          "measured_by": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
         "required": [
           "ruling"
         ]

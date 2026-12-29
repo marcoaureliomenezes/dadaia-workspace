@@ -93,7 +93,7 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["severity", "message", "detail_md", "fix_recommendation"],
+        "required": ["severity", "message", "detail_md"],
         "additionalProperties": false,
         "properties": {
           "severity": {
@@ -111,8 +111,19 @@
           },
           "fix_recommendation": {
             "type": "string",
-            "description": "Concrete fix recommendation for this finding."
+            "description": "Concrete fix recommendation for this finding. Required on every finding but INFO."
           }
+        },
+        "if": {
+          "properties": {
+            "severity": {
+              "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+            }
+          },
+          "required": ["severity"]
+        },
+        "then": {
+          "required": ["fix_recommendation"]
         }
       },
       "description": "Optional list of key findings from the agent's work."

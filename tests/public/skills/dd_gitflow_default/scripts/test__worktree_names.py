@@ -1,6 +1,6 @@
 """`_worktree_names`: the hierarchy's one path reader. A tree name is the path under
 `worktrees/<repo>/`; its leaf (`wt-rc`, `wt-main`, `wt-task-NNN`, `wt-backlog-<slug>`,
-`wt-hotfix-<bug>`) fixes its kind, its base branch and whether its branch is pushable. Pure
+`wt-hotfix-<bug>`, `wt-change-<slug>`) fixes its kind, its base branch and whether its branch is pushable. Pure
 functions, no git. Size: SMALL.
 """
 
@@ -21,6 +21,7 @@ MAIN = "0.5.0/rc-1/job-1/wt-main"
 RC = "0.5.0/rc-1/wt-rc"
 BACKLOG = "0.5.0/wt-backlog-some-slug"
 HOTFIX = "0.5.0/wt-hotfix-some-bug"
+CHANGE = "0.5.0/wt-change-some-slug"
 
 
 def _fn(name: str) -> Callable[..., Any]:
@@ -38,6 +39,7 @@ def _fn(name: str) -> Callable[..., Any]:
         pytest.param(f"worktrees/r/{RC}/specs", ("r", RC, ("specs",)), id="rc"),
         pytest.param(f"worktrees/r/{BACKLOG}", ("r", BACKLOG, ()), id="backlog-no-tail"),
         pytest.param(f"worktrees/r/{HOTFIX}/x", ("r", HOTFIX, ("x",)), id="hotfix"),
+        pytest.param(f"worktrees/r/{CHANGE}/x", ("r", CHANGE, ("x",)), id="change"),
         pytest.param(
             f"worktrees/r\\{TASK}\\src\\a.py", ("r", TASK, ("src", "a.py")), id="backslashes"
         ),
@@ -59,6 +61,7 @@ def test_locate_keys_on_the_first_wt_segment(
         (RC, "rc"),
         (BACKLOG, "backlog"),
         (HOTFIX, "hotfix"),
+        (CHANGE, "change"),
         ("0.5.0/rc-1/job-1/wt-task-1", None),
         ("0.5.0-rc1/j1", None),
         ("0.5.0-rc1/j1--J1.T1", None),
@@ -80,6 +83,7 @@ def test_kind_of_reads_the_leaf(name: str, kind: str | None) -> None:
         (RC, "feature/0.5.0"),
         (BACKLOG, "feature/0.5.0"),
         (HOTFIX, "feature/0.5.0"),
+        (CHANGE, "feature/0.5.0"),
     ],
 )
 def test_base_of_walks_task_to_main_to_rc_to_the_work_branch(name: str, base: str) -> None:
@@ -98,6 +102,7 @@ def test_base_of_takes_its_work_prefix_from_the_gitflow() -> None:
         (f"wt/{BACKLOG}", True),
         (f"wt/{TASK}", False),
         (f"wt/{HOTFIX}", False),
+        (f"wt/{CHANGE}", False),
         ("wt/0.5.0-rc1/j1", False),
         ("wt/0.5.0-rc1/define", False),
         ("wt/scratch", False),
@@ -108,13 +113,16 @@ def test_pushable_holds_for_rc_main_and_backlog_only(ref: str, pushable: bool) -
     assert _fn("pushable")(ref) is pushable
 
 
-@pytest.mark.parametrize("name", [TASK, MAIN, RC, BACKLOG, HOTFIX])
+@pytest.mark.parametrize("name", [TASK, MAIN, RC, BACKLOG, HOTFIX, CHANGE])
 def test_a_branch_is_wt_plus_the_path_and_name_of_inverts_it(name: str) -> None:
     assert _fn("branch")(name) == f"wt/{name}"
     assert _fn("name_of")(f"wt/{name}") == name
 
 
-@pytest.mark.parametrize("ref", ["feature/0.5.0", "wt/0.5.0-rc1/j1", "wt/scratch", "wt/0.5.0/rc-1"])
+@pytest.mark.parametrize(
+    "ref",
+    ["feature/0.5.0", "wt/0.5.0-rc1/j1", "wt/scratch", "wt/0.5.0/rc-1", "wt/0.5.0/wt-change-a--b"],
+)
 def test_name_of_refuses_a_ref_that_is_no_tree_branch(ref: str) -> None:
     assert _fn("name_of")(ref) is None
 
@@ -126,6 +134,7 @@ def test_name_of_refuses_a_ref_that_is_no_tree_branch(ref: str) -> None:
         (MAIN, [("0.5.0", "version"), ("0.5.0/rc-1", "rc"), ("0.5.0/rc-1/job-1", "job")]),
         (RC, [("0.5.0", "version"), ("0.5.0/rc-1", "rc")]),
         (BACKLOG, [("0.5.0", "version")]),
+        (CHANGE, [("0.5.0", "version")]),
     ],
 )
 def test_level_folders_are_the_folders_a_name_sits_in_each_with_its_level_file(

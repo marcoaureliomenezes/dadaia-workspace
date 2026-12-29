@@ -3,19 +3,19 @@
   "personas": [
     {
       "id": "dd-product-engineer",
-      "mandate": "Owner of the specs: backlog curation, SPEC authoring from the main thread's grill handoff, and product-memory reconciliation at closure; never dispatches."
+      "mandate": "Owner of the specs: backlog curation, SPEC authoring from the main thread's grill handoff, and the product-memory pass of each release; never dispatches."
     },
     {
       "id": "dd-code-reviewer",
-      "mandate": "The reviewer: three-axis review (standards, spec, bug surface) plus the six lenses — architecture, security, QA, product, audit, AI surface — at candidate close, before the PR; verdict-only."
+      "mandate": "The reviewer: three-axis review (standards, spec, bug surface) plus the six lenses — architecture, security, QA, product, audit, AI surface — before a worktree merge (a ledger-only backlog tree excepted) and on every PR; verdict-only."
     },
     {
       "id": "dd-sw-engineer-sr",
-      "mandate": "Senior implementer: the as-is review, PLAN and job files (fills who), new behaviour, design choices, root causes and the RED test of a new contract, in any context language."
+      "mandate": "Senior implementer: PLAN, new behaviour, design choices, root causes and the RED test of a new contract, in any context language."
     },
     {
       "id": "dd-sw-engineer-jr",
-      "mandate": "Junior implementer: a fully-stated task to its stated outcome inside its declared write set; escalates any open design choice."
+      "mandate": "Junior implementer: a job the SPEC's acceptance criteria fully state, inside its scope; escalates any open design choice."
     },
     {
       "id": "dd-researcher",
@@ -44,7 +44,7 @@
     },
     {
       "id": "tool-cache-env",
-      "mandate": "tool caches land in absolute .dadaia/tmp/<tool>-cache (workspace_layout.tool_cache_env); a harness that cannot carry an env declares the gap, and a run there leaves an in-tree cache the doctor holds in reaped/ (fix: dadaia doctor --fix).",
+      "mandate": "tool caches land in absolute .dadaia/tmp/<tool>-cache (workspace_layout.tool_cache_env); a harness that cannot carry an env declares the gap, and a run there leaves its cache in the tree.",
       "gaps": {
         "kimi-code": "no project-level env in the managed hook block",
         "cursor": ".cursor/hooks.json carries no env",
@@ -60,7 +60,7 @@
     },
     {
       "id": "codex-command-policy",
-      "mandate": "Codex-native executable command policy (Starlark, the only rule dialect Codex executes): allows only the argv-closed readers ls and cat; ordinary public install inherits host policy, while --force, context deletion and destructive commands prompt; work-branch pushes follow the root AGENTS.md Gitflow and shipped pre-push chokepoint; every other command falls to the Codex default."
+      "mandate": "Codex-native executable command policy (Starlark, the only rule dialect Codex executes): allows only the argv-closed readers ls and cat; ordinary public install inherits host policy, while --force, `context dead` and destructive commands prompt; work-branch pushes follow the root AGENTS.md Gitflow and shipped pre-push chokepoint; every other command falls to the Codex default."
     }
   ],
   "universal": {

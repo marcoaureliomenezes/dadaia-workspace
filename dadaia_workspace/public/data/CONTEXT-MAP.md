@@ -36,11 +36,11 @@ One row per registered harness: the `HARNESS_RECORDS` row names it, `.dadaia/.ve
 | `AGENTS.md` | the root map: the flow, the roles, the gate invariants, the root, credentials, and one line per scoped file | statements; the index of every other surface |
 | `specs/AGENTS.md` | the canon of a specs tree and its status tokens | canon table, status tokens, load order |
 | `specs/releases/AGENTS.md` | candidates, phases, promote | release procedure |
-| `specs/backlog/AGENTS.md` | the operator's demand queue and its exits | `BACKLOG.json` shape, intake gate, dispositions |
-| `specs/bugs/AGENTS.md` | what a bug is and how it is proposed, recorded, resolved | bug procedure and the redaction rule |
+| `specs/backlog/AGENTS.md` | the operator's demand queue and its exits | `BACKLOG.json` shape, dispositions |
+| `specs/bugs/AGENTS.md` | what a bug is, when it is recorded, how it is resolved | bug procedure and the redaction rule |
 | `specs/memory/AGENTS.md` | current product truth and who writes it | atoms, ownership |
 | `specs/ADRs/AGENTS.md` | the decision record | `decisions.jsonl` shape, acceptance |
-| `specs/audits/AGENTS.md` | the periodic three-pillar review | audit procedure, findings, closure |
+| `specs/audits/AGENTS.md` | the on-request three-pillar review | audit procedure, findings, closure |
 | `.dadaia/AGENTS.md` | the runtime tree: zones, doctor, reprojection, context | zone registry rules, chokepoints |
 | `.dadaia/handoff/AGENTS.md` | the handoff lane | emission, schema, ack-on-consume |
 | `.dadaia/tmp/AGENTS.md` | the TTL scratch lane | what may be written there and for how long |
@@ -56,8 +56,8 @@ One procedure each; a skill that touches a governed area opens its scoped law as
 |---|---|---|
 | `dd-ai-eng-knowhow` | harness literacy and the AI-entity authoring contract | — |
 | `dd-audit-project` | the three-pillar audit and its window | `specs/audits/AGENTS.md` |
-| `dd-backlog-definition` | backlog curation, the intake gate, dispositions | `specs/backlog/AGENTS.md` |
-| `dd-bug-registration` | classify-first bug proposal and its record | `specs/bugs/AGENTS.md` |
+| `dd-backlog-definition` | backlog curation, dispositions | `specs/backlog/AGENTS.md` |
+| `dd-bug-registration` | classify-first bug record | `specs/bugs/AGENTS.md` |
 | `dd-bug-resolution` | the seven-phase diagnosing method and the resolve record | `specs/bugs/AGENTS.md` |
 | `dd-cli-library` | CLI idioms, CLI-owned state, the dev-server registry | `.dadaia/AGENTS.md` |
 | `dd-code-review` | the three review axes and the six lenses | `specs/memory/AGENTS.md` |
@@ -65,7 +65,7 @@ One procedure each; a skill that touches a governed area opens its scoped law as
 | `dd-grill-me` | the operator grill that precedes a candidate | — |
 | `dd-handoff-emitter` | handoff-first emission and ack-on-consume | `.dadaia/handoff/AGENTS.md` |
 | `dd-manager-orchestration` | dispatch, decision authority, escalation and main-thread discipline | — |
-| `dd-release-definition` | picking the set and authoring the SPEC, PLAN and job files | `specs/releases/AGENTS.md` |
+| `dd-release-definition` | picking the set and authoring the SPEC and PLAN | `specs/releases/AGENTS.md` |
 | `dd-release-implementation` | the candidate arc from the first task to the gate | `specs/releases/AGENTS.md` |
 | `dd-spec-navigator` | the three-phase session grounding protocol | `specs/AGENTS.md` |
 

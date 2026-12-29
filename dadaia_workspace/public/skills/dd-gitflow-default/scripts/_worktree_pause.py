@@ -36,7 +36,7 @@ def write_bundle(repo: Path, ref: str, dest: Path) -> None:
 
 
 #: The kinds of tree that pause and an export take: the lanes and the `wt-rc`.
-CARRIED = ("backlog", "hotfix", "rc")
+CARRIED = ("backlog", "hotfix", "change", "rc")
 
 
 def member(repo: str, name: str) -> str:

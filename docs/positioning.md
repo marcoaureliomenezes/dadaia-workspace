@@ -10,8 +10,9 @@ the skills, the personas and `.dadaia/`. The root map, `dadaia_workspace/public/
 states the folder layout and the one-folder, never-a-monorepo rule.
 
 That inversion is the whole position. A repository is a repository: production source,
-its own history, its own CI. What steers an agent (law, skills, personas, hooks, memory,
-releases, backlog, bugs) is workspace state, not repository content.
+its own history, its own CI. What steers an agent (law, skills, personas, hooks) is workspace
+state, not repository content; a project's memory, releases, backlog and bugs are the `specs/` of its
+main repo.
 
 ## The unit is the context
 

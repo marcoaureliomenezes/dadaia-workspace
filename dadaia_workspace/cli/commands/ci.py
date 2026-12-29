@@ -3,35 +3,35 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
 import typer
 
 from dadaia_workspace.cli._fail import fail
-from dadaia_workspace.cli._specs_resolution import (
-    repo_owner,
-    resolve_workspace_root_for_cli,
-    scope,
-)
+from dadaia_workspace.cli._specs_resolution import repo_owner, resolve_workspace_root_for_cli
 from dadaia_workspace.core.cli_line import fix_line, spell_fix
 from dadaia_workspace.core.exceptions import DadaiaError, GitSyncError
 from dadaia_workspace.core.gitflow import Gitflow, SeveralWorkBranches, work_branch
 from dadaia_workspace.core.platform import act
+from dadaia_workspace.core.workspace_layout import INSTALLED_GIT_HOOKS
 from dadaia_workspace.features.chokepoints.branch_policy import (
-    HEADS_PREFIX,
     Decision,
     GateFixes,
     PushRef,
-    check_ref_policy,
     parse_push_stdin,
 )
 from dadaia_workspace.features.chokepoints.denylist_scan import BaselinePatternLike
-from dadaia_workspace.features.spec_context.service import install_git_hooks
+from dadaia_workspace.features.spec_context.service import (
+    HookState,
+    git_hooks_dir,
+    hook_state,
+    install_git_hooks,
+)
 from dadaia_workspace.infrastructure.git_subprocess import gitflow_fix
 
-app = typer.Typer(help="Git-hook chokepoints: the pre-push and ref gates and their installer.")
+app = typer.Typer(help="Git-hook chokepoints: the pre-push gate and its installer.")
 
 
 def _repo_root() -> Path:
@@ -42,12 +42,6 @@ def _repo_root() -> Path:
         return Path(build_git_client().git(Path.cwd(), "rev-parse", "--show-toplevel"))
     except GitSyncError:
         fail("not inside a git repository", act("agent", "run it inside a git repository"))
-
-
-def _no_canon_violations(paths: Iterable[str]) -> list[str]:
-    """The canon predicate for a specs/ tree stamped below the canonical pattern: the
-    v6 canon does not describe it, so no path in it is a v6 violation."""
-    return []
 
 
 def _gitflow(repo_root: Path) -> tuple[Gitflow, str | None, Path]:
@@ -97,32 +91,14 @@ def _denylist(
     return terms, patterns
 
 
-def _canon_fn(repo_root: Path, sha: str, tag: str) -> Callable[[Sequence[str]], Sequence[str]]:
-    """The canon predicate for the specs/ tree commit *sha* holds: foreign/v6 carry no v6 canon."""
-    from dadaia_workspace.container import build_git_client
-    from dadaia_workspace.core.specs_version import state
-    from dadaia_workspace.features.specs.canon import canon_violations
-
-    git = build_git_client()
-    if not git.git(repo_root, "ls-tree", sha, "specs"):
-        return canon_violations
-    shown = git.git(repo_root, "ls-tree", "--name-only", sha, "specs/constitution.md")
-    kind, fix = state(repo_root / "specs", git.git(repo_root, "show", f"{sha}:{shown}") if shown else "")  # fmt: skip
-    if fix:
-        typer.echo(f"{tag} the pushed specs/ tree is {kind}\nhint: {fix}", err=True)
-    return _no_canon_violations if kind in ("foreign", "upgradable") else canon_violations
-
-
 def _gate_decision(repo_root: Path, read_refs: Callable[[], str]) -> Decision:
     """The push gate's decision over the pre-push ref lines *read_refs* returns, from the
-    repo's gitflow, denylist and canon."""
+    repo's gitflow and denylist."""
     from dadaia_workspace.container import build_git_client, build_git_object_reader
     from dadaia_workspace.features.chokepoints import push_gate_decision
 
     terms, patterns = _denylist("[pre-push]", repo_root)
     refs, malformed = parse_push_stdin(read_refs())
-    sha = next((r.local_sha for r in refs if not r.is_deletion), "HEAD")
-    canon_fn = _canon_fn(repo_root, sha, "[pre-push]")
     # `git push origin HEAD` names its source "HEAD": the branch checked out IS that ref.
     branch = build_git_client().current_branch(repo_root)
     refs = [
@@ -134,7 +110,6 @@ def _gate_decision(repo_root: Path, read_refs: Callable[[], str]) -> Decision:
         refs,
         object_source=build_git_object_reader(),
         repo=repo_root,
-        canon_violations_fn=canon_fn,
         gitflow=gitflow,
         fixes=fixes,
         malformed_lines=malformed,
@@ -158,7 +133,6 @@ def _content_decision(repo: Path, held: str, tag: str) -> Decision:
         [PushRef(ref, tip, ref, held)],
         object_source=build_git_object_reader(),
         repo=repo,
-        canon_violations_fn=_canon_fn(repo, tip, tag),
         fixes=GateFixes(repo=str(repo), head=branch or ""),
         denylist_terms=terms,
         baseline_patterns=patterns,
@@ -209,61 +183,26 @@ def push_gate_check(
         fail(decision.message)
 
 
-@app.command("ref-gate-check")
-def ref_gate_check() -> None:
-    """Reference-transaction gate: a work-branch update must land on origin's sha.
-
-    Reads ``<old> <new> <ref>`` lines on stdin. The reference-transaction hook resolves a zero
-    old sha to the ref's current value before it calls this verb, so an existing ref's old sha
-    arrives resolved; a descendant move touching only ``specs/audits/**`` passes.
-    """
-    from dadaia_workspace.container import build_git_client
-
-    repo_root = _repo_root()
-    lines = [raw.split() for raw in sys.stdin.read().splitlines() if raw.strip()]
-    if any(len(parts) != 3 for parts in lines):
-        fail(
-            "[ref-gate] BLOCKED: a ref line is not `<old> <new> <ref>`",
-            act(
-                "agent",
-                "pipe one line per ref update, each holding the old sha, the new sha and the ref name",
-            ),
-        )
-    git = build_git_client()
-    gitflow = _gitflow(repo_root)[0]
-
-    def moved(old: str, new: str) -> tuple[bool, list[str]]:
-        # rev-list exits 0 either way, so only a real fault raises; --no-renames keeps both paths of a rename
-        behind = git.git(repo_root, "rev-list", "-n1", f"{new}..{old}")
-        paths = git.git(repo_root, "diff", "--no-renames", "--name-only", f"{old}..{new}")
-        anchor = Path(repo_root.anchor)
-        zones: list[str] = [
-            scope(anchor, anchor / "repos" / repo_root.name / p)[1] for p in paths.splitlines()
-        ]
-        return not behind, zones
-
-    for old, new, ref in lines:
-        tracking = f"refs/remotes/origin/{ref.removeprefix(HEADS_PREFIX)}"
-        held = git.git(repo_root, "for-each-ref", "--format=%(objectname)", tracking)
-        decision = check_ref_policy(
-            [f"{old} {new} {ref}"], gitflow, {ref: held}, repo_root.name, moved
-        )
-        if not decision.allowed:
-            fail(decision.message)
-
-
 @app.command("install-hook")
 def install_hook(
-    force: bool = typer.Option(False, "--force", help="Overwrite existing git hooks."),
+    force: bool = typer.Option(
+        False, "--force", help="Replace an existing hook, keeping yours as <hook>.disabled."
+    ),
     repo: Path | None = typer.Option(None, "--repo", help="Target repo. Default: cwd's repo."),
 ) -> None:
-    """Install the pre-push and reference-transaction gates."""
+    """Install the pre-push gate and remove a retired hook the library shipped."""
     repo = repo or _repo_root()
-    installed = install_git_hooks(repo, force=force)
-    if not installed:
+    changed = install_git_hooks(repo, force=force)
+    for target in changed:
+        verb = "Installed" if target.exists() else "Removed"
+        typer.echo(f"{verb} {target.name} hook -> {target}")
+    hooks = git_hooks_dir(repo)
+    assert hooks is not None  # the installer raised off a git repo
+    if any(
+        hook_state(hooks / target, source)[0] is not HookState.CURRENT
+        for target, source in INSTALLED_GIT_HOOKS
+    ):
         fail(
             "pre-push hook already exists, not overwritten.",
             fix_line(None, "ci", "install-hook", "--force", "--repo", str(repo)),
         )
-    for target in installed:
-        typer.echo(f"Installed {target.name} hook -> {target}")

@@ -76,7 +76,7 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
     candidate.mkdir(parents=True)
     write_text(
         candidate / "SPEC.md",
-        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n\n## Bug window review\n",
+        "# SPEC\n\n**Status:** Approved\n\n**Origin:** operator-demand\n",
     )
     write_text(candidate / "PLAN.md", f"# PLAN\n\n**Status:** Approved\n\n{PLAN}")
     archive = specs / "releases/_archive"
@@ -89,23 +89,6 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
         atom,
         "---\nslug: alpha\ntitle: Alpha\ntldr: Alpha\nsummary: Alpha\n"
         "tags: [alpha]\nsources:\n  - src/alpha/**\n---\n\n# Alpha\n",
-    )
-    write_text(
-        specs / "memory/product/catalog.json",
-        json.dumps(
-            {
-                "generated_at": "2026-10-09T09:00:00Z",
-                "features": [
-                    {
-                        "slug": "alpha",
-                        "path": "specs/memory/product/platform/alpha.md",
-                        "sources": ["src/alpha/**"],
-                    }
-                ],
-            },
-            indent=2,
-        )
-        + "\n",
     )
     source = repo / "src/alpha/core.py"
     source.parent.mkdir(parents=True)
@@ -128,7 +111,19 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
     state.write_bytes(_bytes(initial))
 
     drift = _run(script, repo, "drift", "--json", "--specs", str(specs))
-    drift_report = {"since": base, "atoms": [], "uncovered": []}
+    drift_report = {
+        "since": base,
+        "atoms": [],
+        "uncovered": [],
+        "files": [
+            {
+                "slug": "alpha",
+                "path": "specs/memory/product/platform/alpha.md",
+                "delete": [],
+                "thin": [],
+            }
+        ],
+    }
     assert (drift.returncode, drift.stdout, drift.stderr) == (
         0,
         json.dumps(drift_report, indent=2) + "\n",
@@ -140,10 +135,10 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
         "ts": _NOW,
         "agent": "release.py memory",
         "kind": "memory",
-        "text": f"Memory reconciled over {base}..{base[:12]}: 0 reviewed, 0 changed.",
+        "text": f"Memory reconciled over {base}..{base[:12]}: 1 reviewed, 0 changed.",
         "since": base,
         "until": base,
-        "reviewed": [],
+        "reviewed": ["alpha"],
         "changed": [],
     }
     remembered = {**initial, "log": [memory_entry]}
@@ -151,7 +146,7 @@ def test_drift_memory_and_ship_pin_outputs_and_release_bytes(tmp_path: Path) -> 
         script,
         repo,
         "memory",
-        "--reviewed=",
+        "--reviewed=alpha",
         "--changed=",
         "--specs",
         str(specs),

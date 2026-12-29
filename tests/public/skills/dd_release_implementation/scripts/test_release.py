@@ -85,7 +85,7 @@ def _release(specs: Path, release_id: str, **over: object) -> Path:
     (release_dir / "rc-1").mkdir(parents=True, exist_ok=True)
     for name in _TRIO:
         body = {"TASKS.md": "- [x] T-1 — done\n", "PLAN.md": PLAN}.get(
-            name, "**Origin:** operator-demand\n\n## Bug window review\n"
+            name, "**Origin:** operator-demand\n"
         )
         write_text(
             release_dir.joinpath("rc-1", name), f"# {name}\n\n**Status:** Approved\n\n{body}"
@@ -196,42 +196,21 @@ def test_a_verb_refuses_several_live_releases_with_the_one_fix_line(
     ]
 
 
-def test_new_opens_the_rc_spec_with_the_bug_window_review(script: Path, tmp_path: Path) -> None:
-    """`new` writes `## Bug window review` as the first SPEC heading."""
-    specs = _specs(tmp_path)
-    assert _run(script, "new", "9.9.9", "--specs", str(specs)).returncode == 0
-    spec = read_text(specs / "releases" / "9.9.9" / "rc-1" / "SPEC.md")
-    headings = [line for line in spec.splitlines() if line.startswith("## ")]
-    assert headings[:1] == ["## Bug window review"]
-
-
-# fmt: off
-@pytest.mark.parametrize(("phase", "errors", "verdict"), [
-    pytest.param("DEFINITION", [("releases/0.5.0/rc-1/SPEC.md", 1, True)], "error",
-                 id="definition-refuses"),
-    pytest.param("IMPLEMENTATION", [], "info", id="past-definition-informs"),
-])
-# fmt: on
-def test_a_live_spec_without_the_bug_window_review(
-    script: Path, tmp_path: Path, phase: str, errors: list[tuple[str, int, bool]], verdict: str
-) -> None:
-    """A live SPEC lacking the heading is an error with
-    one fix while its candidate is in DEFINITION (where `new` writes it); past it, info."""
-    specs = _specs(tmp_path)
-    _release(specs, "0.5.0", phase=phase)
-    spec_md = specs / "releases" / "0.5.0" / "rc-1" / "SPEC.md"
-    write_text(spec_md, read_text(spec_md).replace("## Bug window review\n", ""))
-    found = _run(script, "check", "--json", "--specs", str(specs))
-    listed = _run(script, "check", "--specs", str(specs))
-    assert found.returncode == (1 if errors else 0), found.stdout
-    assert [(f["path"], f["line"], bool(f["fix"])) for f in json.loads(found.stdout)] == errors
-    assert f"{verdict} releases/0.5.0/rc-1/SPEC.md:1 " in listed.stdout
-    assert ("fix: " in listed.stdout) == bool(errors), listed.stdout  # an info row carries no fix
-
-
-def test_a_verb_with_no_live_release_hands_new_to_the_agent(
+def test_a_live_spec_in_definition_passes_check_with_no_bug_window_section(
     script: Path, tmp_path: Path
 ) -> None:
+    specs = _specs(tmp_path)
+    _release(specs, "0.5.0", phase="DEFINITION")
+    spec_md = specs / "releases" / "0.5.0" / "rc-1" / "SPEC.md"
+    write_text(
+        spec_md, "# SPEC\n\n**Status:** Draft\n\n**Origin:** operator-demand\n\n## 1. Problem\n"
+    )
+    found = _run(script, "check", "--specs", str(specs))
+    assert found.returncode == 0, found.stdout + found.stderr
+    assert "releases/0.5.0/rc-1/SPEC.md:1 " not in found.stdout
+
+
+def test_a_verb_with_no_live_release_hands_new_to_the_agent(script: Path, tmp_path: Path) -> None:
     """With no live release the one fix is the agent's `new`, version unchosen."""
     specs = _specs(tmp_path)
     result = _run(script, "phase", "IMPLEMENTATION", "--specs", str(specs))
@@ -346,124 +325,6 @@ def test_check_is_clean_on_a_valid_tree(script: Path, tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
-def test_writes_reads_rc6_t_050_117_to_its_ten_paths(script: Path) -> None:
-    """A backticked path inside parentheses is named, not written; the task line is inlined
-    verbatim."""
-    sys.path.insert(0, str(script.parent))  # the staged copy: no bytecode beside the source
-    from _release_schema import writes
-
-    line = '- [x] **T-050-117 — PROTECTED floor in code; the protected section.** `W:` `core/workspace_layout.py`, `f/spec_context/gate_policy.py`, `hooks/sdd_gate.py`, `f/spec_context/doctor.py`, `CONTEXT.md`, `tests/unit/features/spec_context/test_gate_policy.py`, `tests/unit/hooks/test_pre_gate.py`, `tests/unit/core/test_workspace_layout_zones.py`, `tests/unit/hooks/test_sdd_gate.py`, `tests/integration/scripts/test_run_mutation_baseline_wiring.py` (:65 reads `classify_path(...)[0]`), (:83 B39-7 unledgered row drops root `AGENTS.md`, now floor) (the grammar owner, :97,104 rewritten to the triple; `doctor.py:299` follows the triple)'  # fmt: skip
-    assert writes("`W:` `a.py` ) `b.py`") == ["a.py", "b.py"]  # a stray `)` drops nothing
-    assert writes(line) == [
-        "core/workspace_layout.py", "f/spec_context/gate_policy.py", "hooks/sdd_gate.py",
-        "f/spec_context/doctor.py", "CONTEXT.md", "tests/unit/features/spec_context/test_gate_policy.py",
-        "tests/unit/hooks/test_pre_gate.py", "tests/unit/core/test_workspace_layout_zones.py",
-        "tests/unit/hooks/test_sdd_gate.py", "tests/integration/scripts/test_run_mutation_baseline_wiring.py",
-    ]  # fmt: skip
-
-
-def _job_release(specs: Path, job: str, dag_writes: str, **over: object) -> None:
-    """A release whose candidate carries `tasks/job1.md` (*job*) and a PLAN DAG row
-    holding *dag_writes*."""
-    release_dir = _release(specs, "0.5.0", **over)
-    plan = _DAG_HEAD.replace("`src/x.py`", dag_writes)
-    write_text(release_dir / "rc-1" / "PLAN.md", f"# PLAN.md\n\n**Status:** Approved\n\n{plan}")
-    (release_dir / "rc-1" / "tasks").mkdir()
-    write_text(release_dir / "rc-1" / "tasks" / "job1.md", job)
-
-
-def _task_job(*cells: tuple[str, str]) -> str:
-    """A job file whose task table holds one task per (`W:` cell, outcome cell) pair."""
-    rows = "".join(f"| J1.T{n} | sr | AC1.1 | {w} | {o} |\n" for n, (w, o) in enumerate(cells, 1))
-    return f"# Job 1\n\n| task | who | AC | `W:` | outcome |\n|---|---|---|---|---|\n{rows}"
-
-
-def test_tasks_without_a_memory_write_set_are_silent(script: Path, tmp_path: Path) -> None:
-    """Memory is closure procedure, never a task:
-    `specs/memory` in prose or in a source file name is not a `W:` naming the memory tree."""
-    specs = _specs(tmp_path)
-    job = _task_job(("`f/specs/memory_lint.py`", "specs/memory in prose"))
-    _job_release(specs, job, "`f/specs/memory_lint.py`", phase="IMPLEMENTATION")
-    assert _run(script, "check", "--specs", str(specs)).returncode == 0
-
-
-def test_a_source_file_named_memory_is_not_a_memory_write_set(script: Path, tmp_path: Path) -> None:
-    """A `W:` naming `specs/memory` is one finding naming its task, with one fix line;
-    `memory_lint.py` beside it is not."""
-    specs = _specs(tmp_path)
-    job = _task_job(("`f/specs/memory_lint.py`", "x"), ("`specs/memory/x.md`", "x"))
-    _job_release(specs, job, "`f/specs/memory_lint.py`, `specs/memory/x.md`", phase="IMPLEMENTATION")
-    result = _run(script, "check", "--specs", str(specs))
-    assert result.returncode == 1
-    assert "J1.T2" in result.stdout and "J1.T1" not in result.stdout, result.stdout
-    [finding] = json.loads(_run(script, "check", "--json", "--specs", str(specs)).stdout)
-    assert finding["fix"].startswith("Agent action:"), finding
-
-
-def test_check_refuses_a_memory_task_under_definition(script: Path, tmp_path: Path) -> None:
-    """A `W:` naming specs/memory in a DEFINITION candidate's job file is refused."""
-    specs = _specs(tmp_path)
-    _job_release(specs, _task_job(("`specs/memory/x.md`", "x")), "`specs/memory/x.md`")
-    result = _run(script, "check", "--specs", str(specs))
-    assert result.returncode == 1 and "specs/memory" in result.stdout, result.stdout
-
-
-def test_check_leaves_a_closed_candidates_memory_task_as_history(script: Path, tmp_path: Path) -> None:
-    """The memory rule judges a candidate before CLOSURE; a CLOSURE candidate's job files are history."""
-    specs = _specs(tmp_path)
-    _job_release(
-        specs,
-        _task_job(("`specs/memory/x.md`", "x")),
-        "`specs/memory/x.md`",
-        phase="CLOSURE",
-        defined={"sha": "aaaaaaa", "ts": _TS},
-        implemented={"sha": "beef123", "ts": _TS},
-        log=_RC1_MILESTONES,
-    )
-    result = _run(script, "check", "--specs", str(specs))
-    assert "writes specs/memory" not in result.stdout, result.stdout  # no memory log entry: exit 1 stays
-
-
-def test_a_closed_candidate_still_reports_its_other_job_file_findings(
-    script: Path, tmp_path: Path
-) -> None:
-    """The CLOSURE exemption drops only the memory finding: a malformed row is still reported."""
-    specs = _specs(tmp_path)
-    _job_release(
-        specs,
-        _task_job(("`specs/memory/x.md`", "x")) + "| J1.T2 | sr |\n",
-        "`specs/memory/x.md`",
-        phase="CLOSURE",
-        defined={"sha": "aaaaaaa", "ts": _TS},
-        implemented={"sha": "beef123", "ts": _TS},
-        log=_RC1_MILESTONES,
-    )
-    result = _run(script, "check", "--specs", str(specs))
-    assert "malformed task row" in result.stdout, result.stdout
-    assert "writes specs/memory" not in result.stdout, result.stdout
-
-
-@pytest.mark.parametrize(
-    ("job", "needle"),
-    [
-        ("# Job 1\n\nno table\n", "no canonical task table"),
-        ("# Job 1\n\n| task | AC |\n|---|---|\n| J1.T1 | AC1.1 |\n", "`W:` columns"),
-        (_task_job(("`src/x.py`", "x")) + "| J1.T2 | sr |\n", "malformed task row"),
-        (_task_job(("`src/x.py`", "x")) + "\n| a | b |\n|---|---|\n| c | d |\n", "malformed task row"),
-    ],
-    ids=["no-table", "no-w-column", "short-row", "second-table"],
-)
-def test_check_reports_a_malformed_job_file_as_a_finding(
-    script: Path, tmp_path: Path, job: str, needle: str
-) -> None:
-    """A rejected task table is a finding with its needle, never a crash."""
-    specs = _specs(tmp_path)
-    _job_release(specs, job, "`src/x.py`", phase="IMPLEMENTATION")
-    result = _run(script, "check", "--specs", str(specs))
-    assert result.returncode == 1 and needle in result.stdout, result.stdout
-    assert "Traceback" not in result.stderr, result.stderr
-
-
 @pytest.mark.parametrize(
     ("log", "needle"),
     [
@@ -501,13 +362,18 @@ def test_a_definition_finding_stamps_the_commit_that_touched_the_trio(
     fixes = [
         f["fix"] for f in json.loads(_run(script, "check", "--json", "--specs", str(specs)).stdout)
     ]
-    assert fixes and all(f.endswith(f"phase IMPLEMENTATION --specs {spell(str(specs))}") for f in fixes), fixes
+    assert fixes and all(
+        f.endswith(f"phase IMPLEMENTATION --specs {spell(str(specs))}") for f in fixes
+    ), fixes
 
 
 def test_check_reports_a_schema_violation_and_emits_json(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
     release_dir = _release(specs, "0.5.0")
-    write_text(release_dir.joinpath("_RELEASE.json"), json.dumps({"schema": "release-state-v1", "release": "0.5.0"}) + "\n")
+    write_text(
+        release_dir.joinpath("_RELEASE.json"),
+        json.dumps({"schema": "release-state-v1", "release": "0.5.0"}) + "\n",
+    )
     result = _run(script, "check", "--specs", str(specs), "--json")
     assert result.returncode == 1
     findings = json.loads(result.stdout)
@@ -570,7 +436,18 @@ def test_every_refusal_carries_one_fix_that_is_not_itself_refused(
     same state, is not refused; under a spaced specs path too."""
     specs = _in_phase(tmp_path / "a b", script, phase)
     _git(specs.parent.parent, "init", "-q", specs.parent.name)
-    _git(specs.parent, "-c", "user.name=t", "-c", "user.email=t@t.invalid", "commit", "-q", "--allow-empty", "-m", "base")
+    _git(
+        specs.parent,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t.invalid",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "base",
+    )
     before = _tree_hash(specs)
     result = _run(script, *argv, "--specs", str(specs))
     assert result.returncode == 1, result.stdout
@@ -582,9 +459,7 @@ def test_every_refusal_carries_one_fix_that_is_not_itself_refused(
     ]
     assert len(fixes) == 1, result.stderr
     # no `<n>` — the PR number is the operator's act, supplied as it says.
-    act = re.fullmatch(
-        r"Agent action: run `(.+)` with --pr set to the promote PR's .+", fixes[0]
-    )
+    act = re.fullmatch(r"Agent action: run `(.+)` with --pr set to the promote PR's .+", fixes[0])
     command = f"{act[1]} --pr 7" if act else fixes[0]
     assert "<" not in fixes[0] and (act is not None) == (phase == "CLOSURE"), fixes[0]
     command = command.replace("$(git rev-parse --short HEAD)", "abc1234")
@@ -605,7 +480,9 @@ def _git(root: Path, *argv: str) -> str:
 _PASS = "chore(release): rc-1 memory pass recorded — 1 reviewed, 0 changed"
 
 
-def _memory_repo(tmp_path: Path, script: Path, prior: tuple[str, str] | None = None) -> tuple[Path, Path, str]:
+def _memory_repo(
+    tmp_path: Path, script: Path, prior: tuple[str, str] | None = None
+) -> tuple[Path, Path, str]:
     """A git repo whose one atom `alpha` covers `features/alpha`, committed at *base*;
     the live release is in CLOSURE, its IMPLEMENTATION phase commit is base, and the code moved since;
     *prior* (release, candidate) puts that candidate's memory pass before base."""
@@ -617,8 +494,6 @@ def _memory_repo(tmp_path: Path, script: Path, prior: tuple[str, str] | None = N
     atom = specs / "memory" / "product" / "platform" / "alpha.md"
     atom.parent.mkdir(parents=True)
     write_text(atom, _ATOM.format("alpha"))
-    navigator = script.parents[2] / "dd-spec-navigator" / "scripts" / "memory.py"
-    _run(navigator, "catalog", "generate", "--specs", str(specs))
     _git(root.parent, "init", "-q", root.name)
     _git(root, "config", "user.email", "fixture@example.invalid")
     _git(root, "config", "user.name", "fixture")
@@ -672,7 +547,10 @@ def test_memory_derives_its_window_and_records_since_and_until(
     script: Path, tmp_path: Path
 ) -> None:
     root, specs, base = _memory_repo(tmp_path, script)
-    write_text(specs / "memory" / "product" / "platform" / "alpha.md", _ATOM.format("alpha") + "rewritten\n")
+    write_text(
+        specs / "memory" / "product" / "platform" / "alpha.md",
+        _ATOM.format("alpha") + "rewritten\n",
+    )
     _git(root, "commit", "-qam", "atom reconciled")
 
     result = _memory(script, root, specs, reviewed="", changed="alpha")
@@ -704,12 +582,14 @@ def test_the_first_memory_run_at_the_implementation_phase_commit_records_its_ent
     """With HEAD at the IMPLEMENTATION phase commit and no memory entry yet, the run is
     the first reconciliation, never "already reconciled": it records since == until."""
     root, specs, _ = _memory_repo(tmp_path, script)
-    write_text(specs / "releases/0.5.0/milestone.md", "x\n")  # a milestone commit touches its release folder
+    write_text(
+        specs / "releases/0.5.0/milestone.md", "x\n"
+    )  # a milestone commit touches its release folder
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "chore(release): rc-1 phase IMPLEMENTATION")
     head = _git(root, "rev-parse", "HEAD")
 
-    result = _memory(script, root, specs, reviewed="", changed="")
+    result = _memory(script, root, specs, reviewed="alpha", changed="")
 
     assert result.returncode == 0, result.stderr
     entries = [e for e in _log(specs) if e["kind"] == "memory"]
@@ -737,13 +617,34 @@ def test_memory_refuses_an_empty_closure_over_a_moved_window(script: Path, tmp_p
     assert _log(specs) == []
 
 
-def test_memory_refuses_a_slug_outside_the_worklist(script: Path, tmp_path: Path) -> None:
+def test_memory_refuses_a_record_that_leaves_one_memory_file_unnamed(
+    script: Path, tmp_path: Path
+) -> None:
+    """The photo page and the canonical files are named like any atom."""
+    root, specs, _ = _memory_repo(tmp_path, script)
+    for name in ("AGENTS.md", "ARCHITECTURE.md", "QUALITY.md", "product/index.md"):
+        write_text(specs / "memory" / name, "# x\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "memory files")
+
+    refused = _memory(script, root, specs, reviewed="alpha,index,QUALITY", changed="")
+
+    assert refused.returncode == 1
+    (fix,) = [ln for ln in refused.stderr.splitlines() if ln.startswith("fix: ")]
+    assert "'ARCHITECTURE'" in fix and "'index'" not in fix, fix
+    assert _log(specs) == []
+    result = _memory(script, root, specs, reviewed="alpha,index,QUALITY,ARCHITECTURE", changed="")
+    assert result.returncode == 0, result.stderr
+    assert _log(specs)[-1]["reviewed"] == ["alpha", "index", "QUALITY", "ARCHITECTURE"]
+
+
+def test_memory_refuses_a_name_that_is_no_memory_file(script: Path, tmp_path: Path) -> None:
     root, specs, _ = _memory_repo(tmp_path, script)
 
     result = _memory(script, root, specs, reviewed="alpha", changed="ghost")
 
     assert result.returncode == 1
-    assert "'ghost' is not in the window's worklist" in result.stderr
+    assert "'ghost' is no memory file's slug" in result.stderr
     assert _log(specs) == []
 
 
@@ -789,10 +690,10 @@ def test_memory_accepts_the_atom_written_in_the_window_for_a_unit_that_predates_
     write_text(specs / "releases/0.5.0/milestone.md", "x\n")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "chore(release): rc-1 phase IMPLEMENTATION")
-    refused = _memory(script, root, specs, reviewed="", changed="")
+    refused = _memory(script, root, specs, reviewed="alpha", changed="")
     _cover(root, specs, "beta")
 
-    result = _memory(script, root, specs, reviewed="", changed="beta")
+    result = _memory(script, root, specs, reviewed="alpha", changed="beta")
 
     assert refused.returncode == 1 and "beta" in refused.stderr
     assert result.returncode == 0, result.stderr
@@ -806,18 +707,8 @@ def test_memory_refuses_a_stranger_atom_whose_file_did_not_move_in_the_window(
 
     result = _memory(script, root, specs, reviewed="alpha", changed="ghost")
 
-    assert result.returncode == 1 and "'ghost' is not in the window's worklist" in result.stderr
-    assert "memory" in _fix(result) and "atoms" in _fix(result)
-
-
-def test_memory_in_the_wrong_phase_prints_the_phase_verb(script: Path, tmp_path: Path) -> None:
-    root, specs, _ = _memory_repo(tmp_path, script)
-    _release(specs, "0.5.0", phase="IMPLEMENTATION", defined={"ts": _TS})
-
-    result = _memory(script, root, specs, reviewed="alpha", changed="")
-
-    assert result.returncode == 1 and "CLOSURE work" in result.stderr
-    assert "phase CLOSURE" in _fix(result) and "atom" not in _fix(result), _fix(result)
+    assert result.returncode == 1 and "'ghost' is no memory file's slug" in result.stderr
+    assert "memory" in _fix(result) and "drift" in _fix(result)
 
 
 def test_memory_refuses_a_changed_slug_whose_atom_never_moved(script: Path, tmp_path: Path) -> None:
@@ -832,14 +723,14 @@ def test_memory_refuses_a_changed_slug_whose_atom_never_moved(script: Path, tmp_
 
 
 def test_memory_opens_the_next_window_at_the_previous_until(script: Path, tmp_path: Path) -> None:
-    """The second reconciliation starts where the first closed: with no code moved since,
-    its worklist is empty and the empty entry is accepted."""
+    """The second reconciliation starts where the first closed, and names every memory file
+    though no code moved since."""
     root, specs, _ = _memory_repo(tmp_path, script)
     assert _memory(script, root, specs, reviewed="alpha", changed="").returncode == 0
     _git(root, "commit", "-qam", _PASS.replace("rc-1", "rc-0"))  # a previous candidate's pass
     recorded = _git(root, "rev-parse", "HEAD")
 
-    result = _memory(script, root, specs, reviewed="", changed="")
+    result = _memory(script, root, specs, reviewed="alpha", changed="")
 
     assert result.returncode == 0, result.stderr
     assert _log(specs)[-1]["since"] == recorded
@@ -892,7 +783,7 @@ def test_a_commit_rebased_under_the_live_candidates_own_pass_stays_on_the_workli
 
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines()[0] == f"[drift] since {base}"
-    assert "uncovered dadaia_workspace/features/beta" in drift.stdout
+    assert "ADD dadaia_workspace/features/beta" in drift.stdout
 
 
 def test_a_commit_rebased_under_two_own_passes_stays_on_the_worklist(
@@ -918,7 +809,7 @@ def test_a_commit_rebased_under_two_own_passes_stays_on_the_worklist(
 
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines()[0] == f"[drift] since {prior}"
-    assert "uncovered dadaia_workspace/features/beta" in drift.stdout
+    assert "ADD dadaia_workspace/features/beta" in drift.stdout
 
 
 @pytest.mark.parametrize("rewrite", ["rebase", "fold"])
@@ -956,7 +847,8 @@ def test_a_recorded_bound_a_rewrite_unreached_widens_to_the_newest_reachable_bou
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines() == [
         f"[drift] since {base}",
-        "  atom alpha <- dadaia_workspace/features/alpha/core.py, "
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    UPDATE 2 source files changed: dadaia_workspace/features/alpha/core.py, "
         "dadaia_workspace/features/alpha/extra.py",
     ]
     assert memory.returncode == 0, memory.stderr
@@ -982,7 +874,8 @@ def test_a_ledger_with_no_reachable_bound_opens_its_window_at_the_root_commit(
     assert drift.returncode == 1, drift.stderr
     assert drift.stdout.splitlines() == [
         f"[drift] since {base}",
-        "  atom alpha <- dadaia_workspace/features/alpha/core.py",
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    UPDATE 1 source files changed: dadaia_workspace/features/alpha/core.py",
     ]
     assert memory.returncode == 0, memory.stderr
     assert _log(specs)[-1]["since"] == base
@@ -1017,7 +910,8 @@ def test_a_shallow_clone_with_no_reachable_bound_names_the_cut_and_its_fix_clear
     assert cleared.returncode == 1, cleared.stderr
     assert cleared.stdout.splitlines() == [
         f"[drift] since {base}",
-        "  atom alpha <- dadaia_workspace/features/alpha/core.py",
+        "  alpha specs/memory/product/platform/alpha.md",
+        "    UPDATE 1 source files changed: dadaia_workspace/features/alpha/core.py",
     ]
 
 
@@ -1036,17 +930,40 @@ def test_a_rerun_after_the_second_reconciliation_appends_nothing(
     assert len([e for e in _log(specs) if e["kind"] == "memory"]) == 2
 
 
-def test_memory_refuses_any_phase_but_closure(script: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("phase", ["DEFINITION", "IMPLEMENTATION"])
+def test_memory_writes_with_no_candidate_in_closure(
+    script: Path, tmp_path: Path, phase: str
+) -> None:
+    """The pass is per release: the operator orders it in any phase, and `check` accepts it."""
     root, specs, _ = _memory_repo(tmp_path, script)
     state = specs / "releases" / "0.5.0" / "_RELEASE.json"
-    document = _read(state)
-    document["phase"] = "IMPLEMENTATION"
-    write_text(state, json.dumps(document, indent=2) + "\n")
+    write_text(state, json.dumps({**_read(state), "phase": phase}, indent=2) + "\n")
 
     result = _memory(script, root, specs, reviewed="alpha", changed="")
 
-    assert result.returncode == 1
-    assert "CLOSURE" in result.stderr
+    assert result.returncode == 0, result.stderr
+    assert [e["kind"] for e in _log(specs)] == ["memory"]
+    assert _run(script, "check", "--specs", str(specs)).returncode == 0
+
+
+def test_the_window_with_no_earlier_pass_opens_at_the_release_first_implementation(
+    script: Path, tmp_path: Path
+) -> None:
+    """One pass per release covers every candidate: the second one's drift starts where the first did."""
+    root, specs, _ = _memory_repo(tmp_path, script)
+    release = specs / "releases" / "0.5.0"
+    write_text(release / "rc-1" / "milestone.md", "x\n")  # the commit touches its release
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "chore(release): rc-1 phase IMPLEMENTATION")
+    base = _git(root, "rev-parse", "HEAD")
+    (specs / "releases" / "0.5.0" / "rc-2").mkdir()
+    write_text(specs / "releases" / "0.5.0" / "rc-2" / "SPEC.md", "**Origin:** operator-demand\n")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "chore(release): rc-2 phase IMPLEMENTATION")
+
+    result = _run(script, "drift", "--json", "--specs", str(specs), cwd=root)
+
+    assert json.loads(result.stdout)["since"] == base, result.stderr
 
 
 def test_check_is_clean_when_a_source_moves_after_the_memory_entry(
@@ -1068,21 +985,29 @@ def test_check_is_clean_when_a_source_moves_after_the_memory_entry(
 # ── ship ──────────────────────────────────────────────────────────────────────
 
 
-def test_ship_refuses_what_check_refuses_and_touches_nothing(script: Path, tmp_path: Path) -> None:
-    """A CLOSURE with no memory entry — `ship` exits 1 with `check`'s message and fix, nothing
-    written."""
-    specs = _specs(tmp_path)
-    _release(specs, "0.5.0", phase="CLOSURE")
+def test_ship_refuses_a_release_with_no_memory_record_and_ships_with_one(
+    script: Path, tmp_path: Path
+) -> None:
+    """A candidate closes with no memory record (`check` is clean); the release does not ship
+    without one — `ship` exits 1 with one fix, nothing written."""
+    root, specs, _ = _memory_repo(tmp_path, script)
+    assert _run(script, "check", "--specs", str(specs)).returncode == 0
     before = _tree_hash(specs)
-    checked = json.loads(_run(script, "check", "--json", "--specs", str(specs)).stdout)[0]
-    result = _run(script, "ship", "--pr", "261", "--specs", str(specs))
-    assert result.returncode == 1
-    assert checked["message"] in result.stderr
-    assert [x for x in result.stderr.splitlines() if x.startswith("fix: ")] == [
-        f"fix: {checked['fix']}"
-    ]
+    refused = _run(script, "ship", "--pr", "261", "--specs", str(specs))
+    assert refused.returncode == 1
+    assert "`kind: memory`" in refused.stderr
+    (fix,) = [x for x in refused.stderr.splitlines() if x.startswith("fix: ")]
+    assert "drift" in fix and "memory" in fix
     assert _tree_hash(specs) == before
-    _release(specs, "0.5.0", phase="BOGUS")  # an invalid phase refuses, no KeyError
+
+    assert _memory(script, root, specs, reviewed="alpha", changed="").returncode == 0
+    shipped = _run(script, "ship", "--pr", "261", "--specs", str(specs))
+    assert shipped.returncode == 0, shipped.stderr
+
+
+def test_ship_refuses_an_invalid_phase_without_a_traceback(script: Path, tmp_path: Path) -> None:
+    specs = _specs(tmp_path)
+    _release(specs, "0.5.0", phase="BOGUS")
     bogus = _run(script, "ship", "--pr", "261", "--specs", str(specs))
     assert bogus.returncode == 1 and "Traceback" not in bogus.stderr, bogus.stderr
 
@@ -1124,7 +1049,11 @@ def _closed_rc(tmp_path: Path, *bugs: dict[str, object]) -> Path:
     """Release 0.5.0 in CLOSURE, and a bug ledger holding *bugs*."""
     specs = _specs(tmp_path)
     _release(
-        specs, "0.5.0", phase="CLOSURE", implemented={"sha": "beef123", "ts": _TS}, log=_RC1_MILESTONES
+        specs,
+        "0.5.0",
+        phase="CLOSURE",
+        implemented={"sha": "beef123", "ts": _TS},
+        log=_RC1_MILESTONES,
     )
     (specs / "bugs").mkdir()
     write_text(specs / "bugs" / "BUGS.jsonl", "".join(json.dumps(b) + "\n" for b in bugs))
@@ -1135,9 +1064,7 @@ def _found(bug: str, status: str) -> dict[str, object]:
     return {"id": bug, "status": status}
 
 
-def test_new_stacks_while_an_open_bug_waits_for_the_ship_gate(
-    script: Path, tmp_path: Path
-) -> None:
+def test_new_stacks_while_an_open_bug_waits_for_the_ship_gate(script: Path, tmp_path: Path) -> None:
     """Candidate closure has no mandatory bug-batch gate; ship owns open bugs."""
     specs = _closed_rc(tmp_path, _found("still-open", "open"))
     assert _run(script, "new", "0.5.0", "--specs", str(specs)).returncode == 0
@@ -1180,49 +1107,25 @@ def test_new_help_states_the_origin_grammar_the_parser_enforces(script: Path) ->
     assert grammar in " ".join(result.stdout.split())
 
 
-# ── one DAG-vs-job-files decider ─────────────────────────────────────
+# ── one DAG decider ──────────────────────────────────────────────────
 
-_JOB1 = (
-    "# Job 1\n\n| task | who | AC | `W:` | outcome |\n|---|---|---|---|---|\n"
-    "| J1.T1 | sr | AC1.1 | `src/x.py` | x |\n"
-)
 _DAG_HEAD = (
-    "## 1. As-is review\n\n## DAG\n\n| job | waits on | wave | W: |\n|---|---|---|---|\n"
-    "| Job 1 | — | 1 | `src/x.py` |\n"
+    "## DAG\n\n| job | waits on | wave | W: |\n|---|---|---|---|\n| Job 1 | — | 1 | `src/x.py` |\n"
 )
 
 
-def _dag_tree(tmp_path: Path, *, extra_dag_job: bool) -> Path:
-    """A DEFINITION release whose DAG names Job 1 (and, mismatched, Job 2) and whose
-    tasks/ holds job1.md only."""
+def test_check_prints_the_dag_error_phase_refuses_with(script: Path, tmp_path: Path) -> None:
     specs = _specs(tmp_path)
     release_dir = _release(specs, "0.5.0")
-    plan = _DAG_HEAD + ("| Job 2 | 1 | 2 | `src/y.py` |\n" if extra_dag_job else "")
+    plan = _DAG_HEAD + "| Job 2 | — | 1 | `src/x.py` |\n"
     write_text(release_dir / "rc-1" / "PLAN.md", f"# PLAN.md\n\n**Status:** Approved\n\n{plan}")
-    (release_dir / "rc-1" / "tasks").mkdir()
-    write_text(release_dir / "rc-1" / "tasks" / "job1.md", _JOB1)
-    return specs
-
-
-def test_check_prints_the_dag_mismatch_phase_refuses_with(script: Path, tmp_path: Path) -> None:
-    """The mismatch kind is a DAG job (Job 2) with no tasks/job2.md: `phase` reports it
-    today as 'PLAN.md DAG jobs do not equal ...'; `check` must report the same line."""
-    specs = _dag_tree(tmp_path, extra_dag_job=True)
     phase = _run(script, "phase", "IMPLEMENTATION", "--specs", str(specs))
     check = _run(script, "check", "--specs", str(specs))
     assert phase.returncode == 1
     message = phase.stderr.splitlines()[0].removeprefix("[error] ")
-    assert "do not equal" in message
+    assert "`W:` sets overlap" in message
     assert check.returncode == 1
     assert message in check.stdout + check.stderr
-
-
-def test_a_matching_dag_passes_check_and_phase(script: Path, tmp_path: Path) -> None:
-    """Passes today: the DAG and the job files agree, so neither verb refuses."""
-    specs = _dag_tree(tmp_path, extra_dag_job=False)
-    assert _run(script, "check", "--specs", str(specs)).returncode == 0
-    phase = _run(script, "phase", "IMPLEMENTATION", "--specs", str(specs))
-    assert phase.returncode == 0, phase.stderr
 
 
 def test_origin_names_the_right_fix_for_each_cause(script: Path, tmp_path: Path) -> None:
@@ -1245,3 +1148,13 @@ def test_check_reports_a_histo_record_that_is_not_valid_json(script: Path, tmp_p
     _release(specs, "0.5.0", phase="IMPLEMENTATION")
     write_text(specs / "releases" / "_archive" / "releases_histo.jsonl", "{\n")
     assert _run(script, "check", "--specs", str(specs)).returncode == 1
+
+
+def test_check_reports_a_release_directory_without_its_state(script: Path, tmp_path: Path) -> None:
+    specs = _specs(tmp_path)
+    (_release(specs, "0.5.0") / "_RELEASE.json").unlink()
+
+    done = _run(script, "check", "--specs", str(specs))
+
+    assert done.returncode == 1
+    assert "release directory carries no _RELEASE.json" in done.stdout

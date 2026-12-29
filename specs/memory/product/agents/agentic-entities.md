@@ -2,7 +2,7 @@
 slug: agentic-entities
 title: agentic-entities
 tldr: One registry names five personas, five deterministic behaviors and two abstract rules; a behavior map assigns each shipped skill and scoped law to an owner.
-summary: The harness-neutral entity registry, its projected implementations, the universal authored surface and the structural ownership and citation checks that keep agentic law complete.
+summary: The harness-neutral entity registry, what every harness must implement of it, the surfaces authored once, and the checks that keep each skill and scoped law owned and each citation alive.
 tags: [agents, entities, derivation, governance]
 sources:
   - dadaia_workspace/public/entities/**
@@ -15,25 +15,27 @@ sources:
 ## Registry
 
 - `dadaia_workspace/public/entities/registry.json` is the harness-neutral inventory of five personas, five deterministic behaviors, two abstract rules and the universal surface.
-- Persona source files and registry personas form a bijection. Wired hook entrypoints map to registered behaviors, and projected core rules map to registered rules.
-- The five behaviors are root-whitelist, SDD gate, context-memory injection, git chokepoints and workspace-level tool-cache placement. Root-whitelist and SDD gate share the pre-tool entrypoint; context injection covers session start and prompt submission; git chokepoints are repository hooks; harnesses with an environment surface point supported tool caches at `.dadaia/tmp/` ([[sdd-gate-v3]]).
-- A behavior names only its exceptions: the `dadaia_workspace.*` `modules` a hook lane runs, and `gaps`, the harnesses that cannot implement it with the reason. Coverage derives from the harness records: each harness must run one of a behavior's modules in a hook lane or be listed in its `gaps`, every `gaps` key is a harness record, every lane module is named by some behavior, and every named module resolves to a source file; any break is an `ENT-DERIVE-1` drift line.
-- Every BLOCK emits one fix line, its `Agent action:` or `Operator action:` label spelled only by the kernel's `act(kind, text)` ([[cross-platform-portability]]). Hook wrappers fail open when the workspace venv is absent and tell the operator how to initialize the workspace.
+- Persona files and registry personas match one to one, and each file's `name:` equals its file name. The derivation check never reads the registry's `rules` and `universal` entries.
+- The five behaviors are root whitelist, SDD gate, context-memory injection, git chokepoints and tool-cache placement ([[sdd-gate-v3]]). The first two run in one pre-tool hook; injection runs at session start, prompt submission and compaction, each where the harness has the event; the git chokepoint is each repository's pre-push hook.
+- Tool caches go to `.dadaia/tmp/` only where the harness configuration carries an environment; Kimi Code, Cursor, Devin and Copilot carry none, so a tool run there leaves its cache in the repo, which the doctor does not judge.
+- Each harness must run one of a behavior's hook modules, or the behavior's `gaps` names the harness with its reason. An uncovered harness, a gap for an unknown one, a hook module no behavior names or one with no source file is an `ENT-DERIVE-1` drift line; a behavior with no hook module has no coverage to check.
+- With no workspace venv the harness hooks fail open: each warns and exits 0, and context injection tells the agent the reinstall fix. The pre-push hook refuses the push instead.
 - Operator-created entities are outside derivation; the registry governs what the library ships.
 
 ## Universal surface
 
-- The root map, scoped `AGENTS.md` sources, `.agents/skills/dd-*` and `.agents/agents/dd-*.md` are authored once and consumed natively or through harness projections.
+- The root map, the scoped `AGENTS.md` files, the `dd-` skills and the `dd-` personas are authored once in the package and projected into each workspace, where each harness reads them natively or through its own view.
 - Every skill that operates in a governed area opens that area's scoped law as its first procedural step.
-- `CONTEXT-MAP.md` records each surface, purpose and load trigger: one harness row per registered harness record, its own directory the record's, and each persona row pointing to its persona file. Size is a review signal; only the behavior map's skill ceiling is mechanical.
-- Each fact of the law has one owner file; every other surface points to it by file and heading or section, and slop is defined once, in `dd-code-review/SLOP.md`.
+- `CONTEXT-MAP.md` records each surface, its purpose and, per registered harness, how it loads; a persona row points to its persona file.
+- Size is a review signal but for a `SKILL.md`: over 333 lines the doctor warns (`SKILL-MD-LENGTH`), over 500 the library's test fails.
+- One authoritative file per rule is authoring law, not a check; slop is defined once, in `dd-code-review/SLOP.md`.
 
 ## Structural behavior map
 
-- `behavior-map.json` and its schema `behavior-map-v1.schema.json` live in `dadaia_workspace/features/spec_context/`, the library's own data, never staged or projected. Rows contain `section`, optional `anchor`, `skill` and `scoped_agents_md`; the map carries no content hashes, recorder or date fields.
+- `behavior-map.json`, beside its schema in `dadaia_workspace/features/spec_context/`, is the library's own data, never staged or projected. A row ties one root-map section to the skill and the scoped law files that carry it out.
 - Every shipped skill and scoped law source appears in exactly one row; every mapped law section has an owner. Declared overlaps are explicit, standalone skills are enumerated, and skills disabled for model invocation appear in no persona grant.
-- `tests/infrastructure/test_entity_doctor.py` validates the map schema, member coverage, unique mapping, section ownership, overlap declarations, skill ceiling, persona grants, path and CLI citations, body pointers and projected-law references.
-- `dadaia public doctor` separately checks installed entity derivation and reports projection drift ([[public-asset-distribution]]).
+- `tests/infrastructure/test_entity_doctor.py` holds the map to its schema and rules, and fails on a dead path, `dadaia` verb or pointer cited by a shipped file.
+- `dadaia public doctor` separately checks the package's entity derivation and reports projection drift ([[public-asset-distribution]]).
 
 ## Dependencies
 

@@ -14,14 +14,15 @@ from dadaia_workspace.core import platform
 from dadaia_workspace.core.atomic_write import atomic_write
 from dadaia_workspace.core.cli_line import materialize_line, reinstall_fix
 from dadaia_workspace.core.doctor_rules import SectionFinding
+from dadaia_workspace.core.fixed_sections import drop_fixed_section
 from dadaia_workspace.core.platform import act
-from dadaia_workspace.features.specs import citations, doctor_adr, memory_canon, memory_lint
+from dadaia_workspace.features.specs import citations, memory_canon, memory_lint
 from dadaia_workspace.features.specs.canon import default_public_dir, is_canon_path
 from dadaia_workspace.features.specs.doctor_types import Severity, finding_path, specs_finding
 
 TOPLEVEL_MEMORY_FILES = memory_canon.MEMORY_TOPLEVEL_FILES
 PRODUCT_INDEX_REL = "product/index.md"
-_ADR_LIST = "adr-list"  # the ledger-rendered block of memory/ARCHITECTURE.md
+_RETIRED = ("memory/ARCHITECTURE.md", "adr-list")  # a block the library renders no more
 _PLACEHOLDER_TOKENS = ("SLUG_PLACEHOLDER", "TITLE_PLACEHOLDER", "RELEASE_PLACEHOLDER")
 _MD_HEADING_RE = re.compile(r"^#{1,6}\s+\S", re.MULTILINE)
 
@@ -81,30 +82,23 @@ class MemoryValidator:
             if (fields := ", ".join(_token_fields(path)))
         ]
 
-    def _fixed_blocks(
-        self, public_dir: Path | None
-    ) -> list[tuple[str, str, Callable[[], str], bool]]:
-        """``(rel, id, render, optional)`` per fixed block: the library fragments, then the
-        ARCHITECTURE.md ADR list rendered from the ledger, judged only where its markers are."""
+    def _fixed_blocks(self, public_dir: Path | None) -> list[tuple[str, str, Callable[[], str]]]:
+        """``(rel, id, render)`` per fixed block, rendered from the library fragments."""
         fragments_dir = public_dir if public_dir is not None else default_public_dir()
-        blocks = [
-            (rel, sid, partial(memory_canon.read_fixed_fragment, fragments_dir, sid), False)
+        return [
+            (rel, sid, partial(memory_canon.read_fixed_fragment, fragments_dir, sid))
             for rel, sid in memory_canon.FIXED_SECTIONS
         ]
-        adr = partial(doctor_adr.adr_list_block, self.specs_dir)
-        return [*blocks, ("memory/ARCHITECTURE.md", _ADR_LIST, adr, True)]
 
     def check_fixed_sections(self, public_dir: Path | None) -> list[SectionFinding]:
-        """FIXED-1: a fixed block is missing; FIXED-2: its body is not the fragment or the
-        ledger render, which is unfixable while an accepted `measured_by` resolves to nothing."""
+        """FIXED-1: a fixed block is missing; FIXED-2: its body is not the fragment, or a
+        retired block is still there."""
         issues: list[SectionFinding] = []
-        for rel, section_id, render, optional in self._fixed_blocks(public_dir):
+        for rel, section_id, render in self._fixed_blocks(public_dir):
             path = self.specs_dir / rel
             if not path.is_file():
                 continue
             body = memory_canon.extract_fixed_section(platform.read_text(path), section_id)
-            if body is None and optional:
-                continue
             try:
                 fragment = render()
             except FileNotFoundError as gone:
@@ -118,52 +112,49 @@ class MemoryValidator:
                     )
                 )
                 continue
-            except ValueError as refusal:
-                message = f"{rel}: fixed law section `{section_id}` refused: {refusal}"
-                issues.append(
-                    specs_finding(
-                        "FIXED-2",
-                        Severity.ERROR,
-                        message,
-                        str(path),
-                        fixable=False,
-                        fix=str(refusal),
-                    )
-                )
-                continue
             if body == fragment:
                 continue
-            source = "the ADR ledger" if optional else "the library fragment"
-            state = "is missing" if body is None else f"differs from {source}"
-            # The one writer refuses a link (CWE-59): a link is materialized first, never fixable.
+            state = "is missing" if body is None else "differs from the library fragment"
+            code = "FIXED-1" if body is None else "FIXED-2"
             issues.append(
-                specs_finding(
-                    "FIXED-1" if body is None else "FIXED-2",
-                    Severity.ERROR,
-                    f"{rel}: fixed law section `{section_id}` {state}",
-                    str(path),
-                    fixable=not platform.is_link(path),
-                    fix=materialize_line(path, path.resolve()) if platform.is_link(path) else "",
-                )
+                self._block_issue(code, path, f"{rel}: fixed law section `{section_id}` {state}")
             )
+        rel, section_id = _RETIRED
+        path = self.specs_dir / rel
+        if path.is_file() and (
+            memory_canon.extract_fixed_section(platform.read_text(path), section_id) is not None
+        ):
+            message = f"{rel}: retired section `{section_id}` is still there"
+            issues.append(self._block_issue("FIXED-2", path, message))
         return issues
 
+    def _block_issue(self, code: str, path: Path, message: str) -> SectionFinding:
+        # The one writer refuses a link (CWE-59): a link is materialized first, never fixable.
+        return specs_finding(
+            code,
+            Severity.ERROR,
+            message,
+            str(path),
+            fixable=not platform.is_link(path),
+            fix=materialize_line(path, path.resolve()) if platform.is_link(path) else "",
+        )
+
     def fix_fixed_section(self, issue: SectionFinding, public_dir: Path | None) -> None:
-        """Insert or refresh every renderable fixed block of the file named by *issue*; a
-        block whose source refuses is left as it is."""
+        """Insert or refresh every fixed block of the file named by *issue* and drop its retired
+        one; a block whose fragment is missing is left as it is."""
         named = finding_path(issue)
         if not named:
             return
         path = Path(named)
         rel = path.relative_to(self.specs_dir).as_posix()
         text = platform.read_text(path)
-        for block_rel, section_id, render, optional in self._fixed_blocks(public_dir):
-            if block_rel != rel or (
-                optional and memory_canon.extract_fixed_section(text, section_id) is None
-            ):
+        for block_rel, section_id, render in self._fixed_blocks(public_dir):
+            if block_rel != rel:
                 continue
-            with suppress(FileNotFoundError, ValueError):
+            with suppress(FileNotFoundError):
                 text = memory_canon.render_fixed_section(text, section_id, render())
+        if rel == _RETIRED[0]:
+            text = drop_fixed_section(text, _RETIRED[1])
         atomic_write(path, text)
 
     def check_memory_files(self) -> list[SectionFinding]:
@@ -235,7 +226,7 @@ class MemoryValidator:
                 "MEM-DRIFT-2",
                 Severity.WARNING,
                 f"memory atom cites what no longer exists: {violation} "
-                "(memory drift — correct the atom at closure).",
+                "(memory drift — correct the atom).",
                 str(path),
             )
             for path, violation in citations.memory_citation_violations(

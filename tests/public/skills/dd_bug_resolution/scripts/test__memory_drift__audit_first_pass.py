@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 from pathlib import Path
@@ -20,10 +19,8 @@ def _git(repo: Path, *argv: str) -> str:
     return run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *argv], cwd=repo, check=True).stdout.strip()  # fmt: skip
 
 
-def _drift(repo: Path, catalog: dict[str, object]) -> subprocess.CompletedProcess[str]:
-    product = repo / "specs" / "memory" / "product"
-    product.mkdir(parents=True, exist_ok=True)
-    write_text(product / "catalog.json", json.dumps(catalog))
+def _drift(repo: Path) -> subprocess.CompletedProcess[str]:
+    (repo / "specs" / "memory" / "product").mkdir(parents=True, exist_ok=True)
     root = _git(repo, "rev-list", "--max-parents=0", "HEAD")
     return run([sys.executable, str(_MEMORY), "drift", "--since", root, "--specs", str(repo / "specs")], check=False)  # fmt: skip
 
@@ -37,9 +34,9 @@ def test_drift_from_root_lists_units_of_a_consumer_layout(tmp_path: Path) -> Non
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "root")
-    result = _drift(tmp_path, {"features": []})
+    result = _drift(tmp_path)
     assert result.returncode == 1, result.stderr
-    listed = [line.split()[1] for line in result.stdout.splitlines() if "uncovered" in line]
+    listed = [line.split()[1] for line in result.stdout.splitlines() if " ADD " in line]
     assert listed == ["app", "src/svc/api"]
 
 
@@ -52,6 +49,6 @@ def test_drift_demands_no_atom_for_the_specs_backup_specs_init_writes(tmp_path: 
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "root")
-    result = _drift(tmp_path, {"features": []})
-    listed = [line.split()[1] for line in result.stdout.splitlines() if "uncovered" in line]
+    result = _drift(tmp_path)
+    listed = [line.split()[1] for line in result.stdout.splitlines() if " ADD " in line]
     assert listed == ["app"]

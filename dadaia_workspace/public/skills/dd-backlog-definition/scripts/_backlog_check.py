@@ -3,9 +3,6 @@
 
 Every write in `backlog.py` runs these findings over the bytes it is about to commit,
 so a writer/validator disagreement about what a valid backlog is unrepresentable.
-
-Anchor RESOLUTION (does a bound subject name a live anchor?) needs the whole source
-tree and stays the doctor's `BL-SCHEMA` reader — this file validates the ledgers alone.
 """
 
 from __future__ import annotations
@@ -22,7 +19,6 @@ from _backlog_schema import (
     CODE,
     DISPOSITIONS,
     HISTO,
-    IDEA,
     LEDGER,
     TERMINAL,
 )
@@ -47,16 +43,13 @@ def _found(
 
 
 def _item_errors(item: dict[str, Any]) -> Iterator[str]:
-    """The live entry's own law: a live item never carries a terminal status, and an
-    item past ``idea`` binds at least one typed intent (resolution is the doctor's)."""
+    """The live entry's own law: a live item never carries a terminal status."""
     status, slug = item.get("status"), item.get("id")
     if status in TERMINAL:
         yield (
             f"entry {slug!r} carries the terminal status {status!r} — a terminal verdict "
             f"belongs to a {HISTO} record, never to a live active[] entry"
         )
-    elif status != IDEA and not item.get("intents"):
-        yield f"entry {slug!r} is {status!r}, past 'idea', and binds no typed intents[]"
 
 
 def document_findings(text: str, root: Path = SPECS) -> list[dict[str, Any]]:

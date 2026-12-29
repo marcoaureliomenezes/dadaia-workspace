@@ -13,10 +13,10 @@ import time
 from functools import cache
 from pathlib import Path
 
-from _git import git as git, parse_worktrees, scrubbed_env as scrubbed_env  # isort: skip
-from _grammar import SEMVER_RE, TAG_RE, sole_live
+from _git import GitError, git as git, parse_worktrees, scrubbed_env as scrubbed_env  # isort: skip
+from _grammar import SEMVER_RE, TAG_RE, sole_live, version_key
 from _ledger import denylist_file
-from _platform import act, command, git_inline, git_line, is_link
+from _platform import act, command, git_inline, git_line, inline, is_link
 from _platform import cli_words as cli_words
 from _refusal import relay
 from _specs import run_cli
@@ -25,6 +25,7 @@ from _worktree_names import (
     LAUNCH,
     LOCK,
     NAME_RE,
+    UNOPENED,
     Refusal,
     base_of,
     branch,
@@ -77,6 +78,35 @@ def diff_sha256(tree: Path, work: str, tip: str) -> str:
     base = git(tree, "merge-base", work, tip).strip()
     diff = git(tree, "diff-tree", "-r", "-z", "--full-index", base, tip)
     return hashlib.sha256(json.dumps([diff, _series(tree, f"{base}..{tip}")]).encode()).hexdigest()
+
+
+def base_merge(tree: Path, base: str) -> str:
+    """The act step merging *base* into *tree*, with the ledger-conflict clause."""
+    return f"`{git_inline(tree, 'merge', '--no-edit', base)}` (a ledger conflict is redone by the ledger's own writer, never hand-merged)"  # fmt: skip
+
+
+def flatten(tree: Path, base: str) -> str:
+    """The act replacing *tree*'s commits over *base* with ordinary ones, its content kept. *base*
+    is merged first when the tree does not hold it, so nothing it reverted returns as the tree's. Both
+    name its sha as of now: *base* may move before the act runs."""
+    base = git(tree, "rev-parse", base).strip()
+    held = not git(tree, "rev-list", "-n1", f"HEAD..{base}")
+    merge = "" if held else f"{base_merge(tree, base)} and "
+    return f"run {merge}`{git_inline(tree, 'reset', base)}`, then commit the test paths it leaves under a test( subject apart from the source paths, each commit carrying the id lines of the commits it replaces"  # fmt: skip
+
+
+def authored(tree: Path, commit: str, parents: list[str]) -> list[str] | None:
+    """The paths *commit*, of *parents*, itself wrote: its diff; for a merge of two only where it
+    differs from git's automatic merge of them, of more from every parent. ``None`` for a merge of
+    two on a git without ``--remerge-diff``."""
+    how = "--remerge-diff" if len(parents) == 2 else "--cc"
+    try:
+        shown = git(tree, "show", "--no-show-signature", "--format=", "--no-renames", "--ignore-submodules=none", how, "--name-only", "-z", commit)  # fmt: skip
+    except GitError as failure:
+        if "--remerge-diff" not in failure.stderr:
+            raise
+        return None
+    return shown.split("\0")[:-1]
 
 
 def dirty(tree: Path) -> bool:
@@ -165,7 +195,7 @@ def drop_steps(repo: Path, low: str, high: str) -> list[str]:
 
 def several_work(repo: Path, flow: dict[str, str], versions: list[str], ref: str = "refs/heads") -> tuple[str, str]:  # fmt: skip
     """The highest of several *versions* and the unlabeled act over the local branches ("" for an origin read)."""
-    ordered = sorted(versions, key=lambda v: tuple(map(int, v.split("."))))
+    ordered = sorted(versions, key=version_key)
     if ref != "refs/heads":
         return ordered[-1], ""
     low, high = (f"{flow['work']}{ordered[i]}" for i in (0, -1))
@@ -190,11 +220,16 @@ def work_version(repo: Path, flow: dict[str, str], ref: str = "refs/heads") -> s
     )
 
 
+def listed_path() -> str:
+    """The act that reruns a verb on a tree path `list` prints."""
+    return act("agent", f"rerun with a tree path `{inline(*LAUNCH, 'list')}` prints")
+
+
 def not_a_name(name: str, live: str = "") -> Refusal:
     """The refusal of a name the grammar does not take; its fix reruns with the shape it lists."""
     shape = live or "<M.m.p>"
     return Refusal(
-        f"not a worktree name: {name!r} (expected {shape}/rc-<N>/wt-rc, {shape}/rc-<N>/job-<n>/wt-main, {shape}/rc-<N>/job-<n>/wt-task-<kkk>, {shape}/wt-backlog-<slug> or {shape}/wt-hotfix-<bug>)",  # fmt: skip
+        f"not a worktree name: {name!r} (expected {shape}/rc-<N>/wt-rc, {shape}/rc-<N>/job-<n>/wt-main, {shape}/wt-backlog-<slug> or {shape}/wt-change-<slug>)",  # fmt: skip
         act("agent", "rerun with a name shaped as the message lists"),
     )
 
@@ -240,7 +275,8 @@ def state(repo: Path, tree: Path, name: str, ok: tuple[str, ...] = ()) -> tuple[
     land its work and switch it onto the branch (or remove it, with no branch); a tree there detached at or behind
     its own branch (or whose branch is gone) just switches onto it (`-c` when gone); `folder`: files git
     does not list sit at *tree*, move them aside; else no tree holds the branch and the folder is
-    clear: `branch` (merge's no-tree ending), `paused` (a bundle holds it, resume) or `absent` (new; for
+    clear: `branch` (merge's no-tree ending), `paused` (a bundle holds it, resume) or `absent` (new, or a
+    listed path for a kind in `UNOPENED`; for
     a verb that takes `paused`, an Agent rerun with a bundle's tree)."""
     tree, ref = tree.resolve(), branch(name)
     held, has = holder(repo, ref), bool(git(repo, "branch", "--list", ref).strip())
@@ -266,7 +302,8 @@ def state(repo: Path, tree: Path, name: str, ok: tuple[str, ...] = ()) -> tuple[
     )  # fmt: skip
     if kind == "absent" and "paused" in ok:
         return kind, Refusal(f"no bundle at {bundle}", act("agent", f"rerun with the tree of a bundle under {bundle.parents[name.count('/')]}"))  # fmt: skip
-    return kind, Refusal(why, command(*LAUNCH, *words))
+    fix = listed_path() if kind == "absent" and kind_of(name) in UNOPENED else command(*LAUNCH, *words)  # fmt: skip
+    return kind, Refusal(why, fix)
 
 
 def require(repo: Path, tree: Path, name: str, *ok: str) -> str:

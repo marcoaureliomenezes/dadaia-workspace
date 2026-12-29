@@ -16,9 +16,8 @@ of repeating it.
 
 ## The filter
 
-- A unit's bug history is the id-line query `git log -E --grep '^(fix|refactor)\(bugs\): ' -- <file>`, never `fix_files`; the ids it prints are looked up in the ledger.
+- A unit's bug history is the id-line query `git log -E --grep '^((fix|refactor)\(bugs\): |Cause: )' -- <file>`, never `fix_files`; the ids it prints are looked up in the ledger.
 - Match `component` by engineering judgement; it is precise free text, not an enum.
-- A REBUILD is due where `bugs.py stats` and `append` say so; the label is `specs/bugs/AGENTS.md` §2's.
 
 ## Read persisted facts, inspect the named fix
 
@@ -27,9 +26,6 @@ of repeating it.
   ledger-only commit isolates no implementation; report that coarse trail honestly.
 - Follow `caused_by` through live and archived records. It names the bug or task whose
   implementation wrote the lines this fix corrects; `none`: see Declare `caused_by`.
-- Bug-window maturity belongs to the next candidate's `SPEC.md` `## Bug window review`
-  (`dd-release-definition` §1 step 7): one KEEP leaves the first-level window; a REBUILD
-  leaves after its tested replacement and a following candidate with no child bug.
 
 ## Declare `caused_by`
 

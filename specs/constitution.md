@@ -1,6 +1,6 @@
 ---
-specs_pattern_version: 13
-constitution_version: 7.1.0
+specs_pattern_version: 14
+constitution_version: 9.0.0
 gitflow: {"principal": "main", "integration": "develop", "work": "feature/"}
 ---
 
@@ -31,15 +31,22 @@ this constitution never enumerates it.
 
 ## 2. The Operational-Change Lane
 
-The only sanctioned lane with no live release: version-metadata bumps, documentation-only
-changes, CI-infrastructure fixes and dependency bumps — each on explicit operator order,
-through the sha-keyed security-APPROVE push gate, with green CI.
+Besides the lanes ADR 0264 opened, two lanes are sanctioned with no live release:
+
+- **Operational change:** version-metadata bumps, documentation-only changes, CI-infrastructure
+  fixes and dependency bumps — each on explicit operator order, through the sha-keyed
+  security-APPROVE push gate, with green CI.
+- **Small change:** a `wt-change-<slug>` tree, for a code change that needs no SPEC and stays
+  inside the bar of `worktrees/AGENTS.md` §2 (ADR 0286); a dependency bump on the work branch may
+  take it.
 
 **The memory-bearing test:** any change that alters agent or product behavior, or that would
-require a `specs/memory/**` edit for memory to stay true, requires a release; an ungated span
-that creates memory drift obligates the next release to carry a memory-truth pass.
+require a `specs/memory/**` edit for memory to stay true, requires a release, a small change inside
+its bar alone excepted; an ungated span that creates memory drift, a small change included,
+obligates the next release to carry a memory-truth pass.
 
-This lane is judgment-enforced, at human PR review.
+Both lanes are judgment-enforced: the operational change at human PR review, the small change by
+the reviewer, who rejects one outside its bar.
 
 ## 3. Dispatcher Purity
 
@@ -54,20 +61,20 @@ the bound context's `specs/`, never in a persona.
 ## 4. Versioning This File
 
 `constitution_version` is semver: MAJOR for a changed or removed article, MINOR for a new
-article or substantive clarification, PATCH for wording. An amendment lands with the accepted
-decision that decided it, in the same commit; amendment history lives in git and in the
+article or substantive clarification, PATCH for wording. An amendment lands in one
+commit that quotes the operator's words; amendment history lives in git and in the
 amending release's `_RELEASE.json` `log`, never inline.
 
 ## 5. O contrato de confiança
 
 Cada passo do processo existe pelo que garante; cada garantia é verdade por mecanismo e número, nunca por declaração; versão cuja medida falha não publica.
 
-1. **Teste não se burla.** Nenhum gate aceita uma vermelha que sumiu: assert antigo editado, skip/xfail/marker/seletor mudado, ou o julgado editando o próprio juiz. Medida: cada burla conhecida no ledger é um teste adversário plantado que os gates recusam; re-bug na mesma superfície ≤ 30%.
+1. **Teste não se burla.** Nenhum gate aceita uma vermelha que sumiu: assert antigo editado, skip/xfail/marker/seletor mudado, ou o julgado editando o próprio juiz. Medida: cada burla conhecida no ledger é um teste adversário plantado que os gates recusam.
 2. **Evidência é produzida, nunca declarada.** Veredito, CI run, mutação, test-audit e data existem só como saída da ferramenta que os calculou, presos ao sha julgado; o julgado nunca escreve a própria evidência. Medida: zero campo de evidência digitado à mão; o merge recusa veredito com sha ou hash de diff divergente.
 3. **Código é escrito para humanos.** Script e módulo entregues leem como arquitetura limpa: um kernel por preocupação, zero cópia, zero ciclo de import, toda função com complexidade grau C ou melhor. Medida: critério "scripts" do scorecard ≥ 9.
 4. **Peso compra confiança ou sai.** Passo de cerimônia que não produz evidência checada por um gate é apagado.
 
-Medido pelo scorecard da versão: toda célula ≥ 9, pontuada por dois juízes independentes antes de evals, promote ou publicação; o scorecard é o último job de implementação do rc final, antes do promote, nunca depois do resumo de closure.
+O scorecard roda a pedido do operador: toda célula ≥ 9, pontuada por dois juízes independentes.
 
 ## 6. Features × Futures
 

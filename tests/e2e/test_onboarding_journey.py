@@ -1,7 +1,5 @@
 """The onboarding journey in three levels, driven through ``uvx`` over file:// bare repos.
 
-The autopilot loop executes only printed fix lines.
-
 Owner: dd-sw-engineer-sr (LARGE-tier e2e; tests/AGENTS.md "every file names an owner").
 
 Size: LARGE, justified — the journey is a statement about the *published shape* of the tool: an
@@ -253,7 +251,8 @@ def test_an_operator_journey_through_an_upgrade(env: Env, next_wheel: Path) -> N
     assert f"upgraded {_SOURCE_VERSION} -> {_NEXT_VERSION}" in done.stdout, done.stdout
     version = ws.dadaia("--version")
     assert _NEXT_VERSION in version.stdout, version.stdout
-    # The upgrade never writes a user repo; level 3 commits only the scaffold on the work branch.
+    # The upgrade writes only a user repo's git hooks; level 3 commits only the scaffold on the
+    # work branch.
     refreshed = ws.dadaia("specs", "init", "--context", "green")
     assert refreshed.returncode == 0, f"{refreshed.stdout}\n{refreshed.stderr}"
     ws.doctor_json("green")

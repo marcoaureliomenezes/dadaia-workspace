@@ -20,7 +20,6 @@ from dadaia_workspace.core.gitflow import DEFAULT
 from dadaia_workspace.core.models.git_scan import GitObjectReadError, GitRunError, ScannedObject
 from dadaia_workspace.features.chokepoints import push_gate_decision
 from dadaia_workspace.features.chokepoints.branch_policy import parse_push_stdin
-from dadaia_workspace.features.specs.canon import canon_violations
 from dadaia_workspace.infrastructure.git_objects import GitSubprocessObjectReader
 from dadaia_workspace.infrastructure.ledger_scripts import load_owner
 from tests.fakes import gate_fixes
@@ -49,7 +48,6 @@ def _decide(repo: PushRepo, *lines: str, source: Any = None, **kw: Any) -> Any:
         gitflow=DEFAULT,
         object_source=source or GitSubprocessObjectReader(),
         repo=repo.path,
-        canon_violations_fn=canon_violations,
         **kw,
     )
 
@@ -156,6 +154,17 @@ def test_a_deletion_or_clean_tag_is_allowed(repo: PushRepo, line: str) -> None:
     if line == "tag":
         line = _tag(repo.commit({"clean.md": "nothing here\n"}))
     assert _decide(repo, line, denylist_terms=_TERMS).allowed
+
+
+def test_a_push_allows_an_uncited_law_edit(repo: PushRepo) -> None:
+    remote = repo.commit({"AGENTS.md": "# law\n- keep\n- drop\n"})
+    repo.publish()
+    write_text(repo.path / "AGENTS.md", "# law\n- keep\n")
+    sha = repo.commit({}, "chore: simplify law")
+
+    decision = _decide(repo, _branch(sha, remote))
+
+    assert decision.allowed, decision.message
 
 
 # fmt: off

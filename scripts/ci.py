@@ -1,6 +1,6 @@
 """The ONE source of the Linux CI jobs and repository verification:
 ``python scripts/ci.py [<job>...]`` runs the named ``ci.yml`` jobs; no argument, or ``job``, runs
-the job level (``STAGE``: lint, typecheck, guards, unit-fast, doctor); ``--changed`` runs the tests
+the job level (``STAGE``: lint, typecheck, unit-fast, doctor); ``--changed`` runs the tests
 ``scripts/impact.py`` selects. Each step
 prints ``PASS``/``FAIL <step>: <command>``; every step runs; exit 1 if any failed. Standard
 library only: the ``repo-hygiene`` and ``doctor`` jobs install no dev group."""
@@ -31,7 +31,15 @@ JOBS: dict[str, list[Step]] = {
             {},
         ),
     ],
-    "typecheck": [("mypy", [PY, "-m", "mypy", "--strict", "dadaia_workspace/", "scripts/"], {})],
+    "typecheck": [
+        ("mypy", [PY, "-m", "mypy", "--strict", "dadaia_workspace/", "scripts/"], {}),
+        # the two checks that judge what a push exposes, so they run before it
+        (
+            "secret guards",
+            [PY, "scripts/guards/run.py", "no-model-api-in-ci", "workflow-never-rules"],
+            {},
+        ),
+    ],
     "guards": [
         ("guards", [PY, "scripts/guards/run.py"], {}),
         ("guards --planted", [PY, "scripts/guards/run.py", "--planted"], {}),
@@ -81,7 +89,7 @@ JOBS: dict[str, list[Step]] = {
 }
 
 
-STAGE = ("lint", "typecheck", "guards", "unit-fast", "doctor")
+STAGE = ("lint", "typecheck", "unit-fast", "doctor")
 
 
 def plan(argv: list[str]) -> list[tuple[str, Step]]:

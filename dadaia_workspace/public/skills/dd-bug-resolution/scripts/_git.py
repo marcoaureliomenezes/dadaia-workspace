@@ -22,10 +22,10 @@ _LOCAL = frozenset({
 
 
 def scrubbed_env(parent: Mapping[str, str] | None = None) -> dict[str, str]:
-    """A child env from *parent* (default `os.environ`): repo-selecting `GIT_*` out, bytecode off, `DADAIA_WT` marked."""
+    """A child env from *parent* (default `os.environ`): repo-selecting `GIT_*` out, bytecode off."""
     return {
         k: v for k, v in (os.environ if parent is None else parent).items() if k not in _LOCAL
-    } | {"PYTHONDONTWRITEBYTECODE": "1", "DADAIA_WT": "1"}
+    } | {"PYTHONDONTWRITEBYTECODE": "1"}
 
 
 class GitError(RuntimeError):
@@ -81,13 +81,8 @@ def reaches(repo: Path, sha: str) -> bool:
     return True
 
 
-#: A bug-fix line of a commit message: `fix(bugs): <id>[, <id>…] — …` or `refactor(bugs): <id> — …`, the REBUILD.
-_FIX_LINE = re.compile(r"^(fix|refactor)\(bugs\): (.*?) — ", re.M)
-
-
-def is_rebuild(message: str) -> bool:
-    """Whether a line of the commit *message* is a `refactor(bugs):` fix line."""
-    return any(label == "refactor" for label, _ in _FIX_LINE.findall(message))
+#: A bug-fix line of a commit message: `fix(bugs): <id>[, <id>…] — …` or `refactor(bugs): <id> — …`.
+_FIX_LINE = re.compile(r"^(?:fix|refactor)\(bugs\): (.*?) — ", re.M)
 
 
 def _canon(subject: str) -> str:
@@ -108,7 +103,7 @@ def fix_commit(repos: Iterable[Path], ids: Iterable[str]) -> dict[str, tuple[Pat
                 continue
             if subject.startswith('Revert "'):
                 retired[_canon(subject[8:-1])] += 1
-            for _, head in _FIX_LINE.findall(message):
+            for head in _FIX_LINE.findall(message):
                 for bug in re.split(r"[,\s]+", head):
                     if bug in wanted:
                         found.setdefault(bug, (each, sha))

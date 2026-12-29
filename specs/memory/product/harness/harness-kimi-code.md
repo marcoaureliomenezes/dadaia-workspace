@@ -1,8 +1,8 @@
 ---
 slug: harness-kimi-code
 title: harness-kimi-code
-tldr: "Entry harness with an empty projection: reads root AGENTS.md, .agents/skills and .agents/agents natively; user-level hook shims; DADAIA_CONTEXT binds."
-summary: Kimi Code consumes the universal surface directly and projects nothing into the workspace; its hooks are a managed block and shims in the user-level Kimi home, and its session binds through an exported DADAIA_CONTEXT.
+tldr: "Entry harness with an empty projection: reads root AGENTS.md, .agents/skills and .agents/agents natively; user-level hook shims; binds by an exported variable."
+summary: Kimi Code consumes the universal surface directly and projects nothing into the workspace; its hooks are a managed block and shims in the user-level Kimi home, and its session binds through an exported DADAIA_SESSION_ID and context bind, or through DADAIA_CONTEXT when no session id is set.
 tags: [harness, kimi-code, hooks, binding]
 sources:
   - dadaia_workspace/core/harness_registry.py
@@ -17,16 +17,16 @@ sources:
 
 ## Hooks
 
-- Kimi Code has no project-level hook config, so registration is a managed, marker-delimited block in the user-level `$KIMI_CODE_HOME/config.toml` (default `~/.kimi-code/config.toml`); content outside the markers is never touched. Kimi runs each rule's `command` as a shell string, so it is the shim's path spelled as one word for the host shell (on Windows Kimi hands it to `cmd /d /s /c`, which keeps a quoted head; a path with no spelling stays the raw path), written as a TOML string by the one encoder, which round-trips.
-- Five shims under `$KIMI_CODE_HOME/hooks/`, rendered from the `HOOK_DIALECTS` table — `dadaia-kimi-*.sh` sh scripts, and on Windows `dadaia-kimi-*.cmd` batch files (CRLF, command extensions on, delayed expansion off) — carry the hook behaviours ([[agentic-entities]]): `PreToolUse` (`^(Edit|Write)$`) the merged pre-gate, `PostToolUse` the post-gate (session heartbeat), `UserPromptSubmit` ctx-inject, `PostCompact` bootstrap re-emission, `SessionStart` `dadaia doctor --fix --expired-only --quiet`.
-- Each shim walks up from the hook cwd to the nearest workspace and runs its venv interpreter, so one global block serves every workspace and exits 0 outside one or without a venv; the shared translator module `dadaia_workspace.hooks.translate` turns a gate deny into exit 2 with the reason on stderr ([[sdd-gate-v3]]).
-- The shims and the block are the only dadaia assets installed outside the workspace tree; `dadaia public doctor` compares them with their renderers.
+- Kimi Code has no project-level hook config, so its hooks are a marker-delimited block in the user-level `$KIMI_CODE_HOME/config.toml` (default `~/.kimi-code/config.toml`); content outside the markers is never touched.
+- `dadaia public install` overwrites a hand edit inside the markers.
+- The block runs five shims under `$KIMI_CODE_HOME/hooks/`, `dadaia-kimi-*.sh`, or `dadaia-kimi-*.cmd` on Windows, for the hook behaviours ([[agentic-entities]]): the gate before an `Edit` or a `Write`, the session heartbeat after every tool, context injection on each prompt and after a compaction, and the reaper at session start.
+- Each shim serves the nearest workspace at or above the hook's cwd, so one block serves every workspace; outside one, or in one without its venv, it lets the call through. A block reaches Kimi as exit 2 with the reason on stderr ([[sdd-gate-v3]]).
+- The shims and the block are the only dadaia assets installed outside the workspace tree; `dadaia public doctor` reports their drift.
 - `dadaia certify`'s `kimi-code-live-probe` checks that `kimi` answers `--version`, reporting SKIP `UNVERIFIED` when it is absent.
 
 ## Binding
 
-- Kimi Code exposes no native session id, so its binding is `DADAIA_CONTEXT` exported into the launching environment, or `DADAIA_SESSION_ID` exported before the session opens and then `dadaia context bind` ([[context-management]]).
-- `dadaia context bind` in a shell with no session id exits 1, its fix line naming the `DADAIA_SESSION_ID` export.
+- The library reads no session id from Kimi Code, so a session binds through its launching environment: `DADAIA_SESSION_ID` exported before it opens, then `dadaia context bind`; or `DADAIA_CONTEXT`, which counts only when no session id is set ([[context-management]]).
 
 ## Dependencies
 

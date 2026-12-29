@@ -1,7 +1,8 @@
 """`worktree.py sync <path>` rebases a tree and the trees below it, parents first (the release
 tree onto the work branch, each job's main tree onto the release tree, each task onto its main
 tree), skipping a tree that already holds its base. The first conflict or dirty tree stops it with
-one `fix:` naming the tree; a re-run finishes; nothing is pushed. After a lane lands on the work
+one `fix:` naming the tree; a re-run finishes. A rebase that would drop what a merge commit
+authored stops it before any tree moves; nothing is pushed. After a lane lands on the work
 branch, `sync` of the release tree lets its `merge` pass.
 Size: MEDIUM (real git, tmp workspace).
 """
@@ -9,23 +10,26 @@ Size: MEDIUM (real git, tmp workspace).
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
 import pytest
 
 from tests.fixtures.harness_env import run_bash
-from tests.helpers.oslib import cli_argv, command, read_text, venv_dir, write_text
+from tests.helpers.oslib import cli_argv, command, inline, read_text, venv_dir, write_text
 from tests.helpers.oslib import run as os_run
 from tests.helpers.worktree_ws import (
     NEW_JOB,
     NEW_TASK,
     approve,
+    base_merge_act,
     commit,
     fixes,
     git,
     make_workspace,
     open_tree,
+    redo_act,
     run,
 )
 
@@ -212,3 +216,99 @@ def test_sync_of_a_lane_leaves_the_bug_it_resolved_fixed_with_no_ledger_step(roo
     assert git(lane, "rev-parse", "HEAD~1").strip() != sha  # the rebase rewrote the cited commit
     done = os_run(check)
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def _merged(root: Path, name: str, authored: bool) -> None:
+    """A side branch merged into the tree *name*; with *authored*, the merge adds a file."""
+    tree = root / "worktrees/r" / name
+    git(tree, "checkout", "-q", "-b", "side")
+    commit(tree, "src/side.py")
+    git(tree, "checkout", "-q", "-")
+    commit(tree, "src/own.py")
+    git(tree, "merge", "-q", "--no-ff", "--no-commit", "side")
+    if authored:
+        write_text(tree / "src/hand.py", "x = 1\n")
+        git(tree, "add", "src/hand.py")
+    git(tree, "commit", "-qm", "Merge branch 'side'")
+
+
+@pytest.mark.parametrize(
+    ("merged", "moved", "synced", "stays"),
+    [(RC, None, RC, False), (NEW_TASK, NEW_JOB, NEW_TASK, False), (NEW_TASK, None, RC, True)],
+    ids=["the-synced-tree", "a-task-alone", "below-a-parent-that-moves"],
+)
+def test_sync_stops_before_any_tree_moves_when_a_rebase_would_drop_a_merge(
+    root: Path, merged: str, moved: str | None, synced: str, stays: bool
+) -> None:
+    _merged(root, merged, authored=True)
+    if moved:
+        commit(root / "worktrees/r" / moved, "src/later.py")
+    else:
+        _move_work(root)
+    tree, path = root / "worktrees/r" / merged, str(root / "worktrees/r" / synced)
+    before = _heads(root)
+    base = WORK if merged == RC else f"wt/{NEW_JOB}"
+
+    stopped = run(root, "sync", path)
+
+    assert stopped.returncode == 1 and _heads(root) == before
+    rerun = f"then rerun `{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', path)}`"
+    if stays:  # its base is rebased later in this run, so a merge of it would not keep it
+        tip = git(tree, "rev-parse", base).strip()
+        act = f"{redo_act(tree, tip, held=True)}, {rerun}"
+    else:
+        act = f"run {base_merge_act(tree, base)}, {rerun}"
+    assert fixes(stopped) == [f"fix: Agent action: {act}"]
+    printed = re.findall(r"`([^`]+)`", fixes(stopped)[0])
+    run_bash(printed[0], cwd=root, check=True)
+    if stays:
+        git(tree, "add", "-A")
+        git(tree, "commit", "-qm", "feat: redone")
+    again = run(root, "sync", path)  # the rerun the act names, asserted above
+    assert again.returncode == 0, again.stderr
+    assert (tree / "src/hand.py").is_file() and (tree / "src/side.py").is_file()
+    assert _holds(root, base, merged)
+
+
+def test_a_redo_below_a_moving_parent_keeps_out_what_the_parent_reverted_since(
+    root: Path,
+) -> None:
+    job, task = root / "worktrees/r" / NEW_JOB, root / "worktrees/r" / NEW_TASK
+    commit(job, "src/reverted.py")
+    git(task, "merge", "-q", "--no-ff", "--no-commit", f"wt/{NEW_JOB}")
+    write_text(task / "src/hand.py", "x = 1\n")
+    git(task, "add", "src/hand.py")
+    git(task, "commit", "-qm", "Merge the job")
+    git(job, "rm", "-q", "src/reverted.py")
+    git(job, "commit", "-qm", "reverted")
+    _move_work(root)
+    path = str(root / "worktrees/r" / RC)
+
+    stopped = run(root, "sync", path)
+
+    tip = git(job, "rev-parse", "HEAD").strip()
+    rerun = f"then rerun `{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', path)}`"
+    assert fixes(stopped) == [f"fix: Agent action: {redo_act(task, tip, held=False)}, {rerun}"]
+    for line in re.findall(r"`(git [^`]+)`", fixes(stopped)[0]):
+        run_bash(line, cwd=root, check=True)
+    git(task, "add", "-A")
+    git(task, "commit", "-qm", "feat: redone")
+    again = run(root, "sync", path)
+    assert again.returncode == 0, again.stderr
+    assert (task / "src/hand.py").is_file() and not (task / "src/reverted.py").exists()
+
+
+@pytest.mark.parametrize("authored", [False, True], ids=["authored-nothing", "base-unmoved"])
+def test_sync_flattens_a_clean_merge_and_leaves_a_tree_that_holds_its_base(
+    root: Path, authored: bool
+) -> None:
+    _merged(root, RC, authored)
+    if not authored:
+        _move_work(root)
+    tree = root / "worktrees/r" / RC
+
+    result = run(root, "sync", str(tree))
+
+    assert result.returncode == 0, result.stderr
+    assert len(git(tree, "rev-list", "--merges", f"{WORK}..HEAD").split()) == int(authored)
+    assert (tree / "src/side.py").is_file() and (tree / "src/own.py").is_file()

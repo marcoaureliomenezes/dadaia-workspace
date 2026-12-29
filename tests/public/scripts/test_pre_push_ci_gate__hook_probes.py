@@ -30,9 +30,6 @@ def _kernel(tool: str) -> set[str]:
 @pytest.mark.parametrize(
     ("text", "tool"),
     [
-        pytest.param(
-            read_text(_SCRIPTS / "reference-transaction.sh"), "python", id="reference-transaction"
-        ),
         pytest.param(read_text(_SCRIPTS / "pre-push-ci-gate.sh"), "dadaia", id="pre-push"),
         pytest.param(VENV_PYTHON, "python", id="wrappers"),
     ],

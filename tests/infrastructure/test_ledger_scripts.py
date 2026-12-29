@@ -41,7 +41,6 @@ def _origin(tmp: Path) -> Path:
     """A CLOSURE release whose memory entry spans c1..c2, HEAD one commit later."""
     origin = tmp / "origin"
     (origin / "specs" / "memory" / "product").mkdir(parents=True)
-    write_text(origin / "specs" / "memory" / "product" / "catalog.json", '{"features": []}\n')
     _git(tmp, "init", "-q", "origin")
     _git(origin, "config", "user.email", "t@example.invalid")
     _git(origin, "config", "user.name", "t")
@@ -52,7 +51,7 @@ def _origin(tmp: Path) -> Path:
         write_text(
             release / "rc-1" / name,
             f"# x\n\n{PLAN if name == 'PLAN.md' else '**Origin:** operator-demand'}"
-            + ("\n\n## Bug window review\n" if name == "SPEC.md" else ""),
+            + ("\n" if name == "SPEC.md" else ""),
         )
     ts = "2026-01-01T00:00:00Z"
     state = {

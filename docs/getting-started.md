@@ -21,16 +21,17 @@ by its absolute path.
 it prints `upgraded A -> B`, `repaired -> B` when the venv's build could not be read, or
 `already at A` when the workspace is current. A venv whose python cannot start is refused
 with a fix that deletes `.dadaia/.venv` and reruns the init line. The upgrade
-never writes a project repo: `.dadaia/.venv/bin/dadaia specs init --context <ctx>` then
-refreshes each project's specs law.
+writes only the git hooks of an ALIVE project repo, never a tracked file:
+`.dadaia/.venv/bin/dadaia specs init --context <ctx>` then refreshes each project's specs law.
 
 ## Level 1 — the workspace
 
 `uvx dadaia-workspace init <dir> --harness claude|codex|kimi-code|cursor|devin|copilot
-[--repo <url>] [--associated-repo <url>]… [--skip-assets]` is the only verb that works
-on an empty directory. `<dir>` is created if absent, refused with one `fix:` line if it
-holds a foreign tree, never resolved from the cwd; every `fix:` line repeats the
-invocation's `--repo` and `--associated-repo` flags. It lays down:
+[--repo <url>] [--associated-repo <url>]… [--skip-assets]` creates the workspace.
+`<dir>` is created if absent, a relative one under the current directory, and refused with
+one `fix:` line if it holds a foreign tree; the `fix:` line of a refused directory,
+harness or venv bootstrap repeats the invocation's `--repo` and `--associated-repo` flags.
+It lays down:
 
 - `.dadaia/.venv`, every `.dadaia/` zone whose creator is init or install, and
   `.agents/skills`; the harness's own directory comes from its projection. The tree is
@@ -46,15 +47,16 @@ invocation's `--repo` and `--associated-repo` flags. It lays down:
   every hook wiring. With `--skip-assets` the output warns that the workspace is
   ungated until `.dadaia/.venv/bin/dadaia public install` runs.
 
-`init` deletes no projection; `.dadaia/.venv/bin/dadaia harness add <name>` adds a
-harness later and `.dadaia/.venv/bin/dadaia harness list` reads the roster.
+A re-run of `init` removes no harness, but deletes an untouched file the library stopped
+projecting (an edited one stays, with a warning). `.dadaia/.venv/bin/dadaia harness add <name>`
+adds a harness later and `.dadaia/.venv/bin/dadaia harness list` reads the roster.
 
 To move a workspace, `.dadaia/.venv/bin/dadaia export` writes
 `.dadaia/dist/spec-contexts.json` (every context, its repo urls and the harness roster),
 and `export --hard` writes `.dadaia/dist/workspace-export.tar.gz`, that JSON plus a
 secret-scanned bundle of each open lane and `wt-rc` tree and each paused one; export only
 reads the registry. `uvx dadaia-workspace init <dir> --from <artifact>` (never with
-`--repo`) installs every harness the artifact names, registers its contexts DEAD, lists a
+`--repo`) installs every harness the artifact names, or the one `--harness` names instead, registers its contexts DEAD, lists a
 context with no remote as not replicated, places the bundles in `.dadaia/dist/` and prints
 `context alive <ctx>` for each context that was ALIVE; then `worktree resume` restores each
 bundled tree.
@@ -71,7 +73,7 @@ die with it. Specs, bind, memory, releases and backlog resolve only from the mai
 .dadaia/.venv/bin/dadaia context show <ctx> --json   # the repo set
 ```
 
-`context create` clones (or adopts) every repo, installs the pre-push and reference-transaction hooks and makes
+`context create` clones (or adopts) every repo, installs the pre-push hook and makes
 the context ALIVE — it never binds; on failure nothing is left behind. The name
 defaults to the main repo's slug. `bind` writes exactly one record,
 `.dadaia/sessions/<session-id>.json` (context, runtime, pid, `bound_at`, `bind_id`, `last_seen_at`), and acquires
@@ -81,7 +83,7 @@ is the context's main repo plus its associated repos; a MUTATING file-tool write
 repo outside it is refused with the bind that would allow it, unless the write lands in a
 worktree git linked from a repo of this workspace, and agents write a repo only inside its
 worktrees. After a bind, the ctx-inject hook injects the context header,
-`constitution.md`, `ARCHITECTURE.md`'s `## Tech Stack` section, the memory atom digest
+`constitution.md`, `ARCHITECTURE.md`'s `## Tech Stack` section, the product photo page
 and the open worktrees once.
 
 ## Level 3 — the specs
@@ -92,8 +94,8 @@ and the open worktrees once.
 
 `specs init` (3a) brings the main repo's `specs/` to the canon: an
 absent tree is scaffolded, a dadaia tree is upgraded and its missing files filled, and a
-foreign `specs/` is moved to `specs-bkp/` (`git mv`) after consent —
-`--replace-foreign` gives it without asking. On a repo with no work branch it first cuts the
+foreign `specs/` is refused until `--replace-foreign`, the consent, moves it to `specs-bkp/`
+(`git mv`). On a repo with no work branch it first cuts the
 local one (from `origin/<work>`, else the integration branch) and commits only the scaffold (the move included) on it; it never pushes. The
 `dd-audit-project` first pass (3b) fills memory in the `wt-backlog-first-pass` lane and is done when memory holds real content (`.dadaia/.venv/bin/dadaia doctor --context <ctx>` exit 0), never by a
 stamp. `context baseline <ctx>` (3c) publishes the principal, integration and work
@@ -106,9 +108,9 @@ branches; a re-run is a no-op.
 ```
 
 `doctor` is the one instance validator, and three sections run in fixed order:
-`workspace` (the root, the harness dirs, the `.dadaia/` zones, every ALIVE repo tree —
+`workspace` (the root, the projections, the `.dadaia/` zones, every ALIVE repo tree —
 only the scoped context's when the run is scoped — the installed git hook), `specs` (the rules over one `specs/` tree) and `ledgers` (the
-backlog document, the ADR ledger and the ledger scripts' own `check`).
+ADR ledger and the own `check` of the bug, backlog, release and audit scripts).
 
 The `specs` and `ledgers` tree resolves from `--context`, `--specs-dir` or the bound
 context; with none, those sections are empty and `workspace` still runs. With no
@@ -117,7 +119,7 @@ runs the two tree sections; any other run outside a workspace exits 1 with the o
 workspace-not-found error.
 
 Every printed finding is one `<CODE> <verdict> <message>` line, every error-class
-finding carries one fix line (its forms are the root `AGENTS.md` map's *What is enforced*
+finding but an invalid `.dadaiaignore` line, the operator's to edit, carries one fix line (its forms are the root `AGENTS.md` map's *What is enforced*
 section), and any error-class finding exits 1. There
 is no score: the findings and the exit code are the run. `--json` mirrors it,
 `--redact` masks every foreign context name and repo slug, and `--fix` is the reaper —
@@ -127,50 +129,51 @@ zone class, an OUTPUT entry held, an EPHEMERAL one deleted.
 ## Run the first candidate
 
 A candidate is one closed-scope cycle inside the live release. Nothing drives it: the
-documents are the state, the ledger scripts move the records, and the job files and
-task commits are the trace.
+documents are the state, the ledger scripts move the records, and the task commits are
+the trace.
 
 After `context baseline`, each step writes inside a worktree that then merges into its
 parent, all under `worktrees/<repo>/<M.m.p>/`: a `wt-backlog-<slug>` lane for step 1;
 the candidate's `rc-<N>/wt-rc`, its integration branch, for steps 2, 3, 4 and 6; a job's
-`rc-<N>/job-<n>/wt-main` and its `wt-task-<kkk>` trees from step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
+`rc-<N>/job-<n>/wt-main` for a parallel job in step 5. `.dadaia/.venv/bin/dadaia worktree <verb>`
 runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `pause`, `resume`.
 
-1. **Demand enters the backlog.** Only the operator creates demand;
-   `python3 .agents/skills/dd-backlog-definition/scripts/backlog.py new <slug> --relates <slugs>|none --specs <specs-dir>`
-   appends one `active[]` entry born `idea`, and every later status binds `intents[]` that resolve to a code, catalog, doc or invariant anchor.
+1. **Demand enters the backlog.** An entry is the operator's demand, or the one line a review or an implementation names;
+   `python3 .agents/skills/dd-backlog-definition/scripts/backlog.py new <slug> --specs <specs-dir>`
+   appends one `active[]` entry born `idea`: a title, three lines, a date and a source, its research in `specs/backlog/research/<slug>.md`.
 2. **Birth the release.**
    `python3 .agents/skills/dd-release-implementation/scripts/release.py new <M.m.p> --specs <specs-dir>`
    writes a `SPEC.md` stub in `specs/releases/<M.m.p>/rc-<N>/` and `_RELEASE.json` in
    `DEFINITION` at the release root, all or nothing, refusing a second live release.
-3. **Define the candidate.** The picked set; the as-is review — one row per unit the
-   set touches, `unit | today | bugs | verdict | why`, the As-is verdict DELETE,
-   REBUILD, UPDATE or KEEP, then ADD only for what no unit can carry; the mandatory
-   grill; then `SPEC.md` (its `Replaces` naming what DELETE/REBUILD rows remove),
-   `PLAN.md` (opening with that table as §1, then the job DAG with waves and exact `W:` sets) and
-   one job file per job, `tasks/job<n>.md`, in that `rc-<N>/`, as the first commits of
-   the `wt-rc`, cut from the work branch (`<work>M.m.p`; the names are the
-   `gitflow:` block of `specs/constitution.md`).
+3. **Define the candidate.** The picked set; the mandatory grill; then `SPEC.md` (its
+   `Replaces` naming the behaviour that leaves) and, when the candidate needs more than one
+   job, `PLAN.md` (the `## DAG` graph table and one result list per job) in that `rc-<N>/`,
+   as the first commits of the `wt-rc`, cut from the work branch (`<work>M.m.p`; the names
+   are the `gitflow:` block of `specs/constitution.md`).
 4. **Open implementation.** `release.py phase IMPLEMENTATION --specs <specs-dir>` requires
-   `SPEC.md` and `PLAN.md` `**Status:** Approved`, PLAN's `## DAG` with wave and exact
-   `W:` sets, and lean job files containing task id, AC and exact `W:`, then stamps `defined`.
-5. **Run the jobs.** Each job opens its `wt-main` by `.dadaia/.venv/bin/dadaia worktree new`
-   once the `wt-rc` reads `IMPLEMENTATION`. Each behavior gets two task worktrees: the
-   first commits its acceptance test RED; a fresh second task implements without
-   touching a test path. Task merge into `wt-main` checks hygiene and that separation.
-   Job merge into `wt-rc` runs the tracked `verify:` once and requires the reviewer's
-   one `APPROVED`, bound to the exact diff. When a lane lands meanwhile,
+   `SPEC.md`, and `PLAN.md` when there is one, `**Status:** Approved`, and a PLAN's `## DAG`
+   table to be well formed, with a disjoint exact `W:` set on each job that shares a wave;
+   it then stamps `defined`.
+5. **Run the jobs.** Jobs run in sequence in the `wt-rc`, one fresh agent each; a job the
+   PLAN marks parallel, with a disjoint write set, opens its `wt-main` by
+   `.dadaia/.venv/bin/dadaia worktree new`. A task is a commit, and a behavior's RED test
+   is committed before its code. Each job gets one review; a `wt-main` merge into `wt-rc`
+   runs the tracked `verify:` once and requires the reviewer's `APPROVED`, bound to the
+   exact diff. When a lane lands meanwhile,
    `.dadaia/.venv/bin/dadaia worktree sync <wt-rc path>` rebases the rc and its trees,
    parents first.
 6. **Close the candidate.** The Reconciliation, as the last commits of the `wt-rc`:
    `release.py phase CLOSURE --specs <specs-dir>` (no `wt/*` tree or branch open but the `wt-rc`), the
    closure `log` entries, the disposition sweep (`backlog.py exit`, `audit.py
-   disposition`/`close`, `bugs.py archive`), artifact GC, and last the memory
-   reconciliation with its derived docs; after CLOSURE a hotfix lane still reaches it by
-   `worktree sync`, in code only the `wt-rc` holds only a block-list bug lands, on the `wt-rc` itself, and any other work opens the next candidate. Then the `wt-rc` merges into the work branch through the job gate plus
-   the ledger checks; the work → integration merge is `dd-gitflow-default` step 8's, on the operator's order.
-7. **Continue or promote.** Continue: `release.py new` with the same id stacks the next
-   candidate, reopening `DEFINITION`. Promote: merge the integration branch into the
+   disposition`/`close`, `bugs.py archive`), and artifact GC;
+   after CLOSURE only the fixes the bug law admits land on the `wt-rc`, and anything else is one line in
+   the backlog. When the candidate concludes the release, or the operator orders it, the memory pass comes
+   last: once per release, atoms, photo page and derived docs. Then the `wt-rc` merges into the work branch through the job gate plus
+   the ledger checks; the work → integration merge is publication's (`dd-gitflow-default` step 8).
+7. **Continue, then promote.** A candidate's merge asks nothing: `release.py new` with the
+   same id stacks the next candidate, reopening `DEFINITION`. Publication is the operator's word: its question
+   lists each open bug record by its id, and the reviewer makes one security read of the whole release
+   diff first. Promote, at publication: merge the integration branch into the
    principal, through a PR when the host has one; when the project's own release pipeline then opens a PR into the
    principal, that PR's merge is the deploy, else this merge is. The old work tip is tagged
    `archive/<work-branch>` and the work branch is renamed to the next release id
@@ -178,7 +181,12 @@ runs every worktree verb: `new`, `merge`, `sync`, `clean`, `hash`, `list`, `paus
    in a backlog lane on that branch, then records the promote and moves the release
    folder to `_archive/`.
 
-A bug is registered once the operator confirms it; a bug in code the work branch holds is fixed in
-a `wt-hotfix-<bug-id>` lane — lineage, a RED new case, root-cause fix, GREEN, then `resolve`, which reads the
-fix from its id line. Any other bug becomes explicit candidate scope; ship refuses it while
+A defect is fixed in the tree that found it: a `test(` commit that fails for the cause, then the fix, its body
+stating `Symptom:` and `Cause:`. A bug record exists only for a defect that stays open.
+
+A fix or a change that needs no SPEC, fitting one implementer dispatch and one review, with no new verb, flag,
+format or schema, takes a `wt-change-<slug>` lane: tests and code in separate commits,
+one review, one `verify:`.
+
+Ship refuses a recorded bug while
 open unless the operator authorizes that exact id and the authorization is recorded.

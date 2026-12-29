@@ -2,8 +2,9 @@
 """`worktree.py merge|clean`: end one canonical worktree — land it on its parent's branch after
 its gate, or drop an empty one — never with `--force` or `-D`, re-runnable after a stop. A task
 lands after test separation, unreviewed; a main tree, a rc (plus, in the main repo, the ledger checks) and a hotfix
-after their review and the job gate; a backlog tree lands `specs/` after its review and the ledger
-checks alone (an associated repo holds no `specs/`, so those checks skip). The job gate is the repo's declared `verify:` line, run as one argv list."""
+after their review and the job gate; a backlog tree lands `specs/` after the ledger checks (an
+associated repo holds no `specs/`, so those checks skip), reviewed unless its diff is ledger-only;
+a change tree lands after test separation, its review and the job gate. The job gate is the repo's declared `verify:` line, run as one argv list."""
 
 from __future__ import annotations
 
@@ -26,14 +27,17 @@ from _jsonl import reinstall_fix
 from _platform import act, command, git_inline, git_line, inline, run, venv_dir, venv_tool
 from _refusal import relay, without_fix
 from _worktree_git import (
+    authored,
     cli,
     cli_words,
     diff_sha256,
     dirty,
     drop_argv,
+    flatten,
     flow_for,
     git,
     holder,
+    listed_path,
     not_a_name,
     ours,
     reattach,
@@ -58,7 +62,7 @@ def target(root: Path, path: str) -> tuple[Path, Path, str, str]:
     rel = tree.relative_to(root).as_posix() if tree.is_relative_to(root) else ""
     repo_name, name, tail = locate(rel) or ("", None, ())
     if tail or not repo_name:
-        raise Refusal(f"{path} is not a worktrees/<repo>/<name> path", act("agent", f"rerun with a tree path `{inline(*LAUNCH, 'list')}` prints"))  # fmt: skip
+        raise Refusal(f"{path} is not a worktrees/<repo>/<name> path", listed_path())
     if name is None or not NAME_RE.match(name):
         raise not_a_name(name or rel.split("/", 2)[-1])
     repo = root / "repos" / repo_name
@@ -73,8 +77,8 @@ def refuse_dirty(tree: Path) -> None:
             act(
                 "agent",
                 f"stage the paths `{git_inline(tree, 'status', '--short')}` lists and commit them"
-                f" in their commit shape (`{git_inline(tree, 'commit')}`) or remove them (`{git_inline(tree, 'clean', '-fd')}`"
-                f" and `{git_inline(tree, 'restore', '-SW', '.')}`) — never a stash every worktree shares",
+                f" in their commit shape (`{git_inline(tree, 'commit')}`), unfinished work as work in progress"
+                " — never a stash every worktree shares",
             ),
         )
 
@@ -166,12 +170,26 @@ def _undo(tree: Path, work: str, rel: str) -> str:
                f"`{git_inline(tree, 'restore', '-s', work, '-SW', '--', rel)}` and `{git_inline(tree, 'commit')}`")  # fmt: skip
 
 
-def _check_specs_only(tree: Path, work: str) -> None:
-    """A backlog tree lands `specs/` and the repo's `AGENTS.md` alone: its merge runs no test."""
-    for rel in git(tree, "diff", "--name-only", f"{work}...HEAD").splitlines():
-        if rel != "AGENTS.md" and not rel.startswith("specs/"):
-            raise Refusal(f"{rel} is code; a backlog tree lands specs/ and AGENTS.md only — "
-                          "code lands through a job", _undo(tree, work, rel))  # fmt: skip
+def _changed(tree: Path, work: str) -> list[str]:
+    """The paths HEAD changed since *work*, a moved path counted at both ends."""
+    return git(tree, "diff", "--name-only", "--no-renames", f"{work}...HEAD").splitlines()
+
+
+def _check_specs_only(root: Path, repo: Path, tree: Path, work: str) -> None:
+    """A backlog tree lands `specs/`, the repo's `AGENTS.md` and the paths merging the principal into
+    *work* yields (`git merge-tree`, the principal as the gitflow's step 2 resolves it): its merge runs no test."""
+    principal = flow_for(root, repo)["principal"]
+    ref = f"origin/{principal}" if git(tree, "remote").split() else principal
+    merged = git(tree, "merge-tree", "--write-tree", work, ref, check=False).split("\n")[0]
+    for rel in _changed(tree, work):
+        if rel == "AGENTS.md" or rel.startswith("specs/"):
+            continue
+        held = git(tree, "rev-parse", "-q", "--verify", f"HEAD:{rel}", check=False)
+        if not (
+            merged
+            and held == git(tree, "rev-parse", "-q", "--verify", f"{merged}:{rel}", check=False)
+        ):
+            raise Refusal(f"{rel} is code; a backlog tree lands specs/ and AGENTS.md", _undo(tree, work, rel))  # fmt: skip
 
 
 def check_ancestor(root: Path, tree: Path, work: str) -> None:
@@ -244,18 +262,13 @@ def _gate(tree: Path, work: str) -> None:
     print(done.stdout + done.stderr, end="")
     if done.returncode:
         name = (locate(tree.relative_to(root).as_posix()) or ("", ""))[1]
-        match kind_of(name or ""):
-            case "main":
-                tail = "commit the fix in a task of this job"
-            case "rc":
-                sync = inline(*cli_words(root, "worktree", "sync", str(tree)))
-                tail = (
-                    "commit the fix in this worktree when a reconcile commit is at fault or only this release's job code fails"
-                    " (register that bug first, specs/bugs/AGENTS.md §2), or through a"
-                    f" wt-hotfix lane when the work branch's verify: fails too, then `{sync}`"
-                )
-            case _:
-                tail = "commit the fix in this worktree"
+        tail = "commit the fix in this worktree"
+        if kind_of(name or "") == "rc":
+            sync = inline(*cli_words(root, "worktree", "sync", str(tree)))
+            tail += (
+                " when a reconcile commit is at fault or only this release's job code fails"
+                f", or through a wt-change tree when the work branch's verify: fails too, then `{sync}`"
+            )
         raise Refusal(f"{key} exited {done.returncode}",
                       act("agent", f"make `{inline(*argv)}` exit 0 in {tree} and {tail}"))  # fmt: skip
 
@@ -275,29 +288,34 @@ def _is_test_path(path: str, globs: list[str]) -> bool:
 
 
 def _refuse_implementation_tests(tree: Path, onto: str, law: str) -> None:
-    """Keep RED test commits separate from every non-test implementation commit."""
+    """Keep tests and source in separate commits: a ``test(`` commit authors only test paths, any
+    other none; a merge commit, whatever its subject, is refused only for authoring both."""
     declared = _declared_argv(tree, law, "tests:")
-    commits = git(tree, "rev-list", "--reverse", f"{onto}..HEAD").split()
-    for commit in commits:
+    for commit in git(tree, "rev-list", "--reverse", f"{onto}..HEAD").split():
+        parents = git(tree, "show", "-s", "--format=%P", commit).split()
         subject = git(tree, "show", "-s", "--format=%s", commit).strip()
-        diff = git(tree, "diff-tree", "--no-commit-id", "--name-only", "-r", "-z", commit)
-        paths = diff.split("\0")[:-1]
-        if subject.startswith("test("):
-            if source := next((path for path in paths if not _is_test_path(path, declared)), None):
+        paths = authored(tree, commit, parents)
+        test = next((path for path in paths or () if _is_test_path(path, declared)), None)
+        source = next((path for path in paths or () if not _is_test_path(path, declared)), None)
+        if len(parents) > 1:
+            if paths is None or (test and source):
+                said = f"authored test path {test} and source path {source}" if test else "cannot be read by this git (needs git 2.36)"  # fmt: skip
+                raise Refusal(f"merge commit {commit[:12]} {said}", act("agent", flatten(tree, onto)))  # fmt: skip
+        elif subject.startswith("test("):
+            if source:
                 raise Refusal(
                     f"test commit {commit[:12]} touches source path {source}",
                     act(
                         "agent",
-                        f"move {source} to the implementation task and keep this test commit tests-only",
+                        f"move {source} out of this test( commit into the implementation commit after it",
                     ),
                 )
-            continue
-        if test := next((path for path in paths if _is_test_path(path, declared)), None):
+        elif test:
             raise Refusal(
                 f"implementation commit {commit[:12]} touches test path {test}",
                 act(
                     "agent",
-                    f"move {test} to the separate RED test dispatch and keep this implementation commit source-only",
+                    f"move {test} to a test( commit before this one and keep this commit source-only",
                 ),
             )
 
@@ -313,8 +331,8 @@ def open_children(repo: Path, name: str) -> None:
 
 def _scaffold(tree: Path, name: str) -> None:
     """Refuses while any path under `tests/tmp/<job>/` is tracked; `<job>` is the job (a hotfix:
-    the bug) of *name*, and only the index counts, never the directory on disk."""
-    job = (m := NAME_RE.match(name))["job"] or m["bug"]  # type: ignore[index]
+    the bug; a change: the slug) of *name*, and only the index counts, never the directory on disk."""
+    job = (m := NAME_RE.match(name))["job"] or m["bug"] or m["change"]  # type: ignore[index]
     folder = tree / "tests" / "tmp" / job
     if git(tree, "ls-files", "--", f"tests/tmp/{job}").strip():
         raise Refusal(
@@ -418,6 +436,17 @@ def _check_approved(root: Path, tree: Path, work: str, name: str) -> None:
         raise Refusal(f"no {REVIEWER} verdict binds the diff {head} lands", dispatch)
 
 
+def _check_past_ledgers(root: Path, tree: Path, work: str, name: str) -> None:
+    """`_check_approved`, skipped for a diff confined to `specs/backlog/` and `specs/bugs/` with
+    neither folder's `AGENTS.md` in it; a moved path counts at both ends."""
+    ledger = ("specs/backlog/", "specs/bugs/")
+    if any(
+        not p.startswith(ledger) or p in {f"{d}AGENTS.md" for d in ledger}
+        for p in _changed(tree, work)
+    ):
+        _check_approved(root, tree, work, name)
+
+
 def digest(root: Path, path: str, sha: str) -> str:
     """The binding a verdict carries for *sha* of a worktree, as one JSON object."""
     repo, tree, name, onto = target(root, path)
@@ -447,18 +476,22 @@ def _kind_checks(root: Path, repo: Path, tree: Path, name: str, onto: str, into:
     verdict = partial(_check_approved, root, tree, onto, name)
     job_gate = partial(_gate, tree, onto)
     gate = [ancestor, verdict, job_gate]
-    denylist = partial(_refuse_denylisted, root, tree, onto)
     children, scaffold = partial(open_children, repo, name), partial(_scaffold, tree, name)
-    ledgers, specs = partial(_ledgers, root, repo, tree), partial(_check_specs_only, tree, onto)
+    ledgers, specs = (
+        partial(_ledgers, root, repo, tree),
+        partial(_check_specs_only, root, repo, tree, onto),
+    )
     tests = lambda: _refuse_implementation_tests(tree, onto, target(root, str(into))[3])  # noqa: E731
     table: dict[str | None, list[Callable[[], object]]] = {
-        "task": [ancestor, tests, denylist, partial(refuse_dirty, into)],
+        "task": [ancestor, tests, partial(refuse_dirty, into)],
         "main": [children, scaffold, *gate],
-        "hotfix": [scaffold, ancestor, denylist, verdict, job_gate],
-        "backlog": [specs, ancestor, denylist, verdict, ledgers],
+        "hotfix": [scaffold, *gate],
+        "backlog": [specs, ancestor, partial(_check_past_ledgers, root, tree, onto, name), ledgers],
+        "change": [scaffold, ancestor, partial(_refuse_implementation_tests, tree, onto, onto), verdict, job_gate],
         "rc": [children, *gate, ledgers],
     }  # fmt: skip
-    return [partial(refuse_dirty, tree), *table[kind_of(name)]]
+    denylist = partial(_refuse_denylisted, root, tree, onto)
+    return [partial(refuse_dirty, tree), denylist, *table[kind_of(name)]]
 
 
 def _on_target(into: Path, onto: str) -> None:
@@ -500,9 +533,8 @@ def clean(root: Path, path: str, keep: list[str], drop: bool) -> str:
         return f"cleaned {tree}"
     ahead = int(git(repo, "rev-list", "--count", f"{onto}..{branch(name)}"))
     if ahead:
-        land = inline(*LAUNCH, "merge", str(tree))
-        raise Refusal(f"{branch(name)} holds {ahead} unmerged commit(s)",
-                      act("agent", f"{_dispatch(tree, 'its HEAD')}, then run `{land}`"))  # fmt: skip
+        land = f"get the review worktrees/AGENTS.md asks of this diff, if any, then run `{inline(*LAUNCH, 'merge', str(tree))}`"  # fmt: skip
+        raise Refusal(f"{branch(name)} holds {ahead} unmerged commit(s)", act("agent", land))
     refuse_dirty(tree)
     _remove(repo, tree, onto, name, _kept(tree, "clean", keep, drop))
     return f"cleaned {tree}"

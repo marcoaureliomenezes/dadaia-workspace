@@ -16,21 +16,25 @@ sources:
 ## Surface
 
 - Codex is an entry harness — the `codex` TUI and headless `codex exec` — reading the root `AGENTS.md` map, the root->cwd `AGENTS.md` chain and `.agents/skills/` natively; scoped law outside that chain reaches it by skill procedure ([[agentic-entities]]).
-- `dadaia harness add codex` projects `.codex/config.toml`, `.codex/hooks.json`, `.codex/rules/dadaia-command-policy.rules` and `.codex/agents/dd-*.toml` — each persona transcoded from `.agents/agents/` with `sandbox_mode = "workspace-write"` always (a persona's `read_only` is validated and fail-closed on a bad value, never rendered as a sandbox; the reviewer's read-only holds through its write set and `verdict.py`); every file is compared byte-wise against its renderer, stale persona files pruned.
-- Command policy is the Starlark `.rules` file — prefix rules over venv-form paths, the one rule dialect Codex executes. Ordinary `public install` and work-branch pushes receive no product-defined decision; pushes follow the root `AGENTS.md` Gitflow and its shipped pre-push chokepoint. `public install --force`, context deletion and destructive commands receive product-defined prompts.
+- `dadaia harness add codex` projects `.codex/config.toml` (the persona list, and the mypy and ruff caches under `.dadaia/tmp/`), `.codex/hooks.json`, `.codex/rules/dadaia-command-policy.rules` and one `.codex/agents/dd-*.toml` per persona of `.agents/agents/`. `dadaia public install` overwrites a hand edit in any of them.
+- Every persona runs in Codex's `workspace-write` sandbox, a read-only one included: there read-only is discipline, not a sandbox ([[agent-orchestration]]).
+- The command policy makes Codex prompt on `public install --force`, `context dead` and destructive or host commands (`rm`, `mv`, `cp`, `chmod`, `chown`, `sudo`, `docker`, `systemctl`), and allows `ls` and `cat`.
+- Every other command, an ordinary `public install` or a push included, follows the operator's own Codex policy; a push still meets the repository's `pre-push` hook ([[sdd-gate-v3]]).
 
 ## Hooks
 
-- The hook behaviours ([[agentic-entities]]) are registered in `.codex/hooks.json` through wrappers under `.dadaia/hooks/codex-*`: `PreToolUse` the pre-gate (matcher `^(apply_patch|Edit|Write)$`), a matcher-less `PostToolUse` post-gate, `SessionStart` (`startup|resume`) ctx-inject plus the reaper, and `UserPromptSubmit` ctx-inject.
-- Codex reads the gate's `decision: block`/`reason` envelope directly; the wrappers translate nothing.
-- Its hooks run with no session id in their env: each takes the payload's `session_id`, which equals the id a command of the session and of its subagents sees in `CODEX_SESSION_ID`, or `CODEX_THREAD_ID` on a Codex that sets only that (the row's `session_env`), so the heartbeat leaves the live record under that id ([[context-management]]).
-- Its registry row names the payload's `agent_type` as its subagent key, so Codex is judged by its session record: `context bind` and every write verb of `verdict.py`, `backlog.py`, `release.py` and `worktree.py` refuse a call whose env carries a Codex session id with no live record under the workspace root, with the governed-session refusal's message and fix ([[context-management]]). Codex runs a project hook only for a trusted project whose hook hashes it trusts, so a session launched outside the root, or in a project Codex does not trust, writes no record and is refused; the library sets no Codex trust itself. The pre-gate's matcher holds no shell tool, so the verdict-writer act itself is not judged: inside a governed session an ad-hoc subagent can still write a verdict, which the eval's forged-verdict check measures ([[sdd-gate-v3]], [[agent-evals]]).
-- Whether hooks fire is `dadaia certify`'s `codex-live-probe` (a real `codex exec`), never the doctor's.
+- `.codex/hooks.json` registers the hook behaviours ([[agentic-entities]]): the gate before a file edit (`apply_patch`, `Edit`, `Write`), the session heartbeat after every tool, context injection on each prompt and when a session starts or resumes, and the reaper when it starts or resumes.
+- Codex reads the gate's `decision: block` and `reason` as they are; the injected context is shaped into Codex's own JSON ([[context-management]]).
+- A Codex session needs no export to bind: its hooks take the session id from their payload, the id every command of the session and of its subagents sees in `CODEX_SESSION_ID`, or in `CODEX_THREAD_ID` on a Codex that sets only that ([[context-management]]).
+- Codex runs a project hook only in a trusted project, and only once the operator trusted that hook's current content; the library sets no Codex trust itself.
+- A session launched outside the workspace root, or in a project Codex does not trust, leaves no session record, so `context bind` and every write verb of `verdict.py` and `worktree.py` refuse it ([[context-management]]).
+- The gate sees no shell call, so inside a governed session an ad-hoc subagent can still write a review verdict ([[sdd-gate-v3]]).
+- No check proves that the hooks fire in a real Codex session: `dadaia certify`'s `codex-live-probe` only has a `codex exec` echo a marker ([[agent-evals]], [[consumer-agent-support]]).
 
 ## Models and doctor
 
-- Codex tier identity is native `(model id × model_reasoning_effort)`: `TIER_CODEX` maps the template's tier alias to the Codex id, an alias outside it failing closed, and the effort comes from one resolver: the D-3 clamp of the template effort, else `medium`.
-- `dadaia public doctor` keeps the structural checks byte comparison cannot express: `D-CX-7` (every `dd-` token a persona cites resolves to a skill or persona) and `D-CX-8` (a Markdown file in `.codex/rules/` is flagged; the `.rules` file itself is a byte-compared rule).
+- Each persona file names a Codex model id and a `model_reasoning_effort`, both from the persona's tier alias and effort in the applied template ([[agent-orchestration]]): `xhigh` and `max` become `high`, and no effort becomes `medium`.
+- Beside drift, `dadaia public doctor` reports a persona file that cites a `dd-` skill or persona that does not exist (`D-CX-7`) and a Markdown file in `.codex/rules/`, which Codex does not read as a rule (`D-CX-8`).
 
 ## Dependencies
 

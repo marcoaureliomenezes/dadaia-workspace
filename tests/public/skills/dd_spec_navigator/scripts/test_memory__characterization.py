@@ -21,7 +21,7 @@ _ATOM = """\
 slug: alpha
 title: Alpha
 tldr: Alpha feature.
-summary: Catalog fixture.
+summary: Fixture.
 tags: [one, two]
 sources:
   - src/alpha/**
@@ -31,63 +31,12 @@ sources:
 
 Tracks [[beta]].
 """
-_NOW = "2026-01-01T00:00:00Z"
-_CATALOG = b"""{
-  "generated_at": "2026-01-01T00:00:00Z",
-  "features": [
-    {
-      "rank": 1,
-      "slug": "alpha",
-      "title": "Alpha",
-      "area": "platform",
-      "tldr": "Alpha feature.",
-      "summary": "Catalog fixture.",
-      "path": "specs/memory/product/platform/alpha.md",
-      "tags": [
-        "one",
-        "two"
-      ],
-      "token_estimate": 5,
-      "depends_on": [
-        "beta"
-      ],
-      "sources": [
-        "src/alpha/**"
-      ]
-    }
-  ]
-}
-"""
-_INDEX = b"""# Memory Catalog
-
-> Generated automatically from `specs/memory/product/<area>/*.md` frontmatter.
-> The catalog section below is refreshed by `memory.py catalog generate`; other
-> sections of this file are preserved verbatim.
-
-## Feature catalog
-
-### platform
-
-| slug | title | tldr |
-|------|-------|------|
-| `alpha` | Alpha | Alpha feature. |
-"""
 
 
-def _run(
-    script: Path, repo: Path, *args: str, fixed_clock: bool = False
-) -> subprocess.CompletedProcess[str]:
-    command = [sys.executable, str(script), *args]
-    if fixed_clock:
-        bootstrap = (
-            "import sys\nfrom pathlib import Path\n"
-            "sys.path.insert(0, str(Path(sys.argv.pop(1))))\n"
-            "import memory\nimport _clock\n"
-            f"_clock.now_iso = lambda: {_NOW!r}\n"
-            "raise SystemExit(memory.main(sys.argv[1:]))"
-        )
-        command = [sys.executable, "-c", bootstrap, str(script.parent), *args]
-    return run(command, cwd=repo, env=suite_env(os.environ, repo), check=False)
+def _run(script: Path, repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return run(
+        [sys.executable, str(script), *args], cwd=repo, env=suite_env(os.environ, repo), check=False
+    )
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -107,46 +56,19 @@ def _git(repo: Path, *args: str) -> str:
     return result.stdout.strip()
 
 
-def test_catalog_generate_and_drift_pin_exit_output_and_artifacts(tmp_path: Path) -> None:
+def test_drift_pins_exit_and_output(tmp_path: Path) -> None:
     script = (
         stage_skill_scripts("dd-spec-navigator", tmp_path / "skills/dd-spec-navigator/scripts")
         / "memory.py"
     )
     repo = tmp_path / "repo"
-    product = repo / "specs/memory/product"
-    atom = product / "platform/alpha.md"
+    atom = repo / "specs/memory/product/platform/alpha.md"
     atom.parent.mkdir(parents=True)
     write_text(atom, _ATOM)
-    stale_catalog = b'{"generated_at":"2000-01-01T00:00:00Z","features":[]}\n'
-    stale_index = _INDEX.split(b"### platform")[0] + b"stale rows\n"
-    (product / "catalog.json").write_bytes(stale_catalog)
-    (product / "index.md").write_bytes(stale_index)
-    expected_catalog = _CATALOG
-    expected_index = _INDEX
-    assert stale_catalog != expected_catalog
-    assert stale_index != expected_index
     source = repo / "src/alpha/core.py"
     source.parent.mkdir(parents=True)
     write_text(source, "value = 1\n")
     _git(repo.parent, "init", "-q", str(repo))
-
-    generated = _run(
-        script,
-        repo,
-        "catalog",
-        "generate",
-        "--specs",
-        str(repo / "specs"),
-        fixed_clock=True,
-    )
-
-    assert (generated.returncode, generated.stdout, generated.stderr) == (
-        0,
-        "[ok] memory/product/catalog.json and memory/product/index.md written (1 feature)\n",
-        "",
-    )
-    assert (product / "catalog.json").read_bytes() == expected_catalog
-    assert (product / "index.md").read_bytes() == expected_index
 
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "base")
@@ -176,4 +98,12 @@ def test_catalog_generate_and_drift_pin_exit_output_and_artifacts(tmp_path: Path
             }
         ],
         "uncovered": [],
+        "files": [
+            {
+                "slug": "alpha",
+                "path": "specs/memory/product/platform/alpha.md",
+                "delete": [],
+                "thin": [],
+            }
+        ],
     }

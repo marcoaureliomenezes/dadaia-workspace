@@ -4,10 +4,6 @@ One record type (:class:`Rule`), one normalized finding (:class:`SectionFinding`
 collector (:func:`run_section`). A feature keeps its own module, emits
 :class:`SectionFinding` directly and contributes a ``RULES`` tuple; the CLI composition root is the only place the three sections meet.
 
-Compliance is one formula for all three sections: a section declares how many units it
-scored (``total_units`` — entries, rules, records) and every non-canonical finding
-names the unit it disqualifies; the numerator is the units nothing disqualified.
-
 Pure module — no I/O; its one internal edge is ``core.cli_line``, the CLI spelling.
 """
 

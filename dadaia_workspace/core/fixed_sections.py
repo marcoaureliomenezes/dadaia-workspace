@@ -53,6 +53,13 @@ _BLOCK_RE = re.compile(
 )
 
 
+def drop_fixed_section(text: str, section_id: str) -> str:
+    """*text* without the section *section_id*, markers and body; other text is untouched."""
+    opening, closing = map(re.escape, _markers(section_id))
+    pattern = rf"\n*^{opening}\n.*?^{closing}$\n?"
+    return re.sub(pattern, "\n", text, flags=re.MULTILINE | re.DOTALL)
+
+
 def strip_fixed_sections(text: str) -> str:
     """*text* with every fixed section (markers and body) removed, whatever fragment version
     ``doctor --fix`` rendered — the shape a stub is compared to its shipped template by."""

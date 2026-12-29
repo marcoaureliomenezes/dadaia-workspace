@@ -1,6 +1,6 @@
 """`worktree.py merge` lands a task on its job's main tree after hygiene and test separation,
 a job's main tree on its release tree and a hotfix on the work branch after an APPROVED verdict
-and the job gate, a `backlog` tree after its verdict and the ledger checks alone — HEAD as it is,
+and the job gate, a `backlog` tree after the ledger checks alone, with a verdict unless its diff is ledger-only — HEAD as it is,
 by fast-forward in the parent's checkout, then removes and `branch -d`s the tree, re-runnable; an
 open child tree blocks its parent; every refusal (dirty, a moved parent, no verdict, a red gate,
 ignored files, wrong branch, a stray blocking the fast-forward, a git failure) carries one `fix:`
@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -30,7 +31,7 @@ from dadaia_workspace.infrastructure.ledger_scripts import (
     load_owner,
 )
 from tests.fixtures.harness_env import run_bash, run_python, suite_env
-from tests.helpers.oslib import cli_argv, command, inline, read_text, venv_dir, write_text
+from tests.helpers.oslib import cli_argv, command, inline, read_text, stub_cli, venv_dir, write_text
 from tests.helpers.oslib import run as os_run
 from tests.helpers.release_state import write_release_phase
 from tests.helpers.skill_scripts import stage_skill_scripts
@@ -41,17 +42,22 @@ from tests.helpers.worktree_ws import (
     SCRIPT,
     approve,
     associate,
+    base_merge_act,
     commit,
     fixes,
+    follow,
     git,
     make_workspace,
     open_tree,
     patch_cli,
+    redo_act,
+    redo_commits,
     run,
 )
 from tests.helpers.worktree_ws import run_fix as _fix
 
 RC, HOTFIX, BACKLOG = "0.5.0/rc-1/wt-rc", "0.5.0/wt-hotfix-some-bug", "0.5.0/wt-backlog-x"
+CHANGE = "0.5.0/wt-change-x"
 WORK = f"wt/{RC}"  # the branch a job's main tree lands on
 TREE, RC_TREE = f"worktrees/r/{NEW_JOB}", f"worktrees/r/{RC}"
 
@@ -88,6 +94,11 @@ def _run_printed(
     return run(root, "sync", str(tree))
 
 
+def _a_listed_path() -> str:
+    listed = inline(sys.executable, str(SCRIPT), "list")
+    return f"Agent action: rerun with a tree path `{listed}` prints"
+
+
 def _dispatch(tree: Path) -> str:
     """The one dispatch act a verdict refusal prints for *tree* at its HEAD."""
     head = git(tree, "rev-parse", "HEAD").strip()
@@ -95,9 +106,7 @@ def _dispatch(tree: Path) -> str:
 
 
 def _hotfix(root: Path) -> Path:
-    """A hotfix tree of an open bug the work branch holds."""
-    ledger = '{"id": "some-bug", "status": "open"}\n'
-    commit(root / "repos/r", "specs/bugs/BUGS.jsonl", ledger)
+    """A hotfix tree already open."""
     return open_tree(root, HOTFIX)
 
 
@@ -182,7 +191,7 @@ def test_a_gone_task_with_its_job_tree_gone_refuses_with_the_fix_that_restores_t
     )
 
 
-def test_a_finished_task_merge_rerun_refuses_with_the_new_that_opens_it(root: Path) -> None:
+def test_a_finished_task_merge_rerun_refuses_and_offers_no_new(root: Path) -> None:
     task = open_tree(root, NEW_TASK)
     commit(task, "src/a.py")
     assert run(root, "merge", str(task)).returncode == 0
@@ -192,15 +201,16 @@ def test_a_finished_task_merge_rerun_refuses_with_the_new_that_opens_it(root: Pa
     )  # the job landed: parent tree and branch gone
     rerun = run(root, "merge", str(task))
     assert rerun.returncode == 1 and "merged" not in rerun.stdout
-    assert _line(rerun) == command(sys.executable, str(SCRIPT), "new", "r", NEW_TASK)
+    assert _line(rerun) == _a_listed_path()
 
 
-def test_merge_of_a_path_with_no_tree_and_no_branch_refuses_with_the_new_that_opens_it(
-    root: Path,
+@pytest.mark.parametrize("name", [NEW_TASK, HOTFIX])
+def test_merge_of_a_path_with_no_tree_and_no_branch_refuses_and_offers_no_new(
+    root: Path, name: str
 ) -> None:
-    result = run(root, "merge", str(root / f"worktrees/r/{NEW_TASK}"))
+    result = run(root, "merge", str(root / f"worktrees/r/{name}"))
     assert result.returncode == 1 and "merged" not in result.stdout
-    assert _line(result) == command(sys.executable, str(SCRIPT), "new", "r", NEW_TASK)
+    assert _line(result) == _a_listed_path()
 
 
 def test_clean_of_a_task_with_its_job_tree_gone_refuses_with_the_fix_that_restores_it(
@@ -232,7 +242,7 @@ def test_a_git_failure_no_check_named_ends_as_one_refusal(root: Path, verb: str)
     assert fix.endswith(f"worktree.py {verb} {quote(str(root / TREE))}")  # absolute, never `list`
 
 
-def test_a_dirty_tree_refuses_with_one_fix_that_commits_or_removes(root: Path) -> None:
+def test_a_dirty_tree_refuses_with_one_fix_that_only_commits(root: Path) -> None:
     tree = root / TREE
     (tree / "wip").mkdir()  # an untracked directory, and a tracked edit staged:
     write_text(tree / "wip/x.py", "")
@@ -241,17 +251,14 @@ def test_a_dirty_tree_refuses_with_one_fix_that_commits_or_removes(root: Path) -
     git(tree, "rm", "-q", "specs/releases/0.5.0/rc-1/PLAN.md")  # a staged deletion
     dirty = run(root, "merge", TREE)
     assert "uncommitted" in dirty.stderr
-    [dirty_fix] = fixes(dirty)  # Agent action: commit or remove
-    listing, then, *remove = dirty_fix.split("`")[1::2]
+    [dirty_fix] = fixes(dirty)  # Agent action: commit, work in progress included
+    listing, then = dirty_fix.split("`")[1::2]
     assert [listing, then] == [  # the commit takes its own message
         git_line(tree, "status", "--short"),
         git_line(tree, "commit"),
     ]
     assert run_bash(listing).returncode == 0
-    for step in remove:
-        run_bash(step, check=True)
-    assert git(tree, "status", "--porcelain") == ""  # removed, clean,
-    assert not (tree / "wip").exists()
+    assert (tree / "wip").exists()  # nothing a dead writer left is removed
     assert git(tree, "stash", "list") == ""  # never in the stack every worktree shares
 
 
@@ -279,6 +286,78 @@ def test_a_backlog_tree_lands_specs_only_through_the_ledger_checks(root: Path) -
     assert landed.returncode == 0, landed.stderr
     assert git(repo, "rev-parse", "feature/0.5.0").strip() == sha
     assert "ci " not in landed.stdout and not tree.exists()
+
+
+def test_a_backlog_tree_moving_a_source_file_into_specs_is_refused(root: Path) -> None:
+    """A moved path counts at both ends: the deleted source runs no `verify:` in this lane."""
+    repo = root / "repos/r"
+    commit(repo, "src/prod.py", "value = 1\n")
+    lane = open_tree(root, "0.5.0/wt-backlog-a-move")
+    (lane / "specs").mkdir(exist_ok=True)
+    git(lane, "mv", "src/prod.py", "specs/prod.py")
+    git(lane, "commit", "-qm", "docs: move")
+    head = git(repo, "rev-parse", WORK).strip()
+    approve(root, git(lane, "rev-parse", "HEAD").strip(), name="0.5.0/wt-backlog-a-move")
+
+    refused = run(root, "merge", str(lane))
+
+    assert refused.returncode == 1, refused.stdout
+    assert "src/prod.py is code" in refused.stderr
+    assert git(repo, "rev-parse", WORK).strip() == head
+
+
+def test_a_backlog_tree_lands_the_paths_merging_the_principal_yields(root: Path) -> None:
+    """A backlog tree lands the code merging the principal into the work branch yields — the
+    release pipeline's commit — and refuses a code path it sets back to the principal's older content."""
+    repo = root / "repos/r"
+    git(repo, "branch", "trunk")  # the principal, as of the work branch's cut
+    commit(repo, "ver", "2\n")  # the work branch moves past it
+    git(repo, "checkout", "-q", "trunk")
+    commit(repo, "release.json", "0.5.0\n")  # the pipeline's commit on the principal
+    git(repo, "checkout", "-q", "feature/0.5.0")
+    tree = open_tree(root, BACKLOG)
+    git(tree, "merge", "-q", "--no-ff", "-m", "merge trunk", "trunk")
+    approve(root, git(tree, "rev-parse", "HEAD").strip())
+    landed = run(root, "merge", str(tree))
+    assert landed.returncode == 0, landed.stderr
+    assert read_text(repo / "release.json") == "0.5.0\n" and not tree.exists()
+
+    tree = open_tree(root, "0.5.0/wt-backlog-y")
+    git(tree, "merge", "-q", "--no-ff", "-m", "merge trunk", "trunk")
+    commit(tree, "ver", "")  # the principal never held "2": the tree sets the path back
+    approve(root, git(tree, "rev-parse", "HEAD").strip(), name="0.5.0/wt-backlog-y")
+    assert "ver is code" in run(root, "merge", str(tree)).stderr
+
+
+def test_a_ledger_only_backlog_tree_lands_with_no_verdict(root: Path) -> None:
+    repo, tree = root / "repos/r", open_tree(root, BACKLOG)
+    commit(tree, "specs/backlog/notes.md")
+    sha = commit(tree, "specs/bugs/notes.md")
+    landed = run(root, "merge", str(tree))
+    assert landed.returncode == 0, landed.stderr
+    assert git(repo, "rev-parse", "feature/0.5.0").strip() == sha and not tree.exists()
+
+
+@pytest.mark.parametrize(
+    "rel", ["specs/backlog/AGENTS.md", "specs/bugs/AGENTS.md", "specs/notes", "AGENTS.md"]
+)
+def test_a_backlog_diff_past_the_ledgers_needs_a_verdict(root: Path, rel: str) -> None:
+    tree = open_tree(root, BACKLOG)
+    commit(tree, "specs/bugs/notes.md")
+    commit(tree, rel, "verify: python scripts/ci.py job\n# x\n")
+    refused = run(root, "merge", str(tree))
+    assert refused.returncode == 1 and _line(refused) == _dispatch(tree)
+
+
+def test_a_path_moved_into_the_ledgers_needs_a_verdict(root: Path) -> None:
+    repo = root / "repos/r"
+    commit(repo, "specs/memory/x.md")
+    tree = open_tree(root, BACKLOG)
+    (tree / "specs/bugs").mkdir(parents=True, exist_ok=True)
+    git(tree, "mv", "specs/memory/x.md", "specs/bugs/x.md")
+    git(tree, "commit", "-qm", "move")
+    refused = run(root, "merge", str(tree))
+    assert refused.returncode == 1 and _line(refused) == _dispatch(tree)
 
 
 @pytest.mark.parametrize("name", [RC, BACKLOG])
@@ -398,6 +477,30 @@ def test_failed_fast_forward_tells_a_stray_from_a_moved_work_branch(root: Path) 
     assert _line(moved) == _sync_line(root, tree) and tree.exists()
 
 
+def test_a_change_tree_behind_the_work_branch_is_refused_before_any_review(root: Path) -> None:
+    tree = open_tree(root, CHANGE)
+    commit(tree, "src/a.py")
+    commit(root / "repos/r", "src/z.py")
+
+    refused = run(root, "merge", str(tree))
+
+    assert refused.returncode == 1
+    assert _line(refused) == _sync_line(root, tree)
+
+
+def test_a_change_tree_is_judged_by_the_bases_tests_line_never_its_own(root: Path) -> None:
+    verify = "verify: python scripts/ci.py job\n"
+    commit(root / "repos/r", "AGENTS.md", verify + "tests: checks/**\n")
+    tree = open_tree(root, CHANGE)
+    _step(tree, "feat(x): both", {"AGENTS.md": verify, "checks/check_x.py": "x = 1\n"})
+    approve(root, git(tree, "rev-parse", "HEAD").strip(), name=CHANGE)
+
+    refused = run(root, "merge", str(tree))
+
+    assert refused.returncode == 1
+    assert "touches test path checks/check_x.py" in refused.stderr
+
+
 def test_merge_lists_ignored_files_and_keeps_them_by_its_fix(root: Path) -> None:
     rc, tree = root / RC_TREE, root / TREE
     approve(root, land(root, "src/a.py"))
@@ -426,9 +529,7 @@ def _kind(root: Path, kind: str) -> tuple[Path, Path]:
     elif kind == "job":
         tree, into = root / TREE, rc
     else:
-        if kind == "hotfix":
-            commit(repo, "specs/bugs/BUGS.jsonl", '{"id": "some-bug", "status": "open"}\n')
-        names = {"job-b": JOB2, "backlog": BACKLOG, "hotfix": HOTFIX}
+        names = {"job-b": JOB2, "backlog": BACKLOG, "hotfix": HOTFIX, "change": CHANGE}
         if kind == "rc":  # the release tree lands on the repo, with no open job under it
             git(repo, "worktree", "remove", "-f", "-f", str(root / TREE))
         tree = rc if kind == "rc" else open_tree(root, names[kind])
@@ -439,7 +540,9 @@ def _kind(root: Path, kind: str) -> tuple[Path, Path]:
         sha,
         name=NEW_JOB
         if kind == "job"
-        else {"job-b": JOB2, "rc": RC, "backlog": BACKLOG, "hotfix": HOTFIX}.get(kind),
+        else {"job-b": JOB2, "rc": RC, "backlog": BACKLOG, "hotfix": HOTFIX, "change": CHANGE}.get(
+            kind
+        ),
     )
     return tree, into
 
@@ -448,7 +551,7 @@ def _error_lines(done: subprocess.CompletedProcess[str]) -> list[str]:
     return [ln for ln in done.stderr.splitlines() if ln.startswith("[error] ")]
 
 
-@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix"])
+@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix", "change"])
 def test_merge_refuses_an_ignored_file_neither_kept_nor_dropped(root: Path, kind: str) -> None:
     tree, _ = _kind(root, kind)
     write_text(tree / "keep.scratch", "x")
@@ -460,7 +563,7 @@ def test_merge_refuses_an_ignored_file_neither_kept_nor_dropped(root: Path, kind
     assert "--keep" in fix and "--drop" in fix
 
 
-@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix"])
+@pytest.mark.parametrize("kind", ["task", "job", "job-b", "rc", "backlog", "hotfix", "change"])
 def test_merge_refuses_a_target_checkout_off_the_target_branch(root: Path, kind: str) -> None:
     tree, into = _kind(root, kind)
     git(into, "switch", "-q", "-c", "elsewhere")
@@ -488,8 +591,8 @@ def test_clean_removes_only_an_empty_worktree_of_ours(root: Path) -> None:
     commit(tree, "src/a.py")
     [fix] = fixes(run(root, "clean", TREE))
     assert fix == (
-        f"fix: Agent action: dispatch dd-code-reviewer on {tree} at its HEAD; its verdict.py run"
-        f" writes the verdict, then run `{inline(sys.executable, str(SCRIPT), 'merge', str(tree))}`"
+        "fix: Agent action: get the review worktrees/AGENTS.md asks of this diff, if any,"
+        f" then run `{inline(sys.executable, str(SCRIPT), 'merge', str(tree))}`"
     )
     git(tree, "reset", "-q", "--hard", WORK)
     assert run(root, "clean", TREE).returncode == 0 and not tree.exists()
@@ -756,7 +859,7 @@ def test_the_job_gate_runs_scripts_ci_job_as_argv_on_the_head_it_lands(
         act, line, where = result_fix.split("`")
         assert act == "fix: Agent action: make "
         assert line == "python scripts/ci.py job"
-        assert where == f" exit 0 in {tree} and commit the fix in a task of this job"
+        assert where == f" exit 0 in {tree} and commit the fix in this worktree"
 
 
 def test_a_job_merge_needs_an_approved_verdict(root: Path) -> None:
@@ -819,13 +922,6 @@ def test_a_verify_line_refusal_clears_by_its_printed_act(
     repo, good = root / "repos/r", read_text(root / "repos/r/AGENTS.md")
     commit(repo, "AGENTS.md", f"verify: {declared}\n" if declared else "")
     if kind == "hotfix":
-        flags = ("--bug-id", "some-bug", "--reported-by", "t", "--title", "t", "--severity", "LOW",
-                 "--component", "AGENTS.md", "--context", "c", "--symptom", "s",
-                 "--repro", "r", "--expected", "e", "--correlates", "none")  # fmt: skip
-        run_python(str(_PACKAGE_SKILLS / "dd-bug-resolution/scripts/bugs.py"), "append",
-                   "--specs", str(repo / "specs"), *flags, check=True)  # fmt: skip
-        git(repo, "add", "-A")
-        git(repo, "commit", "-qm", "bug")
         tree, name, onto = open_tree(root, HOTFIX), HOTFIX, "feature/0.5.0"
         owner = tree
     else:
@@ -851,7 +947,7 @@ def test_a_verify_line_refusal_clears_by_its_printed_act(
     assert landed.returncode == 0, landed.stderr
 
 
-def test_an_rc_gate_red_from_the_work_branch_clears_through_a_hotfix_then_the_printed_sync(
+def test_an_rc_gate_red_from_the_work_branch_clears_through_a_change_tree_then_the_printed_sync(
     tmp_path: Path,
 ) -> None:
     (root := tmp_path / "ws").mkdir()
@@ -859,13 +955,6 @@ def test_an_rc_gate_red_from_the_work_branch_clears_through_a_hotfix_then_the_pr
     repo = root / "repos/r"
     git(repo, "checkout", "-q", "feature/0.5.0")
     commit(repo, "RED-job", "")
-    flags = ("--bug-id", "some-bug", "--reported-by", "t", "--title", "t", "--severity", "LOW",
-             "--component", "AGENTS.md", "--context", "c", "--symptom", "s",
-             "--repro", "r", "--expected", "e", "--correlates", "none")  # fmt: skip
-    run_python(str(_PACKAGE_SKILLS / "dd-bug-resolution/scripts/bugs.py"), "append",
-               "--specs", str(repo / "specs"), *flags, check=True)  # fmt: skip
-    git(repo, "add", "-A")
-    git(repo, "commit", "-qm", "bug")
     assert run(root, "new", "r", RC).returncode == 0
     tree = root / "worktrees/r" / RC
     approve(root, commit(tree, "src/z.py"), name=RC)
@@ -873,12 +962,11 @@ def test_an_rc_gate_red_from_the_work_branch_clears_through_a_hotfix_then_the_pr
     sync = inline(*cli_argv(venv_dir(root)), "worktree", "sync", str(tree))
     [refused_fix] = fixes(refused)
     assert refused.returncode == 1 and refused_fix.endswith(f"then `{sync}`")
-    hotfix = root / "worktrees/r/0.5.0/wt-hotfix-some-bug"
-    assert run(root, "new", "r", "0.5.0/wt-hotfix-some-bug").returncode == 0
-    git(hotfix, "rm", "-q", "RED-job")
-    git(hotfix, "commit", "-qm", "fix code")
-    approve(root, git(hotfix, "rev-parse", "HEAD").strip(), name="0.5.0/wt-hotfix-some-bug")
-    assert run(root, "merge", str(hotfix)).returncode == 0
+    change = open_tree(root, CHANGE)
+    git(change, "rm", "-q", "RED-job")
+    git(change, "commit", "-qm", "fix code")
+    approve(root, git(change, "rev-parse", "HEAD").strip(), name=CHANGE)
+    assert run(root, "merge", str(change)).returncode == 0
     assert run(root, "sync", str(tree)).returncode == 0
     approve(root, git(tree, "rev-parse", "HEAD").strip(), name=RC, at="T11:00:00Z")
     landed = run(root, "merge", str(tree))
@@ -1010,7 +1098,248 @@ def test_a_test_commit_lands_only_when_every_path_is_a_test(
         assert done.returncode == 1
         assert "src/prod.py" in done.stderr
         [fix] = fixes(done)
-        assert "implementation task" in fix and "implementation commit" not in fix
+        assert "move src/prod.py out of this test( commit" in fix
+
+
+def _step(tree: Path, subject: str, files: dict[str, str]) -> None:
+    """Write *files* in *tree* and commit them, any merge in progress included, as *subject*."""
+    for rel, text in files.items():
+        (tree / rel).parent.mkdir(parents=True, exist_ok=True)
+        write_text(tree / rel, text)
+        git(tree, "add", rel)
+    git(tree, "commit", "-qm", subject)
+
+
+def _kinds(tree: Path, value: str) -> None:
+    """A RED commit then an implementation commit, both writing *value*."""
+    _step(tree, "test(J1.T1): red", {"tests/test_a.py": value})
+    _step(tree, "feat(J1.T1): green", {"src/a.py": value})
+
+
+def _on(tree: Path, side: str, work: Callable[[], None]) -> None:
+    git(tree, "checkout", "-q", "-b", side)
+    work()
+    git(tree, "checkout", "-q", "-")
+
+
+def _merge(tree: Path, *heads: str) -> None:
+    """A merge left open for the hand that commits it, its conflicts included."""
+    _git_proc(tree, "merge", "-q", "--no-ff", "--no-commit", *heads)
+
+
+_BOTH = {"tests/test_a.py": "x = 3\n", "src/a.py": "x = 3\n"}
+
+
+def _added_by_hand(task: Path, job: Path) -> None:
+    _on(task, "side", lambda: _step(task, "feat: side", {"src/side.py": "x = 1\n"}))
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _merge(task, "side")
+    _step(task, "Merge branch 'side'", _BOTH)
+
+
+def _conflict_of_both(task: Path, job: Path) -> None:
+    _on(task, "side", lambda: _kinds(task, "x = 2\n"))
+    _kinds(task, "x = 1\n")
+    _merge(task, "side")
+    _step(task, "Merge branch 'side'", _BOTH)
+
+
+def _octopus(task: Path, job: Path) -> None:
+    for side in ("one", "two"):
+        _on(
+            task,
+            side,
+            lambda side=side: _step(task, f"feat: {side}", {f"src/{side}.py": "x = 1\n"}),
+        )
+    _merge(task, "one", "two")
+    _step(task, "Merge branches", _BOTH)
+
+
+def _base_merge_of_both(task: Path, job: Path) -> None:
+    _kinds(task, "x = 1\n")
+    _step(job, "test(J1.T2): theirs", {"tests/test_a.py": "x = 2\n"})
+    _step(job, "feat(J1.T2): theirs", {"src/a.py": "x = 2\n", "src/reverted.py": "x = 1\n"})
+    _merge(task, git(job, "rev-parse", "HEAD").strip())
+    _step(task, "Merge the job", _BOTH)
+
+
+def _revert(job: Path) -> None:
+    """The base takes back `src/reverted.py` after the task merged it."""
+    git(job, "rm", "-q", "src/reverted.py")
+    git(job, "commit", "-qm", "fix(J1.T2): reverted")
+
+
+@pytest.mark.parametrize("mix", [_added_by_hand, _conflict_of_both, _octopus])
+def test_a_merge_authoring_a_test_and_source_is_refused_until_its_printed_redo(
+    root: Path, mix: Callable[[Path, Path], None]
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    mix(task, job)
+    before = git(job, "rev-parse", "HEAD")
+
+    refused = run(root, "merge", str(task))
+
+    assert refused.returncode == 1 and git(job, "rev-parse", "HEAD") == before
+    tip = before.strip()
+    assert fixes(refused) == [f"fix: Agent action: {redo_act(task, tip, held=True)}"]
+    follow(root, task)
+    assert read_text(job / "tests/test_a.py") == read_text(job / "src/a.py") == "x = 3\n"
+
+
+def test_a_redone_base_merge_keeps_out_what_the_base_reverted_since(root: Path) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _base_merge_of_both(task, job)
+    _revert(job)
+    tip = git(job, "rev-parse", "HEAD").strip()
+
+    printed = follow(root, task)
+
+    assert printed[1:] == [
+        f"fix: Agent action: run {base_merge_act(task, f'wt/{NEW_JOB}')}, then rerun "
+        f"`{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', str(task))}`",
+        f"fix: Agent action: {redo_act(task, tip, held=True)}",
+    ]
+    assert read_text(job / "src/a.py") == "x = 3\n" and not (job / "src/reverted.py").exists()
+
+
+def _sibling_lands(root: Path) -> None:
+    """A second task of the job adds `src/sibling.py` and lands it."""
+    sibling = open_tree(root, f"{NEW_TASK[:-1]}2")
+    _step(sibling, "feat(J1.T2): sibling", {"src/sibling.py": "x = 1\n"})
+    landed = run(root, "merge", str(sibling))
+    assert landed.returncode == 0, landed.stderr
+
+
+@pytest.mark.parametrize(
+    ("behind", "before"),
+    [(False, "reset"), (True, "merge"), (True, "reset")],
+    ids=["held-before-the-reset", "behind-before-the-merge", "behind-between-merge-and-reset"],
+)
+def test_a_sibling_landing_before_the_redo_runs_keeps_its_file(
+    root: Path, behind: bool, before: str
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _added_by_hand(task, job)
+    verb, target = "merge", task
+    if behind:  # the job moved past the task, and the work branch past the release tree
+        _step(job, "feat(J1.T2): later", {"src/later.py": "x = 1\n"})
+        commit(root / "repos/r", "src/w.py")
+        verb, target = "sync", root / RC_TREE
+
+    [fix] = fixes(run(root, verb, str(target)))
+
+    for line in re.findall(r"`(git [^`]+)`", fix):
+        if f" {before} " in line:
+            _sibling_lands(root)
+        run_bash(line, cwd=root, check=True)
+    redo_commits(task)
+    follow(root, task)
+    assert (job / "src/sibling.py").is_file() and read_text(job / "src/a.py") == "x = 3\n"
+
+
+def test_a_source_only_merge_whose_base_merge_conflicts_in_both_kinds_still_lands(
+    root: Path,
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _kinds(task, "x = 1\n")
+    _on(task, "side", lambda: _step(task, "feat: side", {"src/side.py": "x = 1\n"}))
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _merge(task, "side")
+    _step(task, "Merge branch 'side'", {"src/hand.py": "x = 1\n"})
+    _step(job, "test(J1.T2): theirs", {"tests/test_a.py": "x = 2\n"})
+    _step(job, "feat(J1.T2): theirs", {"src/a.py": "x = 2\n"})
+
+    follow(root, task, "sync")
+
+    assert (job / "src/hand.py").is_file() and read_text(job / "src/a.py") == "x = 3\n"
+
+
+def _clean_base_merge(task: Path, job: Path) -> None:
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _kinds(job, "x = 2\n")
+    git(task, "merge", "-q", "--no-edit", git(job, "rev-parse", "HEAD").strip())
+
+
+def _base_merge_resolving_a_test(task: Path, job: Path) -> None:
+    _step(task, "test(J1.T1): mine", {"tests/test_a.py": "x = 1\n"})
+    _step(job, "test(J1.T2): theirs", {"tests/test_a.py": "x = 2\n"})
+    _merge(task, git(job, "rev-parse", "HEAD").strip())
+    _step(task, "Merge the job", {"tests/test_a.py": "x = 3\n"})
+
+
+def _source_under_a_test_subject(task: Path, job: Path) -> None:
+    _on(task, "side", lambda: _step(task, "feat: side", {"src/side.py": "x = 1\n"}))
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _merge(task, "side")
+    _step(task, "test(J1.T1): merge", {"src/hand.py": "x = 1\n"})
+
+
+@pytest.mark.parametrize(
+    "one_kind", [_clean_base_merge, _base_merge_resolving_a_test, _source_under_a_test_subject]
+)
+def test_a_merge_authoring_at_most_one_kind_lands(
+    root: Path, one_kind: Callable[[Path, Path], None]
+) -> None:
+    task = open_tree(root, NEW_TASK)
+    one_kind(task, root / TREE)
+
+    landed = run(root, "merge", str(task))
+
+    assert landed.returncode == 0, landed.stderr
+
+
+@pytest.fixture
+def old_git(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A git before 2.36 first on PATH: it refuses `--remerge-diff`."""
+    real = shutil.which("git")
+    source = f"""#!python
+import subprocess, sys
+if "--remerge-diff" in sys.argv:
+    print("fatal: unrecognized argument: --remerge-diff", file=sys.stderr)
+    sys.exit(128)
+sys.exit(subprocess.call([{real!r}, *sys.argv[1:]]))
+"""
+    stub_cli(shim := root.parent / "shim", "git", source)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(shim), os.environ["PATH"]]))
+
+
+@pytest.mark.usefixtures("old_git")
+def test_ordinary_commits_sync_and_merge_on_a_git_without_remerge_diff(root: Path) -> None:
+    task = open_tree(root, NEW_TASK)
+    _kinds(task, "x = 1\n")
+    _step(root / TREE, "feat: moves", {"src/moved.py": "x = 1\n"})
+
+    synced, merged = run(root, "sync", str(task)), run(root, "merge", str(task))
+
+    assert synced.returncode == 0, synced.stderr
+    assert merged.returncode == 0, merged.stderr
+
+
+@pytest.mark.usefixtures("old_git")
+@pytest.mark.parametrize("verb", ["sync", "merge"])
+def test_a_merge_is_refused_with_a_redo_that_works_on_a_git_without_remerge_diff(
+    root: Path, verb: str
+) -> None:
+    job = root / TREE
+    task = open_tree(root, NEW_TASK)
+    _step(task, "feat: own", {"src/own.py": "x = 1\n"})
+    _step(job, "feat(J1.T2): theirs", {"src/reverted.py": "x = 1\n"})
+    git(task, "merge", "-q", "--no-edit", git(job, "rev-parse", "HEAD").strip())
+    _revert(job)
+    tip = git(job, "rev-parse", "HEAD").strip()
+
+    printed = follow(root, task, verb)
+
+    assert printed[-2:] == [
+        f"fix: Agent action: run {base_merge_act(task, f'wt/{NEW_JOB}')}, then rerun "
+        f"`{inline(*cli_argv(venv_dir(root)), 'worktree', 'sync', str(task))}`",
+        f"fix: Agent action: {redo_act(task, tip, held=True)}",
+    ]
+    assert (job / "src/own.py").is_file() and not (job / "src/reverted.py").exists()
 
 
 def test_a_repo_without_a_tests_declaration_lands_a_source_only_task(root: Path) -> None:
@@ -1233,34 +1562,28 @@ def test_an_uncommitted_edit_clears_nothing_and_the_refusal_prints_one_fix(root:
     assert git(task, "status", "--porcelain").split() == ["M", "tests/test_a.py"]
 
 
-@pytest.mark.parametrize("kind", ["job", "rc"])
-def test_main_and_rc_merges_run_no_denylist_scan(root: Path, kind: str) -> None:
+@pytest.mark.parametrize("kind", ["job", "rc", "hotfix", "backlog", "change"])
+def test_every_tree_kind_is_refused_for_a_denylisted_literal(root: Path, kind: str) -> None:
     address = ".".join(["8"] * 4)
     _real_denylist_gate(root)
     if kind == "rc":  # the release tree lands on the repo, with no open job under it
         git(root / "repos/r", "worktree", "remove", "-f", "-f", str(root / TREE))
-    tree, name = (root / TREE, NEW_JOB) if kind == "job" else (root / RC_TREE, RC)
-    approve(root, commit(tree, "src/a.py", f"HOST = '{address}'\n"), name=name)
-
-    landed = run(root, "merge", str(tree))
-
-    assert landed.returncode == 0, landed.stderr
-
-
-@pytest.mark.parametrize("kind", ["hotfix", "backlog"])
-def test_every_tree_kind_is_refused_for_a_denylisted_literal(root: Path, kind: str) -> None:
-    address = ".".join(["8"] * 4)
-    _real_denylist_gate(root)
     tree = {
+        "job": lambda: root / TREE,
+        "rc": lambda: root / RC_TREE,
         "hotfix": lambda: _hotfix(root),
         "backlog": lambda: open_tree(root, BACKLOG),
+        "change": lambda: open_tree(root, CHANGE),
     }[kind]()
     rel = "specs/a.md" if kind == "backlog" else "src/a.py"
-    commit(tree, rel, f"HOST {address}\n")
+    sha = commit(tree, rel, f"HOST {address}\n")
+    if kind in ("job", "rc"):
+        approve(root, sha, name=NEW_JOB if kind == "job" else RC)
 
     refused = run(root, "merge", str(tree))
 
     assert refused.returncode == 1
+    assert git(tree, "rev-parse", "HEAD").strip() == sha  # nothing merged, the tree stands
     shown = refused.stdout + refused.stderr
     assert rel in shown and address not in shown
     assert len(fixes(refused)) == 1
@@ -1478,7 +1801,7 @@ def test_an_unbalanced_quote_in_a_declared_line_is_one_refusal_with_one_fix(tmp_
     assert "\n" not in refused.value.fix
 
 
-def test_a_task_merge_reads_the_gitflow_once(root: Path, tmp_path: Path) -> None:
+def test_a_task_merge_reads_no_gitflow(root: Path, tmp_path: Path) -> None:
     reads = tmp_path / "reads.log"
     patch_cli(
         root,
@@ -1486,4 +1809,12 @@ def test_a_task_merge_reads_the_gitflow_once(root: Path, tmp_path: Path) -> None
         f'if args[:2] == ["context", "list"]:\n    open({str(reads)!r}, "a").write("x")\n',
     )
     land(root, "src/a.py")
-    assert reads.read_text() == "x"
+    assert not reads.exists()
+
+
+def test_clean_drops_an_empty_hotfix_tree_already_open(root: Path) -> None:
+    tree = _hotfix(root)
+    cleaned = run(root, "clean", str(tree))
+    assert cleaned.returncode == 0, cleaned.stderr
+    assert not tree.exists()
+    assert git(root / "repos/r", "branch", "--list", f"wt/{HOTFIX}") == ""

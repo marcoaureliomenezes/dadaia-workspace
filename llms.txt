@@ -4,7 +4,7 @@
 
 ## What it is
 
-- [README](README.md): one workspace folder, projects in repos inside it, governance outside every repo; the unit is the context (main repo + associated repos); documents are the lifecycle; boundaries are mechanical.
+- [README](README.md): one workspace folder, projects in repos inside it, governance outside every repo; the unit is the context (main repo + associated repos); documents are the lifecycle; boundaries are mechanical where a program can hold them, law elsewhere.
 
 ## Install
 
@@ -22,7 +22,7 @@
 - [Concepts](docs/concepts.md): the vocabulary — context, release, candidate, gate, memory, ledgers, audits.
 - [Distribution](docs/distribution.md): the publication channels and what each carries.
 - [Getting started](docs/getting-started.md): the longer walkthrough behind the quickstart.
-- [Memory catalog](specs/memory/product/index.md): every product atom, its `tldr` and its path.
+- [Product photo page](specs/memory/product/index.md): what the product is, one line per capability with its entry point and atom path, the tech, the known limits and the standing product decisions.
 - [Source repository](https://github.com/marcoaureliomenezes/dadaia-workspace): issues, releases and the full specs tree.
 
 ## The docs

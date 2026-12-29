@@ -1,6 +1,7 @@
 """The guard runner: every sibling module's ``CHECKS`` over the tree, or over its plants.
 
 ``python scripts/guards/run.py`` runs each check on the checkout and exits 1 on any red;
+check ids as arguments narrow either run to those checks, and an unknown id exits 2;
 ``--planted`` runs each check over its module's ``CONTROL`` (a healthy tree whose only
 violations sit in an untracked, gitignored file), where green is required, and over every
 planted violation in a temp git tree, where red on the row's own sub-rule is required.
@@ -165,9 +166,11 @@ def checks(mods: list[Any]) -> Iterator[tuple[str, Check]]:
         yield from mod.CHECKS.items()
 
 
-def run_tree(mods: list[Any]) -> int:
+def run_tree(mods: list[Any], ids: list[str]) -> int:
     tree, red = Tree(ROOT, mods), 0
     for cid, (fn, _) in checks(mods):
+        if ids and cid not in ids:
+            continue
         violations = fn(tree)
         red += bool(violations)
         print(f"{'FAIL' if violations else 'PASS'} {cid}")
@@ -186,12 +189,14 @@ def _judge(mods: list[Any], fn: Callable[[Tree], list[str]], plant: Plant) -> li
         return fn(Tree(root, mods, session or {}))
 
 
-def run_planted(mods: list[Any]) -> int:
+def run_planted(mods: list[Any], ids: list[str]) -> int:
     """Each module's ``CONTROL`` must leave every check green; each plant must turn its
     check red on the sub-rule the row names; a ``#suffix`` on a row names a variant of it."""
     missed = 0
     for mod in mods:
         for cid, (fn, plants) in mod.CHECKS.items():
+            if ids and cid not in ids:
+                continue
             noise = _judge(mods, fn, mod.CONTROL)
             missed += bool(noise)
             print(f"{'NOISY' if noise else 'GREEN'} {cid} [control]: {(noise or [''])[0]}")
@@ -204,7 +209,15 @@ def run_planted(mods: list[Any]) -> int:
 
 def main(argv: list[str]) -> int:
     mods = modules()
-    return run_planted(mods) if "--planted" in argv else run_tree(mods)
+    ids = [a for a in argv if a != "--planted"]
+    known = [cid for cid, _ in checks(mods)]
+    if unknown := [i for i in ids if i not in known]:
+        print(
+            f"unknown check {', '.join(map(repr, unknown))}; known: {', '.join(known)}",
+            file=sys.stderr,
+        )
+        return 2
+    return (run_planted if "--planted" in argv else run_tree)(mods, ids)
 
 
 if __name__ == "__main__":

@@ -15,8 +15,7 @@ import dadaia_workspace
 from dadaia_workspace.cli.main import app
 from dadaia_workspace.core.cli_line import fix_line
 from dadaia_workspace.infrastructure import ledger_scripts
-from tests.fixtures.stores import fake_venv
-from tests.helpers.oslib import make_executable, run, write_text
+from tests.helpers.oslib import write_text
 
 _STUB = "import json, sys\nprint(json.dumps(sys.argv[1:]))\nsys.exit(3)\n"
 
@@ -89,46 +88,3 @@ def test_outside_any_workspace_the_missing_script_names_the_init_act(
         "fix: Agent action: run `uvx dadaia-workspace init` with the workspace's directory as its first argument"
         in result.output
     )
-
-
-@pytest.mark.medium
-def test_a_runner_that_lags_the_hook_still_creates_a_wt_branch(
-    workspace: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The BLOCK's fix line is `worktree new`: the forwarder marks the run, whatever the projected runner does."""
-    monkeypatch.delenv("DADAIA_WT", raising=False)
-    fake_venv(workspace, pth=True)
-    repo = workspace / "repo"
-    git = lambda *a: run(["git", "-C", str(repo), *a], check=True)  # noqa: E731
-    repo.mkdir()
-    git("init", "-q", "-b", "main")
-    git(
-        "-c",
-        "user.email=a@b.invalid",
-        "-c",
-        "user.name=n",
-        "commit",
-        "-q",
-        "--allow-empty",
-        "-m",
-        "i",
-    )
-    hook = repo / ".git" / "hooks" / "reference-transaction"
-    hook.write_bytes(
-        (
-            Path(dadaia_workspace.__file__).parent
-            / "public"
-            / "scripts"
-            / "reference-transaction.sh"
-        ).read_bytes()
-    )
-    make_executable(hook)
-    scripts = workspace / ".agents" / "skills" / "dd-gitflow-default" / "scripts"
-    scripts.mkdir(parents=True)
-    write_text(
-        scripts / "worktree.py",
-        f"import sys\nfrom subprocess import run\nsys.exit(run(['git', '-C', {str(repo)!r}, 'branch', 'wt/x']).returncode)\n",
-    )
-    result = CliRunner().invoke(app, ["worktree", "new", "repo", "x"])
-    assert result.exit_code == 0
-    assert "wt/x" in run(["git", "-C", str(repo), "branch"]).stdout

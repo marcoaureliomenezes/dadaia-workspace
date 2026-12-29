@@ -256,14 +256,23 @@ def test_baseline_adopts_origin_and_publishes_the_draft(
     assert then(repo, bare, seed_heads), _heads(bare)
 
 
-@pytest.mark.parametrize("seeded", [(), ("main",)], ids=["empty", "principal-only"])
-def test_every_publish_passes_the_shipped_pre_push_gate(env, tmp_path: Path, seeded) -> None:
+@pytest.mark.parametrize(
+    ("seeded", "flow"),
+    [
+        ((), ("main", "develop", "feature/")),
+        (("main",), ("main", "develop", "feature/")),
+        ((), ("trunk", "stage", "rel/")),
+    ],
+    ids=["empty", "principal-only", "empty-custom-gitflow"],
+)
+def test_every_publish_passes_the_shipped_pre_push_gate(env, tmp_path: Path, seeded, flow) -> None:
     """The real shipped pre-push gate (this interpreter's CLI) admits the first publish and
     the integration birth at the published principal."""
     svc, repo, bare = env
     if seeded:
         _seed(bare, tmp_path / "seed", *seeded)
     _clone_onboarded(bare, repo)
+    _draft(*flow)(repo)
     runner = tmp_path / ".dadaia" / ".venv" / "bin" / "dadaia"
     runner.parent.mkdir(parents=True)
     write_text(runner, f'#!/bin/sh\nexec "{sys.executable}" -m dadaia_workspace "$@"\n')
@@ -271,8 +280,9 @@ def test_every_publish_passes_the_shipped_pre_push_gate(env, tmp_path: Path, see
     hook = repo / ".git" / "hooks" / "pre-push"
     shutil.copyfile(workspace_layout.public_scripts_dir() / "pre-push-ci-gate.sh", hook)
     make_executable(hook)
-    assert svc.baseline("proj") == "feature/0.1.0"
-    assert {"main", "develop", "feature/0.1.0"} <= set(_heads(bare))
+    work = f"{flow[2]}0.1.0"
+    assert svc.baseline("proj") == work
+    assert {flow[0], flow[1], work} <= set(_heads(bare))
 
 
 @pytest.mark.parametrize("seeded", [(), ("main",)], ids=["empty", "principal-only"])
@@ -390,6 +400,32 @@ def test_the_principal_choice_renders_the_cli_words_inline(
 
     words = sentence(repo.parents[1], "specs", "init", "--context", "proj", "--principal")
     assert refused.value.fix.endswith(f"and run `{words}` with it")  # type: ignore[attr-defined]
+
+
+def test_baseline_with_no_git_identity_refuses_before_any_write(
+    env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HEAD stays on its branch and no ref moves, locally or on origin."""
+    write_text(tmp_path / "gitconfig", f"{GIT_QUIET_INCLUDE}[user]\n\tuseConfigOnly = true\n")
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.delenv(f"GIT_{role}_NAME", raising=False)
+        monkeypatch.delenv(f"GIT_{role}_EMAIL", raising=False)
+    svc, repo, bare = env
+    _seed(bare, tmp_path / "seed", "main", "develop")
+    _clone_onboarded(bare, repo, identity=False)
+    state = (("symbolic-ref", "HEAD"), ("for-each-ref",))
+    before, heads = [_git(repo, *a) for a in state], _heads(bare)
+    with pytest.raises(ContextStateError, match="git identity unknown"):
+        svc.baseline("proj")
+    assert [_git(repo, *a) for a in state] == before and _heads(bare) == heads
+
+
+def test_baseline_with_no_checkout_is_refused_with_the_context_alive_fix(env) -> None:
+    svc, repo, _bare = env
+    with pytest.raises(ContextStateError, match="no Git repository") as refused:
+        svc.baseline("proj")
+    fix = command(*cli_argv(venv_dir(repo.parents[1])), "context", "alive", "proj")
+    assert str(refused.value).endswith(fix)
 
 
 def test_a_never_onboarded_repo_is_refused_with_the_specs_init_fix(env, tmp_path: Path) -> None:

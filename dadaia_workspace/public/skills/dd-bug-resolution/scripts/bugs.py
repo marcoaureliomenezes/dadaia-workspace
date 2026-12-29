@@ -19,7 +19,7 @@ import _jsonl
 from _atomic import SymlinkRefusedError
 from _bugs_check import LEDGER, OPEN, STATUS_BY_VERB, check
 from _bugs_store import Refusal, archived_plain_ids, commit, history, read_records
-from _git import GitError, fix_commit, git, is_rebuild
+from _git import GitError, fix_commit, git
 from _platform import act, use_utf8_stdio
 from _refusal import report
 from _specs import context_repos, find_specs, refuse
@@ -84,33 +84,6 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _ordinal(n: int) -> str:
-    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
-
-
-def _due(
-    past: list[dict[str, Any]], fixed: dict[str, dict[str, str]], repo: Path
-) -> dict[str, list[str]]:
-    """The ONE REBUILD-due decider over *fixed* (`by_file`'s paths): each path with a child, a fix whose bug's `caused_by` names an earlier fix of the path and that lands after the path's last REBUILD (a commit holding a REBUILD fix line), -> the ids of those children and their causes. Fixes are ordered by *repo*'s log; a fix of another repo of the context sorts as the oldest."""
-    log = [
-        e.partition("\0")
-        for e in git(repo, "log", "--format=%x1e%H%x00%B", check=False).split("\x1e")[1:]
-    ]
-    age = {sha: len(log) - n for n, (sha, _, _) in enumerate(log)}
-    rebuilt = {sha for sha, _, message in log if is_rebuild(message)}
-    causes = {str(r["id"]): str(r.get("caused_by")) for r in past}
-    due: dict[str, list[str]] = {}
-    for path, fixes in fixed.items():
-        last = max((age.get(s, 0) for s in fixes.values() if s in rebuilt), default=-1)
-        kids = {
-            b for b, s in fixes.items()
-            if age.get(s, 0) > last and causes[b] in fixes and age.get(fixes[causes[b]], 0) < age.get(s, 0)
-        }  # fmt: skip
-        if kids:
-            due[path] = sorted(kids | {causes[b] for b in kids})
-    return due
-
-
 def _read(args: argparse.Namespace, specs: Path) -> int:
     records = read_records(specs / LEDGER)
     if args.verb == "stats":
@@ -131,23 +104,15 @@ def _stats(args: argparse.Namespace, records: list[dict[str, Any]], specs: Path)
     ):
         for value, count in sorted(Counter(values).items()):
             print(f"{label}:{value}\t{count}")
-    past = history(specs)
-    due = _due(past, wr.by_file(past, specs.parent), specs.parent)
-    for path, ids in due.items():
-        print(f"rebuild-due:{path}\t{','.join(ids)}")
     if args.closed_after or args.closed_until:
-        _closed_window(past, due, args.closed_after, args.closed_until)
+        _closed_window(history(specs), args.closed_after, args.closed_until)
 
 
-def _closed_window(
-    past: list[dict[str, Any]], due: dict[str, list[str]], after: str | None, until: str | None
-) -> None:
+def _closed_window(past: list[dict[str, Any]], after: str | None, until: str | None) -> None:
     closed = [r for r in past if str(r.get("closed_at") or "") > (after or "")
               and (not until or str(r["closed_at"]) <= until)]  # fmt: skip
-    shut = {str(r["id"]) for r in closed}
-    print(f"closed\t{len(shut)}")
+    print(f"closed\t{len({str(r['id']) for r in closed})}")
     print(f"fix-induced\t{sum(r.get('caused_by') not in (None, 'none') for r in closed)}")
-    print(f"rebuild-due\t{len(shut & {i for v in due.values() for i in v})}")
 
 
 def _archive(args: argparse.Namespace, specs: Path) -> int:
@@ -176,13 +141,9 @@ def _write(args: argparse.Namespace, specs: Path) -> int:
             ) from None
         past = history(specs)
         fixed = wr.by_file(past, specs.parent)
-        due = _due(past, fixed, specs.parent)
         for path in wr.named_paths(values["component"], tracked):
-            under = [m for p, m in fixed.items() if wr.under(p, path)]
-            for bug in sorted({i for m in under for i in m}):
+            for bug in sorted({i for p, m in fixed.items() if wr.under(p, path) for i in m}):
                 print(f"earlier bug on {path}: {bug}")
-            if any(wr.under(p, path) for p in due):
-                print(f"REBUILD due: {_ordinal(len({s for m in under for s in m.values()}) + 1)} bug on {path}")  # fmt: skip
         known = {str(r["id"]) for r in past}
         commit(
             ledger,
@@ -206,7 +167,7 @@ def _write(args: argparse.Namespace, specs: Path) -> int:
         if args.bug_id not in found:
             raise Refusal(
                 f"no commit of HEAD holds the line `fix(bugs): {args.bug_id} — …` or `refactor(bugs): {args.bug_id} — …`",
-                act("agent", f"commit the fix with the line `fix(bugs): {args.bug_id} — …` or `refactor(bugs): {args.bug_id} — REBUILD …` (`specs/bugs/AGENTS.md` §2 says which) in its message, then resolve again"),
+                act("agent", f"commit the fix with the line `fix(bugs): {args.bug_id} — …` or `refactor(bugs): {args.bug_id} — …` in its message, then resolve again"),
             )  # fmt: skip
         _, sha = found[args.bug_id]
         values["fix_sha"] = sha

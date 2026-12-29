@@ -67,7 +67,7 @@ def _interactive() -> bool:
 
 
 def _root(directory: str) -> Path:
-    """The seam is argv: the directory is a parameter, never resolved from cwd."""
+    """*directory* with ``~`` expanded and resolved; a relative one is under the cwd."""
     root = Path(directory).expanduser()
     return (Path.cwd() / root).resolve() if not root.is_absolute() else root.resolve()
 
@@ -185,9 +185,8 @@ def init(
 def _resolve(
     directory: str, harness: str, repo: str, associated: tuple[str, ...], from_: str
 ) -> tuple[InitPlan, Path, Artifact | None, tuple[str, ...]]:
-    """The plan, its root, the artifact and the harnesses to scaffold. Every refusal happens
-    BEFORE any output or filesystem write, so a rejected invocation leaves nothing behind (no
-    partial workspace, no leaked payload)."""
+    """The plan, its root, the artifact and the harnesses to scaffold. Its refusals happen
+    before any output or filesystem write."""
     if from_ and repo:
         fail(
             "--from restores an artifact's contexts; it cannot be combined with --repo.",

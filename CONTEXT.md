@@ -102,17 +102,9 @@ _Avoid_: "release" for one closed scope (that is a Candidate)
 One closed-scope SDD cycle inside the live Release, in `specs/releases/<v>/rc-<N>/`.
 _Avoid_: version (for the unit), sprint, "rc" as a branch name or a fixes-only round
 
-**As-is review**:
-The read-only reading of every unit a picked set touches, ending in the PLAN's one verdict per unit.
-_Avoid_: audit (the three-pillar review), inventory, survey
-
 **Memory drift**:
 A product atom whose sources changed while the atom was not reconciled. Always qualified.
 _Avoid_: stale memory, drift (bare)
-
-**Bug window**:
-The resolved fixes an rc's SPEC judges in its `## Bug window review`. It judges fixes and schedules no work.
-_Avoid_: wave, pile, cause group (retired)
 
 ## Output and doctor
 
@@ -131,11 +123,11 @@ The one symbol, command or file answering a question; every other reader consult
 _Avoid_: owner, source of truth (bare)
 
 **Job**:
-One measured feature in one `wt-main` worktree.
+One node of a candidate's graph, worked by one agent: a list of results.
 _Avoid_: CI job (a GitHub Actions job)
 
 **Task**:
-One exact `W:` set and AC; the unit of dispatch.
+One commit of a job's work.
 _Avoid_: ticket, story
 
 **Quarantine**:

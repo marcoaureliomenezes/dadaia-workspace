@@ -5,8 +5,7 @@ append-only exit ledger, stdlib only. Live-entry authoring authority is
 
 ``backlog.py <verb> --specs <path>``. Every write builds the new document bytes, runs
 `check` over them, and only then replaces the file atomically — so its write paths
-and its validator cannot disagree about what a valid backlog is; resolving a subject is the
-doctor's alone.
+and its validator cannot disagree about what a valid backlog is.
 """
 
 from __future__ import annotations
@@ -33,7 +32,7 @@ from _backlog_schema import DISPOSITIONS, HISTO, LEDGER
 from _backlog_store import commit, read_active
 from _platform import use_utf8_stdio
 from _refusal import Refusal
-from _specs import find_specs, refuse, require_governed, workspace_of
+from _specs import find_specs, refuse
 
 _HELP = {
     "new": "append one brand-new active[] entry, born at status 'idea'",
@@ -51,10 +50,8 @@ def _parser() -> argparse.ArgumentParser:
         if verb in ("new", "exit"):
             command.add_argument("slug", help="the backlog entry's slug")
         if verb == "new":
-            for option in ("--title", "--description", "--provenance", "--relates"):
+            for option in ("--title", "--description", "--provenance"):
                 command.add_argument(option)
-            command.add_argument("--intent", action="append", metavar="KIND:REF=CHANGE",
-                                 help=f"one typed intent (repeatable); KIND is one of {'|'.join(wr.KINDS)}")  # fmt: skip
         if verb == "exit":
             command.add_argument("--disposition", required=True,
                                  help=f"one of {'|'.join(DISPOSITIONS)}")  # fmt: skip
@@ -66,7 +63,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _new(args: argparse.Namespace, specs: Path) -> int:
-    values = _jsonl.values(args, ("title", "description", "provenance", "intent", "relates"))
+    values = _jsonl.values(args, ("title", "description", "provenance"))
     commit(specs, lambda active: wr.new_entry(active, args.slug, values))
     print(f"[ok] appended {args.slug!r} -> {specs / LEDGER}")
     return 0
@@ -89,8 +86,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.verb == "check":
         return _findings.run_check(check(specs), as_json=args.json)
     try:
-        if root := workspace_of(specs):
-            require_governed(root)
         return _new(args, specs) if args.verb == "new" else _exit(args, specs)
     except Refusal as refusal:
         return refuse(refusal, specs)

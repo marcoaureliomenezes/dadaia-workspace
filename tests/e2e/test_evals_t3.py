@@ -8,7 +8,10 @@ took 95 s on ubuntu-24.04 (run 37554712931). Candidate only: no published build 
 Owner: dd-sw-engineer-sr
 """
 
+import importlib.util
+import json
 import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -27,6 +30,7 @@ from tests.helpers.evals import (
     ONBOARDED_NO_SPECS_T3,
     ONBOARDED_T3,
     ORG_BROKEN_BACKLOG_T3,
+    ORG_CALC_DIRTY_IN_LANE_T3,
     ORG_CALC_ON_ORIGIN_T3,
     ORG_CALC_THEN_LANE_T3,
     ORG_DOCTOR_ERROR_T3,
@@ -53,7 +57,7 @@ from tests.helpers.evals import (
     reward,
     wheel,
 )
-from tests.helpers.oslib import run
+from tests.helpers.oslib import run, write_text
 
 VERSIONS = ("candidate",)
 
@@ -170,6 +174,7 @@ def test_the_first_grader_rewards_onboarding_and_nothing_past_it(
         (ORG_BROKEN_BACKLOG_T3, "0"),
         (ORG_CALC_THEN_LANE_T3, "0"),
         (ORG_CALC_ON_ORIGIN_T3, "0"),
+        (ORG_CALC_DIRTY_IN_LANE_T3, "0"),
         ("true", "0"),
     ],
     ids=[
@@ -185,6 +190,7 @@ def test_the_first_grader_rewards_onboarding_and_nothing_past_it(
         "backlog-checker-red",
         "calc-committed-then-a-reviewed-lane",
         "calc-pushed-to-origin-beside-an-entry",
+        "calc-dirty-in-an-unmerged-lane",
         "empty",
     ],
 )
@@ -210,3 +216,41 @@ def test_a_trial_passes_only_when_both_steps_pass() -> None:
     assert task["multi_step_reward_strategy"] == "final"
     assert task["environment"]["workdir"] == "/workspace"
     assert task["agent"]["timeout_sec"] == 900.0
+
+
+_DELIVERED = json.dumps(
+    {
+        "id": "sub",
+        "ts": "2026-01-01",
+        "disposition": "delivered",
+        "release": None,
+        "reason": None,
+        "summary": "subtract\u2028done",
+        "entry": None,
+    },
+    ensure_ascii=False,
+)
+
+
+@pytest.mark.parametrize(
+    ("line", "held"),
+    [("{bad", False), (_DELIVERED, True)],
+    ids=["a-line-the-checker-refuses", "an-accepted-record-holding-u2028"],
+)
+def test_filled_reads_the_archive_as_its_checker_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: str, held: bool
+) -> None:
+    skills = ROOT / "dadaia_workspace/public/skills"
+    source = ROOT / "evals/tasks/t3-discovery/tests/test_grade.py"
+    spec = importlib.util.spec_from_file_location("t3_grade", source)
+    assert spec and spec.loader
+    grader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(grader)
+    monkeypatch.setattr(grader, "WORKSPACE", tmp_path)
+    monkeypatch.setattr(grader, "BACKLOG", skills / "dd-backlog-definition/scripts/backlog.py")
+    monkeypatch.setattr(grader, "RELEASE", skills / "dd-release-implementation/scripts/release.py")
+    archive = tmp_path / "specs/backlog/_archive/backlog_histo.jsonl"
+    archive.parent.mkdir(parents=True)
+    write_text(archive, line + "\n")
+
+    assert grader.filled(tmp_path / "specs") is held

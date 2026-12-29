@@ -45,68 +45,27 @@
         },
         "status": {
           "type": "string",
-          "description": "Live-stage token, lowercase; 'idea' is exempt from intents. A terminal word belongs to a backlog_histo.jsonl record, never to a live entry (backlog.py check).",
+          "description": "Live-stage token, lowercase. A terminal word belongs to a backlog_histo.jsonl record, never to a live entry (backlog.py check).",
           "pattern": "^[a-z][a-z0-9-]*$"
         },
         "description": {
           "type": "string",
           "minLength": 1,
-          "description": "One-paragraph description of the need — the retired '**Description:**' bullet."
+          "description": "The need in at most three lines."
         },
         "provenance": {
           "type": "string",
           "minLength": 1,
-          "description": "Where this entry came from (operator request, or an intake-report item id + approval date) — the retired '**Provenance:**' bullet."
+          "description": "Where this entry came from: the operator's demand, or the line a review or an implementation names."
         },
         "intents": {
           "type": "array",
-          "description": "Optional typed intents[]: each binds one change to one canonical subject anchor. Required once 'status' is past 'idea' (backlog.py check, LEDGER-BACKLOG-SCHEMA); absent or empty is valid at 'idea'.",
-          "items": { "$ref": "#/$defs/intent" }
+          "description": "Read by nothing; an entry that carries it stays valid."
         },
         "relates": {
           "type": "array",
-          "description": "The live entries this one was judged to update, obsolete or relate to at birth, empty for none; absent when the backlog was empty.",
+          "description": "Read by nothing; an entry that carries it stays valid.",
           "items": { "$ref": "#/$defs/slug" }
-        }
-      }
-    },
-    "intent": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["subject", "change"],
-      "if": { "properties": { "subject": { "properties": { "kind": { "const": "code" } } } } },
-      "then": { "properties": { "subject": { "properties": { "ref": {
-        "pattern": "^(?!\\s*[/~]|\\s*[A-Za-z]:[\\\\/])(?!(?:[^#]*/)?\\.\\.[/#])[^#]*[^#\\s][^#]*(?:#[^#]*[^#\\s][^#]*)?$",
-        "description": "kind=code: a repo-relative tracked path, any language, '#word' optional — never absolute, '~', a drive or a '..' segment (a committed backlog carries no operator-local path)."
-      } } } } },
-      "properties": {
-        "subject": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "ref"],
-          "properties": {
-            "kind": {
-              "type": "string",
-              "enum": ["code", "doc", "invariant", "catalog"],
-              "description": "The registry source class this subject ref resolves against (dadaia_workspace.core.models.backlog.SubjectKind)."
-            },
-            "ref": {
-              "type": "string",
-              "pattern": "\\S",
-              "description": "The typed reference itself — a repo-relative 'path[#word]' for kind=code (the 'then' rule above), a catalog.json feature slug for kind=catalog, a SPEC-DOC id or memory heading anchor for kind=doc, an INV-* id for kind=invariant."
-            },
-            "surface": {
-              "type": "string",
-              "enum": ["existing", "new"],
-              "default": "existing",
-              "description": "'existing' (default) — ref must resolve to a live registry anchor. 'new' — this item INTRODUCES the surface; bound by declared identity, never forced onto an unrelated existing anchor."
-            }
-          }
-        },
-        "change": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "Human-readable delta this item proposes for the bound subject."
         }
       }
     }
