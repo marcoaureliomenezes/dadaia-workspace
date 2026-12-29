@@ -1,8 +1,8 @@
-"""Exit 1 when a path is missing or a file under the given paths holds a needle: a value of
-$SCAN_SECRET (each string leaf when it parses as JSON, else the whole value), a token or key
-shape, a GitHub token, a bearer value, a JWT, a creator id, or a value assigned to a variable or
-JSON key named for a secret, in any case. A
-JSON or JSON Lines file is also read with its strings decoded. Prints the file path only."""
+"""Exit 1 when a path is missing or a file under the given paths holds a value of $SCAN_SECRET
+(each string leaf when it parses as JSON, else the whole value). Delete every other file that
+holds a token or key shape, a GitHub token, a bearer value, a JWT, a creator id, or a value
+assigned to a variable or JSON key named for a secret, in any case; that alone exits 0. A JSON or
+JSON Lines file is also read with its strings decoded. Prints file paths only."""
 
 import contextlib
 import json
@@ -65,18 +65,20 @@ def main(paths):
     if missing := [p for p in paths if not Path(p).exists()]:
         print(f"no such path: {missing}")
         return 1
-    needles = [re.escape(n) for n in _needles(os.environ.get("SCAN_SECRET", ""))]
-    pattern = re.compile("|".join(SHAPES + needles))
+    needles = _needles(os.environ.get("SCAN_SECRET", ""))
+    shapes = re.compile("|".join(SHAPES))
     roots = map(Path, paths)
     files = [f for p in roots for f in ([p] if p.is_file() else p.rglob("*")) if f.is_file()]
-    hits = [
-        f
-        for f in files
-        if pattern.search(_haystack(f.read_text(encoding="utf-8", errors="replace")))
-    ]
-    for f in hits:
-        print(f"secret found: {f}")  # the path only, never the match
-    return 1 if hits else 0
+    code = 0
+    for f in files:
+        text = _haystack(f.read_text(encoding="utf-8", errors="replace"))
+        if any(n in text for n in needles):
+            print(f"secret found: {f}")  # the path only, never the match
+            code = 1
+        elif shapes.search(text):
+            f.unlink()
+            print(f"withheld: {f}")
+    return code
 
 
 if __name__ == "__main__":
