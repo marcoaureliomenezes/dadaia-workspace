@@ -355,6 +355,47 @@ def test_a_backlog_tree_takes_the_principals_side_of_a_conflict(root: Path) -> N
     assert read_text(repo / "ver") == "1\n"
 
 
+def test_a_git_without_merge_tree_options_still_lands_a_clean_merge_of_the_principal(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A git that refuses `merge-tree -X` judges the plain merge: a clean one lands, a conflict is
+    code whichever side the lane took."""
+    real = shutil.which("git")
+    source = f"""#!python
+import subprocess, sys
+if "merge-tree" in sys.argv and "-X" in sys.argv:
+    print("error: unknown switch `X'", file=sys.stderr)
+    sys.exit(129)
+sys.exit(subprocess.call([{real!r}, *sys.argv[1:]]))
+"""
+    stub_cli(shim := root.parent / "shim", "git", source)
+    monkeypatch.setenv("PATH", os.pathsep.join([str(shim), os.environ["PATH"]]))
+    repo = root / "repos/r"
+    commit(repo, "ver", "0\n")
+    git(repo, "branch", "trunk")
+    git(repo, "checkout", "-q", "trunk")
+    commit(repo, "release.json", "0.5.0\n")
+    git(repo, "checkout", "-q", "feature/0.5.0")
+
+    tree = open_tree(root, BACKLOG)
+    git(tree, "merge", "-q", "--no-ff", "-m", "merge trunk", "trunk")
+    approve(root, git(tree, "rev-parse", "HEAD").strip())
+    landed = run(root, "merge", str(tree))
+    assert landed.returncode == 0, landed.stderr
+    assert read_text(repo / "release.json") == "0.5.0\n"
+
+    commit(repo, "ver", "1rc1\n")
+    git(repo, "checkout", "-q", "trunk")
+    commit(repo, "ver", "1\n")
+    git(repo, "checkout", "-q", "feature/0.5.0")
+    tree = open_tree(root, "0.5.0/wt-backlog-y")
+    with pytest.raises(subprocess.CalledProcessError):
+        git(tree, "merge", "-q", "--no-ff", "trunk")
+    commit(tree, "ver", "1\n")
+    approve(root, git(tree, "rev-parse", "HEAD").strip(), name="0.5.0/wt-backlog-y")
+    assert "ver is code" in run(root, "merge", str(tree)).stderr
+
+
 def test_a_ledger_only_backlog_tree_lands_with_no_verdict(root: Path) -> None:
     repo, tree = root / "repos/r", open_tree(root, BACKLOG)
     commit(tree, "specs/backlog/notes.md")
