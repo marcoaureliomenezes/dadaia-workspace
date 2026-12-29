@@ -329,9 +329,9 @@ def test_a_backlog_tree_lands_the_paths_merging_the_principal_yields(root: Path)
     assert "ver is code" in run(root, "merge", str(tree)).stderr
 
 
-def test_a_backlog_tree_takes_the_principals_side_of_a_conflict(root: Path) -> None:
-    """Where the work branch and the principal changed one line, merging the principal yields the
-    principal's side; any other content of that line is code."""
+def test_a_backlog_tree_is_refused_the_principals_side_of_a_conflict(root: Path) -> None:
+    """Where the work branch and the principal changed one line, neither the principal's side nor
+    any other new content of that line lands: it is code."""
     repo = root / "repos/r"
     commit(repo, "ver", "0\n")
     git(repo, "branch", "trunk")
@@ -350,21 +350,20 @@ def test_a_backlog_tree_takes_the_principals_side_of_a_conflict(root: Path) -> N
         return run(root, "merge", str(tree))
 
     assert "ver is code" in resolved("0.5.0/wt-backlog-y", "2\n").stderr
-    landed = resolved(BACKLOG, "1\n")
-    assert landed.returncode == 0, landed.stderr
-    assert read_text(repo / "ver") == "1\n"
+    assert "ver is code" in resolved(BACKLOG, "1\n").stderr
+    assert read_text(repo / "ver") == "1rc1\n"
 
 
 def test_a_git_without_merge_tree_options_still_lands_a_clean_merge_of_the_principal(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A git that refuses `merge-tree -X` judges the plain merge: a clean one lands, a conflict is
+    """A git that refuses `merge-tree --merge-base` judges the plain merge: a clean one lands, a conflict is
     code whichever side the lane took."""
     real = shutil.which("git")
     source = f"""#!python
 import subprocess, sys
-if "merge-tree" in sys.argv and "-X" in sys.argv:
-    print("error: unknown switch `X'", file=sys.stderr)
+if "merge-tree" in sys.argv and any(a.startswith("--merge-base") for a in sys.argv):
+    print("error: unknown option `merge-base'", file=sys.stderr)
     sys.exit(129)
 sys.exit(subprocess.call([{real!r}, *sys.argv[1:]]))
 """
@@ -394,6 +393,36 @@ sys.exit(subprocess.call([{real!r}, *sys.argv[1:]]))
     commit(tree, "ver", "1\n")
     approve(root, git(tree, "rev-parse", "HEAD").strip(), name="0.5.0/wt-backlog-y")
     assert "ver is code" in run(root, "merge", str(tree)).stderr
+
+
+def test_a_backlog_tree_merges_the_principal_from_the_squashed_promote(root: Path) -> None:
+    """A squash promote leaves git's merge base at the previous release: the lane's merge is judged
+    from the promote, so the release commit's line lands and the work branch's later change stays."""
+    repo = root / "repos/r"
+    commit(repo, "app", "a\nb\n")
+    commit(repo, "ver", "0\n")
+    git(repo, "branch", "trunk")
+    commit(repo, "app", "A\nb\n")
+    commit(repo, "ver", "1rc1\n")
+    git(repo, "checkout", "-q", "trunk")
+    git(repo, "merge", "-q", "--squash", "feature/0.5.0")
+    git(repo, "commit", "-qm", "promote")
+    commit(repo, "ver", "1\n")  # the release commit
+    git(repo, "checkout", "-q", "feature/0.5.0")
+    commit(repo, "app", "A\nB\n")
+
+    tree = open_tree(root, "0.5.0/wt-backlog-y")
+    git(tree, "merge", "-q", "--no-ff", "-X", "theirs", "-m", "merge trunk", "trunk")
+    approve(root, git(tree, "rev-parse", "HEAD").strip(), name="0.5.0/wt-backlog-y")
+    assert "app is code" in run(root, "merge", str(tree)).stderr
+
+    tree = open_tree(root, BACKLOG)
+    git(tree, "merge", "-q", "--no-ff", "-s", "ours", "-m", "merge trunk", "trunk")
+    commit(tree, "ver", "1\n")
+    approve(root, git(tree, "rev-parse", "HEAD").strip())
+    landed = run(root, "merge", str(tree))
+    assert landed.returncode == 0, landed.stderr
+    assert (read_text(repo / "app"), read_text(repo / "ver")) == ("A\nB\n", "1\n")
 
 
 def test_a_ledger_only_backlog_tree_lands_with_no_verdict(root: Path) -> None:
