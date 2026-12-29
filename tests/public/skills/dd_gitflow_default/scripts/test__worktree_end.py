@@ -329,6 +329,32 @@ def test_a_backlog_tree_lands_the_paths_merging_the_principal_yields(root: Path)
     assert "ver is code" in run(root, "merge", str(tree)).stderr
 
 
+def test_a_backlog_tree_takes_the_principals_side_of_a_conflict(root: Path) -> None:
+    """Where the work branch and the principal changed one line, merging the principal yields the
+    principal's side; any other content of that line is code."""
+    repo = root / "repos/r"
+    commit(repo, "ver", "0\n")
+    git(repo, "branch", "trunk")
+    commit(repo, "ver", "1rc1\n")
+    git(repo, "checkout", "-q", "trunk")
+    commit(repo, "ver", "1\n")
+    git(repo, "checkout", "-q", "feature/0.5.0")
+
+    def resolved(name: str, content: str) -> subprocess.CompletedProcess[str]:
+        """Merge the principal in a new lane, resolve its conflict to *content*, land the lane."""
+        tree = open_tree(root, name)
+        with pytest.raises(subprocess.CalledProcessError):
+            git(tree, "merge", "-q", "--no-ff", "trunk")
+        commit(tree, "ver", content)
+        approve(root, git(tree, "rev-parse", "HEAD").strip(), name=name)
+        return run(root, "merge", str(tree))
+
+    assert "ver is code" in resolved("0.5.0/wt-backlog-y", "2\n").stderr
+    landed = resolved(BACKLOG, "1\n")
+    assert landed.returncode == 0, landed.stderr
+    assert read_text(repo / "ver") == "1\n"
+
+
 def test_a_ledger_only_backlog_tree_lands_with_no_verdict(root: Path) -> None:
     repo, tree = root / "repos/r", open_tree(root, BACKLOG)
     commit(tree, "specs/backlog/notes.md")
