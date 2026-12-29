@@ -47,40 +47,50 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
 @pytest.mark.parametrize(
     ("content", "name", "env", "expected"),
     [
-        (json.dumps({"t": _TOKEN}), "result.json", None, 0),
-        (b"\x00\xff" + _TOKEN.encode() + b"\x00", "blob.bin", None, 0),
-        ("log " + _TOKEN, "transcript.txt", None, 0),
-        ("x planted-fake-value x", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, 1),
-        ("nothing here", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, 0),
-        (json.dumps({"t": "x\n" + _TOKEN}), "result.json", None, 0),
+        (json.dumps({"t": _TOKEN}), "result.json", None, (0, False)),
+        (b"\x00\xff" + _TOKEN.encode() + b"\x00", "blob.bin", None, (0, False)),
+        ("log " + _TOKEN, "transcript.txt", None, (0, False)),
+        (
+            "x planted-fake-value x",
+            "transcript.txt",
+            {"SCAN_SECRET": "planted-fake-value"},
+            (1, True),
+        ),
+        ("nothing here", "transcript.txt", {"SCAN_SECRET": "planted-fake-value"}, (0, True)),
+        (json.dumps({"t": "x\n" + _TOKEN}), "result.json", None, (0, False)),
         (
             json.dumps({"out": f"HOME=/root\nCLAUDE_CODE_MESSAGING_TOKEN={_VALUE}\n"}),
             "t.json",
             None,
-            0,
+            (0, False),
         ),
-        (json.dumps({"MY_API_KEY": _VALUE}), "cfg.json", None, 0),
-        ("X_TOKEN=${{ secrets.X }}\nX_TOKEN=<token>\nX_TOKEN=***", "ci.txt", None, 0),
-        (json.dumps({"X_TOKEN": "<token>"}), "cfg.json", None, 0),
-        ("stderr: boom\n" + json.dumps({"t": "x\n" + _TOKEN}) + "\n{trunc", "t.jsonl", None, 0),
-        (f'GITHUB_TOKEN="{_VALUE}"', "env.txt", None, 0),
-        (f"API_KEY='{_VALUE}'", "env.txt", None, 0),
-        ('X_TOKEN="<token>"', "env.txt", None, 0),
+        (json.dumps({"MY_API_KEY": _VALUE}), "cfg.json", None, (0, False)),
+        ("X_TOKEN=${{ secrets.X }}\nX_TOKEN=<token>\nX_TOKEN=***", "ci.txt", None, (0, True)),
+        (json.dumps({"X_TOKEN": "<token>"}), "cfg.json", None, (0, True)),
+        (
+            "stderr: boom\n" + json.dumps({"t": "x\n" + _TOKEN}) + "\n{trunc",
+            "t.jsonl",
+            None,
+            (0, False),
+        ),
+        (f'GITHUB_TOKEN="{_VALUE}"', "env.txt", None, (0, False)),
+        (f"API_KEY='{_VALUE}'", "env.txt", None, (0, False)),
+        ('X_TOKEN="<token>"', "env.txt", None, (0, True)),
         (
             json.dumps({"t": "a\u2028b\n" + _TOKEN}, ensure_ascii=False) + "\n{}\n",
             "t.jsonl",
             None,
-            0,
+            (0, False),
         ),
-        *[("log " + "gh" + k + "_" + "A" * 36, "t.txt", None, 0) for k in "pousr"],
-        ("log " + _GITHUB_PAT, "t.txt", None, 0),
-        ("Authorization: " + _BEARER, "t.txt", None, 0),
-        ("authorization: " + _BEARER.lower(), "t.txt", None, 0),
-        (json.dumps({"access_token": _VALUE}), "cfg.json", None, 0),
-        (f"api_key={_VALUE}", "env.txt", None, 0),
-        (json.dumps({"input_tokens": 12, "max_tokens": 4096}), "usage.json", None, 0),
-        (json.dumps({"token_type": "bearer", "id": "i" * 24}), "cfg.json", None, 0),
-        ('Authorization: Bearer <token>\n{"access_token": "<token>"}', "t.txt", None, 0),
+        *[("log " + "gh" + k + "_" + "A" * 36, "t.txt", None, (0, False)) for k in "pousr"],
+        ("log " + _GITHUB_PAT, "t.txt", None, (0, False)),
+        ("Authorization: " + _BEARER, "t.txt", None, (0, False)),
+        ("authorization: " + _BEARER.lower(), "t.txt", None, (0, False)),
+        (json.dumps({"access_token": _VALUE}), "cfg.json", None, (0, False)),
+        (f"api_key={_VALUE}", "env.txt", None, (0, False)),
+        (json.dumps({"input_tokens": 12, "max_tokens": 4096}), "usage.json", None, (0, True)),
+        (json.dumps({"token_type": "bearer", "id": "i" * 24}), "cfg.json", None, (0, True)),
+        ('Authorization: Bearer <token>\n{"access_token": "<token>"}', "t.txt", None, (0, True)),
     ],
     ids=[
         "token-in-json",
@@ -114,9 +124,14 @@ def _scan(tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] |
     ],
 )
 def test_scan_exit_code(
-    tmp_path: Path, content: str | bytes, name: str, env: dict[str, str] | None, expected: int
+    tmp_path: Path,
+    content: str | bytes,
+    name: str,
+    env: dict[str, str] | None,
+    expected: tuple[int, bool],
 ) -> None:
-    assert _scan(tmp_path, content, name, env) == expected
+    code = _scan(tmp_path, content, name, env)
+    assert (code, (tmp_path / "jobs" / "trial" / name).exists()) == expected
 
 
 def test_scan_missing_path_is_red(tmp_path: Path) -> None:
