@@ -1,0 +1,22 @@
+{
+  "schema": "release-state-v1",
+  "release": "0.5.2",
+  "phase": "DEFINITION",
+  "defined": null,
+  "implemented": null,
+  "shipped": null,
+  "log": [
+    {
+      "ts": "2026-12-31T01:49:30Z",
+      "agent": "release.py new",
+      "kind": "note",
+      "text": "Release 0.5.2 born"
+    },
+    {
+      "ts": "2026-12-31T01:51:18Z",
+      "agent": "dd-product-engineer",
+      "kind": "note",
+      "text": "Scope: the upgrade path, so that a workspace and its projects born under an older published version reach the current one and the tool says what is still behind."
+    }
+  ]
+}

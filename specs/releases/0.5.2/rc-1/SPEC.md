@@ -1,0 +1,172 @@
+# SPEC — Release: 0.5.2
+
+**Status:** Draft
+**Release ID:** 0.5.2
+**Owner:** dd-product-engineer
+**Opened:** 2026-12-31
+**Origin:** backlog:doctor-lists-the-projects-behind,upgrade-test-from-a-published-version,harness-remove-verb,stored-verdicts-expire,memory-dead-path-check-false-positives
+
+Operator demand, 2026-12-30: "the evolution must carry a mechanism do adapt and equalized 1. the workspace itself", and the projects. His answers of 2026-12-31 picked the four mechanisms (FR1, FR5, FR6, FR7) and ruled three contract changes (FR2, FR3, FR4). FR2 and FR4 have no backlog entry: they enter as operator demand, recorded here.
+
+---
+
+## 1. Problem
+
+A user of 0.4.7 or 0.5.0 who upgrades gets a current workspace and projects left behind, and the tool does not say so. Measured on 2026-12-31:
+
+- 7 of this workspace's 8 projects were behind; the workspace scan listed none.
+- In five drill runs from the published 0.4.7 and 0.5.0 to 0.5.1, `specs init` committed only when it cut the work branch itself. With the branch present it left 9 modified files, uncommitted and unmentioned. With `develop` behind `main` it built an empty tree on a branch cut from `develop`, and the real one stayed on `main`.
+- `MEM-DRIFT-2` raised 6 false alarms in 4 projects over build output git ignores.
+- Six projects still carried the generated photo page, which every session loads; no command said so.
+- No verb takes a harness out. No stored verdict ever leaves: 1,210 files since 2026-10-21.
+- No test starts from a workspace a published version made.
+
+## 2. Measurable goals
+
+| goal | today | target | read from |
+|---|---|---|---|
+| projects behind that `dadaia doctor` names | 0 of 7 | all | AC1.1 |
+| drill cases that end committed, on the tree the doctor judged | 1 of 5 | 5 of 5 | AC2.5 |
+| false `MEM-DRIFT-2` lines over ignored paths | 6 | 0 | AC3.1 |
+| published versions an upgrade test starts from | 0 | 1 (0.5.0) | AC7.2 |
+| merged verdicts kept past 30 days | 881 files | 0 | AC6.1 |
+| lines added to the repo's `verify:` or steps to `ci.py job` | — | 0 | `git diff` at review |
+
+## 3. Out of scope
+
+- The contract breaks fixed in their own change trees: the no-op line of `specs upgrade`, `doctor --specs-dir` over a tree that is not canonical, the `tmp/` expiry unit, the unrecognised 0.4.7 law file.
+- The rest of `memory-dead-path-check-false-positives`: a path cited relative to a subfolder, and whether `memory.py check` stays. It gets its own backlog entry at the reconcile, before the picked one exits.
+- A `develop` that holds an older `specs/` than `main`: it holds the tree, so the work branch is still cut from it.
+- Comparing the running version with the manifest, `reconcile` refreshing repo hooks, migrating what 0.4.7 left, moving the specs law out of the repositories: each is a backlog entry.
+- Removing a harness from the user's home, or from another workspace.
+
+## 4. Requirements
+
+**Wave ranking:**
+
+1. Law, skills and dev loop: FR6.
+2. Shared foundation: FR1, whose decider the rest reads.
+3. Features: FR2, FR3, FR4, FR5.
+4. Promote-facing: FR7, last, because it runs the lines FR1 and FR2 print.
+
+FR1 starts after the `upgrade-noop` change tree is merged, FR6 after `tmp-expiry`. Every `fix:` line comes from the shared producer and prints real values.
+
+### FR1 — `dadaia doctor` lists the projects behind
+
+"Current" means: the stamp is the canonical version, and neither a migration step nor a doctor repair is pending. It is the answer on which `specs upgrade --dry-run` prints its no-op line, and one function gives it to both.
+
+- AC1.1 The `workspace` section prints one `SPECS-BEHIND warning` line per ALIVE context that is not current. It names the context and its state: `absent`, `foreign`, `upgradable`, `malformed`, `file`, or the canonical stamp with its number of pending repairs. With every project current it prints none. Test: integration, `tests/cli/commands/test_doctor.py`.
+- AC1.2 The line's fix is `fix: <cli> specs init --context <ctx>`; a foreign tree's adds `--replace-foreign`. A `malformed` or `file` tree, which `specs init` refuses, carries that state's own `Agent action:`. After the fix runs the line is gone; a law file the project edited never makes a tree "behind". Test: integration, the fix-line home `test_doctor__workspace_fix_lines_clear_their_finding.py`.
+- AC1.3 It covers every ALIVE context whatever `--context`, `--specs-dir` or the bind says. It never changes the exit code. It is absent from `--expired-only`, so a session start does not pay for it. `--redact` masks foreign names; `--json` carries the same finding. A context whose repo is not on disk is `INV-4`'s alone, and one unreadable tree never hides the others. `ONBOARDING` may name the same project. Test: integration, `test_doctor.py`.
+- AC1.4 Cost: at most 50 ms per context, read on this workspace before the merge and stated in the job's hand-back with the machine load. Read on 2026-12-31 (8 contexts, load 12 to 14): 14 to 19 ms per context and 0.12 s in all when only the rules that own a repair run; 29 to 957 ms per context and 1.9 to 2.4 s when all 16 run. A whole `doctor` took 4.7 s. Test: none, a clock assert is flaky.
+
+### FR2 — `specs init` always commits, on the tree that holds the specs
+
+- AC2.1 In a git repo the verb ends with the work branch checked out: cut when absent, switched to when present and not checked out. In a linked worktree it stays on the branch checked out there and commits on it, since git holds a branch in one tree only.
+- AC2.2 It then commits `specs/`, `specs-bkp/` and the repo's `AGENTS.md`, and prints `[committed] <branch>`. An uncommitted change already in those paths goes in the same commit; nothing outside them is staged or committed. With nothing to commit there is no commit and no such line. It never pushes. This holds for the scaffold, the upgrade and `--replace-foreign`.
+- AC2.3 When the repair leaves an error, the commit lands first; the verb then exits 1 with the `[refused]` line and its fix. After the error is fixed, a re-run commits the correction and exits 0.
+- AC2.4 The branch is cut from the first of these that holds `specs/`: `origin/<work>`, the integration branch (local, then `origin`), the checked-out commit. When none holds it, the present order stands. When the work branch exists without `specs/` and the checked-out commit holds it, the verb exits 1 with one `Agent action:` to merge that commit into the work branch, then rerun.
+- AC2.5 The five drill cases, each a row of one parametrized test: integration, `tests/cli/commands/test_specs.py`.
+
+| Case | Ends with |
+|---|---|
+| work branch present, stamp 13 | exit 0, one new commit, clean tree, the project's atom kept byte for byte |
+| only `main`, stamp 7 | exit 0, work branch cut from `main`, one commit, clean tree, atom kept |
+| `main` holds `specs/`, `develop` does not | exit 0, work branch cut from `main`'s commit, atom kept, stamp 14 |
+| an atom that fails `LINT-1` | exit 1, `[committed]` and `[refused]` with its fix both printed, clean tree |
+| the same tree, atom fixed, verb run again | exit 0, `[committed]`, clean tree |
+
+- AC2.6 A refusal leaves the files, the index and the checked-out branch as they were. That covers a malformed, non-directory or unconsented foreign tree, the missing-specs case of AC2.4, and a switch git refuses over uncommitted work; each prints one fix line. Test: integration, `test_specs.py`.
+
+### FR3 — `MEM-DRIFT-2` does not judge a path git ignores
+
+- AC3.1 A cited path that does not resolve is asked of the repo's git; an ignored one yields no finding. The answer is the same in a clean checkout and in a built one, and for `frontend/dist` as for `frontend/dist/` under the pattern `dist/`: git alone calls the first one not ignored while the folder is absent (run 2026-12-31). Test: integration, the module's test under `tests/features/specs/`.
+- AC3.2 Still a finding: a missing path git does not ignore, a tracked file deleted from disk even when a pattern matches it, a path that leaves the repo, a dead `dadaia` verb. Outside a git repo, or when git cannot answer, the rule is as today. Git is asked nothing when every cited path resolves. Test: same home.
+
+### FR4 — the doctor reports the generated photo page
+
+- AC4.1 A `memory/product/index.md` whose frontmatter title is `Product catalog` is a pending file of the onboarding step `first-pass`. The existing decider carries it: no new code, section or file read. `doctor` prints one `ONBOARDING info` line for the judged context, and the start of a bound session shows it too, until the page is rewritten. Test: integration, `tests/features/workspace/test_onboarding.py`.
+- AC4.2 When that page is the only pending file, the reason says that the page is the old generated catalogue, never that memory holds no audited content. The one fix is an `Agent action:` to open the first-pass lane, then rewrite that file in the shape of the scaffold's page. A rewritten page prints nothing. Test: same home.
+- AC4.3 The exit code does not change, and `doctor --specs-dir`, which prints no onboarding step, stays silent about it.
+
+### FR5 — `dadaia harness remove <name>`
+
+- AC5.1 The verb takes the name out of the roster, then runs the whole install, whose ledger prune deletes that harness's projections. After it, `harness list` does not show the name, no file the ledger recorded only for that harness is in the workspace, folders left empty are gone, `public doctor` exits 0, and every other harness's files are what a whole install writes. Output: one line naming the harness removed, then the install's `[prune]` and `[warn]` lines. Test: integration, `tests/cli/commands/test_harness.py`, over every registered harness.
+- AC5.2 Only the ledger decides what is deleted. A projected file edited by hand stays, with the existing `[warn]` line; a file the operator put in the harness's folder stays.
+- AC5.3 `.claude/settings.json` is shared with the operator. The library's hook entries and env keys leave it and everything else stays, whether or not he edited it since the last install; it is deleted only when nothing else is in it. Today's prune would delete it with his keys, because the ledger digests the merged file.
+- AC5.4 Removing `kimi-code` touches nothing in the user's Kimi home, which serves every workspace of that user; one line names the kept path.
+- AC5.5 Removing the last harness exits 1 and writes nothing, with one `fix: Agent action:` to add the harness that stays with `<cli> harness add`, then rerun the removal. An unknown name is the usage error `harness add` gives, exit 2. A registered name that is not in the roster exits 0 and changes no roster, so a removal cut short is finished by running it again.
+- AC5.6 `--help`, `docs/cli.md`, `llms-full.txt`, README, `docs/getting-started.md` and `dd-cli-library` name the verb. Test: the existing derived-docs contract test.
+
+### FR6 — a stored verdict expires after 30 days
+
+**The number.** The longest interval from an APPROVED verdict to the moment its reviewed commit reached the work branch is 525.5 hours, 21.9 days (a job approved 2026-11-14, landed 2026-12-06). 30 days is the first round figure above it, with 8 days to spare.
+
+Source: the 1,210 files of `.dadaia/states/verdicts/` against the `HEAD` reflog of each checkout under `repos/`, read on 2026-12-31 at 01:48Z. Of 881 APPROVED verdicts, 574 landed and give an interval, 254 name a commit that reached no work branch under that sha (rebased, superseded by a later round, or not merged), and 53 belong to a context whose repo is gone.
+
+| tree | landed | median | longest |
+|---|---|---|---|
+| lane or `wt-rc`, merged straight into the work branch | 410 | under 3 min | 11.7 h |
+| job, merged into its `wt-rc` first | 164 | 4.2 h | 525.5 h |
+
+A job's figure is an upper bound of verdict to merge: its own merge into the `wt-rc` was earlier, and that reflog left with the tree. It is the right bound here, because `verdict.py stats` reads the job verdicts until the candidate closes.
+
+- AC6.1 `.dadaia/states/verdicts/` has a 30-day expiry in the zone table, shown as a row of the projected `.dadaia/AGENTS.md`. The existing reaper takes an expired verdict in both lanes, session start included, by the file's own age. It holds it in `.dadaia/reaped/` for 7 days like an expired handoff, so the first run after an upgrade can be undone. A context's folder goes when all its verdicts went. No other member of `states/` ever expires. Test: integration, `tests/features/spec_context/`, and the zone tests of `tests/core/`.
+- AC6.2 **No age takes a verdict a tree still needs.** An expired verdict is neither reported nor taken while the branch its `scope` names exists in a repo of its context or has a pause bundle under `.dadaia/dist/`. `worktree merge` and `clean` delete that branch, so its existence is what "unmerged" means, and the guarantee does not rest on the 30 days. A DEAD or unregistered context has no open tree here (`context dead` refuses one), so only a pause bundle keeps its verdicts. When git or the registry cannot answer, or the file does not parse, the verdict stays. Test: integration, a 31-day verdict with its branch open, paused, merged, and unreadable; the first still lets `worktree merge` land the tree.
+- AC6.3 The branch question is asked only when some verdict is past 30 days, and at most once per repo and run; otherwise the lane costs one `lstat` per file, as in every zone. Test: same home.
+- AC6.4 The folder stays closed to file tools: a write there is refused as today, whatever the class of its row. Test: `tests/hooks/test_pre_gate.py`.
+- AC6.5 Known effect, no test: the readout of a candidate whose verdicts expired counts only those left, and its `oldest record` row shows the date. A verdict missing at a merge is a refusal that asks for a review, never an unreviewed merge.
+
+Read on 2026-12-31: 881 of the 1,210 files are past 30 days, and none of them names an existing branch.
+
+### FR7 — CI upgrades a workspace the published 0.5.0 made
+
+- AC7.1 One fixture, frozen once: an archive under `tests/fixtures/` holding what the published 0.5.0 wrote for a `claude` workspace (states, projections, root files; no venv) and the git history of one project whose tree has stamp 13 and one authored atom. It is an archive because a nested `.dadaia/` in a repo tree is slop to the doctor. It is marked binary in `.gitattributes`, since `tests/**` is `text eol=lf`. The test module states the command that made it and its sha256. It holds no home path, user name or foreign project.
+- AC7.2 In `tests/e2e/test_onboarding_journey.py`, the journey unpacks it and runs `init` with this checkout's wheel; the published package is never installed (ADR 0274). Then `doctor` exits 0 with no error, and its only warning is the project's `SPECS-BEHIND` line. Test: E2E.
+- AC7.3 The journey then runs that line's `fix:` as printed. `doctor --context` exits 0 with no error and no warning, the `SPECS-BEHIND` line is gone, the project repo is clean on its work branch, and the atom is byte-identical. The one onboarding line left is `first-pass`, naming the generated page (FR4). Test: E2E.
+- AC7.4 It runs in the existing `E2E Python` job, outside `ci.py job`, with no new job or gate. The PR states the job's time beside the last four green runs, 326, 356, 373 and 402 s, and it stays under the job's 12-minute limit. A new job is allowed only if that limit is broken.
+
+### Replaces
+
+- `specs init`'s two paths, commit on a fresh cut and silence on a present branch, are rebuilt as one: enter the branch, write, commit.
+- The cut order that ignored where `specs/` is.
+- The no-op answer computed inside `specs upgrade` alone, by the shared decider of FR1.
+- "A path that does not exist" as the whole dead-path rule.
+- "No reaper empties the verdict folder".
+
+Asserts that move, because the ruling changed their contract: `test_init_with_the_work_branch_present_cuts_and_commits_nothing` and `test_init_leaves_a_canonical_tree_on_another_branch_where_it_is` (`tests/cli/commands/test_specs.py`), and the zone record of `tests/core/test_workspace_layout__*.py`, which gains one row. `test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is_a_no_op` stays as it is. No other assert moves, and no test leaves.
+
+## 5. What the history of these units asks
+
+Read with the id-line query on each file; `bugs.py status` shows 0 open bugs.
+
+- **Reaper and zone table:** nine fixes on `sweep.py`, most of them correcting how expiry is judged or who deletes (`reaper-judges-ttl-by-walking-every-file`, `doctor-ttl-walk-quadratic-on-live-trees`, `reaper-deletes-linked-git-worktrees`). FR6 adds a row and one keep question, never a second walk or deleter.
+- **Install and prune:** `sa-public-install-unlinks-operator-files-outside-its-ledger` and `sa-scoped-public-install-prunes-the-gate-wiring`. So FR5 prunes only in a whole install, only from the ledger, and AC5.3 closes the same hole in the shared file.
+- **Memory citations:** two rebuilds of the judge in October. FR3 changes one answer inside it.
+- **`merge-accepts-a-verdict-written-by-the-merger`** closed the verdict folder to file tools; AC6.4 keeps it closed.
+
+## 6. Consumers and memory
+
+- `specs init`: `docs/quickstart.md`, `docs/getting-started.md`, README, the verb's `--help` (`docs/cli.md` prints "on a new work branch"), `context baseline`, which publishes what is committed, and the journey test. Each keeps its command; texts that say when it commits change with the job.
+- `reviewer_records`: the merge and `verdict.py stats`, both covered by AC6.2 and AC6.5.
+
+The release's memory pass rewrites:
+
+| Atom | What becomes false |
+|---|---|
+| `platform/specs-migration.md` | :27 and :28, the cut and commit bullets of `specs init`; :29, what `baseline` still commits |
+| `platform/workspace-doctor.md` | :78 and :84, `MEM-DRIFT-2`; the `workspace` section gains `SPECS-BEHIND`; the reaper section gains the verdict expiry |
+| `platform/workspace-init.md` | :31 and :36, the roster verbs; the `first-pass` step |
+| `agents/agent-comms.md` | the `tldr` and :26, "no reaper empties" |
+| `distribution/public-asset-distribution.md` | the prune and roster bullets, for `harness remove` |
+
+## 7. Risks
+
+- **`specs init` now commits on a branch the user already works on.** His uncommitted edits inside the three paths enter its commit. That follows the ruling; the commit is local and names its branch.
+- **`harness remove` run inside the harness it removes** takes away that session's gate. The verb does not guard against it.
+- **E2E time.** Three of the last four runs already exceed the 333 s budget of ADR 0284, and FR7 adds one venv build. Only the operator re-freezes a budget.
+- **The first expiry is large:** about 881 files here, held for 7 days.
+
+## 8. Open questions
+
+None blocks the SPEC. The approval is the operator's, and it covers the moved asserts of §4.
