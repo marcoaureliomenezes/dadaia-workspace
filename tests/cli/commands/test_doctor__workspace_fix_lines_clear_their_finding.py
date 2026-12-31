@@ -18,6 +18,8 @@ from typer.testing import CliRunner
 
 from dadaia_workspace.cli.main import app
 from dadaia_workspace.core.cli_line import git_line
+from dadaia_workspace.core.gitflow import merge_frontmatter
+from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
 from tests.fixtures.harness_env import run_bash, suite_env
 from tests.helpers.oslib import run as os_run
 from tests.helpers.oslib import stub_cli, venv_tool, write_text
@@ -91,6 +93,7 @@ def test_an_invalid_ledger_line_is_one_agent_action(
     os_run(["git", "init", "-q", str(tmp_path)], check=True)  # noqa: S603, S607
     ledger = tmp_path / rel
     ledger.parent.mkdir(parents=True)
+    merge_frontmatter(tmp_path / "specs", specs_pattern_version=CANONICAL_SPECS_VERSION)
     write_text(ledger.parent / "AUDIT.md", "# Audit\n") if "audits" in rel else None
     write_text(ledger, committed)
     os_run([*_GIT, "-C", str(tmp_path), "add", rel], check=True)  # noqa: S603
@@ -125,6 +128,7 @@ def _bugs(tmp_path: Path, *records: dict[str, object]) -> str:
     os_run(["git", "init", "-q", str(tmp_path)], check=True)  # noqa: S603, S607
     ledger = tmp_path / "specs/bugs/BUGS.jsonl"
     ledger.parent.mkdir(parents=True)
+    merge_frontmatter(tmp_path / "specs", specs_pattern_version=CANONICAL_SPECS_VERSION)
     write_text(ledger, "".join(json.dumps(r) + "\n" for r in records))
     found = _findings_before(tmp_path, "--specs-dir", "specs")
     return next(f["fix"] for f in found if f["code"] == "LEDGER-BUGS-SCHEMA")
