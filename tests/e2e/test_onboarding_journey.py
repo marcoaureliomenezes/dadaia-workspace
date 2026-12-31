@@ -9,10 +9,25 @@ crosses — uvx's own environment, the workspace venv provisioning, the clone, t
 the specs scaffold, doctor — is crossed by REAL child processes; no in-process runner
 reaches them.
 
-Layout — ONE workspace carries the journey: born on this checkout's wheel (level 1), upgraded
-by re-init with the same code rebuilt under the next ``rc`` label, then levels 2 and 3 — a real
-workspace venv is the journey's cost, so it is paid once. Only builds of this checkout are
-installed. After every level doctor reports 0 errors and the user repo's HEAD equals its remote's.
+Layout — ONE workspace carries the journey: made by the published 0.5.0 and frozen, taken over
+by ``init`` on this checkout's wheel, upgraded by re-init with the same code rebuilt under the
+next ``rc`` label, then levels 2 and 3 — a real workspace venv is the journey's cost, so it is
+paid once. Only builds of this checkout are installed. After every level doctor reports 0 errors.
+
+The frozen workspace, ``tests/fixtures/workspace-0.5.0.tar.gz``
+(sha256 ``8503c00d47a6fd5752bccb40bca60792b06dd5e6df9a032b14ae3bd55c4427f5``), was built once
+in an empty folder ``B`` with ``HOME=B/home``, the git identity
+``drill <drill@example.invalid>`` and ``B/green.git``, a bare repo of one commit::
+
+    uvx --from <the published package at 0.5.0> <its program> init ws --harness claude
+        --repo file://B/green.git
+    cd ws && .dadaia/.venv/bin/dadaia specs init --context green
+    # by hand: one atom memory/product/core/constant.md, ARCHITECTURE.md, QUALITY.md
+    python3 .agents/skills/dd-spec-navigator/scripts/memory.py catalog generate --specs repos/green/specs
+    git -C repos/green add -A && git -C repos/green commit -m "docs(memory): first pass"
+
+``ws`` was then archived without ``.dadaia/.venv``, ``.dadaia/agentic``, ``.dadaia/tmp``,
+``*.sample`` hooks and the repo's reflog, the path ``B`` rewritten to ``/drill``.
 
 Real venvs are built here by CHILD processes (``uvx`` and ``init``);
 ``tests/conftest.py``'s ``_no_real_venv_in_tests`` backstop is an in-process monkeypatch
@@ -30,6 +45,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -59,6 +75,7 @@ _REQUIRE_UVX = bool(os.environ.get("DADAIA_REQUIRE_UVX"))
 
 _TIMEOUT = 600.0
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+_FROZEN_0_5_0 = _REPO_ROOT / "tests" / "fixtures" / "workspace-0.5.0.tar.gz"
 _SOURCE_VERSION: str = tomllib.loads(read_text(_REPO_ROOT / "pyproject.toml"))["tool"]["poetry"][
     "version"
 ]
@@ -230,34 +247,53 @@ def env(tmp_path: Path, wheel: Path) -> Env:
     return Env(tmp_path, wheel)
 
 
-# ── one operator's journey: born on this build, upgraded to the next label, then levels 2 and 3 ──
+# ── one operator's journey: born on 0.5.0, upgraded to this build, then levels 2 and 3 ──
+
+
+def _findings(payload: dict[str, Any], verdict: str) -> list[dict[str, Any]]:
+    return [f for s in payload["sections"].values() for f in s["findings"]
+            if f["verdict"] == verdict]  # fmt: skip
 
 
 def test_an_operator_journey_through_an_upgrade(env: Env, next_wheel: Path) -> None:
-    """Level 1 is ``init --repo`` on this checkout's wheel; re-``init`` with the same code under
-    the next label is the upgrade. On that workspace, level 2: a failed ``context
-    create`` leaves nothing, its retry and a second project with an associated
-    repo clone clean; the guidance names level 3; level 3 ``specs init``. Clean after
-    every level. A fresh level 1 is ``test_one_line_bootstrap``'s."""
-    green = env.bare("green")
+    """Level 1 is ``init`` on this checkout's wheel over a workspace 0.5.0 made; re-``init``
+    with the same code under the next label is the upgrade. The doctor then names the
+    project behind, and its printed fix brings it current in one commit. On that workspace,
+    level 2: a failed ``context create`` leaves nothing, its retry and a second project with
+    an associated repo clone clean; the guidance names level 3; level 3 ``specs init``.
+    Clean after every level. A fresh level 1 is ``test_one_line_bootstrap``'s."""
     ws = Workspace(env, "up")
-    born = env.uvx("init", "up", "--harness", "claude", "--repo", green)
-    assert born.returncode == 0, f"{born.stdout}\n{born.stderr}"
-    # The upgrade must not move the user repo's HEAD.
+    with tarfile.open(_FROZEN_0_5_0) as frozen:
+        frozen.extractall(ws.path, filter="data")
     repo = ws.path / "repos" / "green"
+    atom = repo / "specs" / "memory" / "product" / "core" / "constant.md"
+    authored = atom.read_bytes()
     head = env.git("rev-parse", "HEAD", cwd=repo)
+    born = env.uvx("init", "up")
+    assert born.returncode == 0, f"{born.stdout}\n{born.stderr}"
     done = env.uvx("init", "up", source=str(next_wheel))  # no --harness needed
     assert done.returncode == 0, f"{done.stdout}\n{done.stderr}"
     assert f"upgraded {_SOURCE_VERSION} -> {_NEXT_VERSION}" in done.stdout, done.stdout
     version = ws.dadaia("--version")
     assert _NEXT_VERSION in version.stdout, version.stdout
-    # The upgrade writes only a user repo's git hooks; level 3 commits only the scaffold on the
-    # work branch.
-    refreshed = ws.dadaia("specs", "init", "--context", "green")
+    # The upgrade writes only a user repo's git hooks; the printed fix commits only the
+    # repair on the work branch.
+    (behind,) = _findings(ws.doctor_json(), "warning")
+    assert behind["code"] == "SPECS-BEHIND", behind
+    refreshed = env.run("bash", "-c", behind["fix"], cwd=ws.path)
     assert refreshed.returncode == 0, f"{refreshed.stdout}\n{refreshed.stderr}"
-    ws.doctor_json("green")
+    payload = ws.doctor_json("green")
+    assert _findings(payload, "warning") == []
+    (first_pass,) = _findings(payload, "info")
+    assert first_pass["message"] == (
+        "Next (agent step first-pass): 'green' memory holds the old generated catalogue in "
+        "product/index.md"
+    )
     assert env.git("rev-parse", "HEAD~1", cwd=repo) == head
     assert env.git("log", "-1", "--format=%s", cwd=repo) == "chore: scaffold the dadaia specs"
+    assert env.git("branch", "--show-current", cwd=repo) == "feature/0.1.0"
+    assert env.git("status", "--porcelain", cwd=repo) == ""
+    assert atom.read_bytes() == authored
     again = env.uvx("init", "up", source=str(next_wheel))
     assert again.returncode == 0 and f"already at {_NEXT_VERSION}" in again.stdout
 
