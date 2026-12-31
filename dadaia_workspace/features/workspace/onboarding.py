@@ -61,6 +61,15 @@ def specs_ready(specs_dir: Path) -> bool:
     return state(specs_dir)[0] == "canonical"
 
 
+def tree_step(specs_dir: Path) -> Step | None:
+    """The next step of a tree taken by its path, or ``None`` when it is canonical."""
+    kind, fix = state(specs_dir)
+    if fix is None:
+        return None
+    step_id = "constitution" if kind == "malformed" else "specs"
+    return _step(step_id, f"specs tree {specs_dir} is {kind}", fix)
+
+
 def _constitution_reason(c: _Ctx) -> str | None:
     problem = constitution_problem(c.specs)
     return problem[0] if problem else None

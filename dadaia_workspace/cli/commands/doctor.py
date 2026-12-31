@@ -97,16 +97,12 @@ def _specs_section(
     specs_dir: Path | None = None,
     seen: set[str] | None = None,
 ) -> SectionReport:
-    if doctor is None:  # no rule judges a tree that is not canonical: one finding
+    if doctor is None:  # no rule can judge a tree that is not there: one finding
         if specs_dir is None:
             return _empty_section("specs")
-        kind, fix = state(specs_dir)
-        code, msg = (
-            ("SPECS-ABSENT", f"no specs tree at {specs_dir}")
-            if kind in NO_TREE
-            else ("SPECS-NOT-CANONICAL", f"{kind} specs tree at {specs_dir}")
-        )
-        finding = SectionFinding(code, "error", msg, canonical=False, error=True, fix=fix or "")
+        msg = f"no specs tree at {specs_dir}"
+        fix = state(specs_dir)[1] or ""
+        finding = SectionFinding("SPECS-ABSENT", "error", msg, canonical=False, error=True, fix=fix)
         return SectionReport(name="specs", findings=(finding,))
     return run_section(
         "specs",
@@ -201,15 +197,7 @@ def _resolve_run(
             return workspace_root, service, None, None
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from None
-    target = resolve_context_specs_dir_for_cli(workspace_root, name)
-    # A context's tree `specs init` has not stamped yet is onboarding level 2: the
-    # `ONBOARDING` finding names it, so the run carries no tree to judge.
-    return (
-        workspace_root,
-        service,
-        name,
-        target if target and onboarding.specs_ready(target) else None,
-    )
+    return workspace_root, service, name, resolve_context_specs_dir_for_cli(workspace_root, name)
 
 
 def _bound_context() -> str | None:
@@ -220,15 +208,19 @@ def _bound_context() -> str | None:
 
 
 def _onboarding_section(
-    workspace_root: Path | None, scope: str | None, *, expired_only: bool
+    workspace_root: Path | None, scope: str | None, pointed: Path | None, *, expired_only: bool
 ) -> SectionReport:
-    """The derived next step as one info finding, never an error."""
-    if workspace_root is None or expired_only:
+    """The derived next step as one info finding, never an error: that of *pointed*, a
+    ``--specs-dir`` tree short of the canon, else the context's."""
+    if pointed is not None:
+        step = onboarding.tree_step(pointed)
+    elif workspace_root is None or expired_only:
         return _empty_section("workspace")
-    try:
-        step = own_next_step(workspace_root, scope)
-    except SchemaVersionError:  # `check` reports REG-SCHEMA; no next step is guessed
-        return _empty_section("workspace")
+    else:
+        try:
+            step = own_next_step(workspace_root, scope)
+        except SchemaVersionError:  # `check` reports REG-SCHEMA; no next step is guessed
+            return _empty_section("workspace")
     if step is None:
         return _empty_section("workspace")
     finding = SectionFinding(
@@ -312,7 +304,11 @@ def doctor(
 ) -> None:
     """Report workspace, specs and ledger compliance; optionally repair."""
     workspace_root, service, scope, target = _resolve_run(specs_dir, context)
+    # Only a canonical tree is judged or repaired, however it was named. A named one that
+    # holds no tree is the specs section's error; one short of the canon, a next step.
     ready = target if target and onboarding.specs_ready(target) else None
+    short = target if specs_dir is not None and ready is None else None
+    absent = short if short and state(short)[0] in NO_TREE else None
     specs_doctor = _build_specs_doctor(ready, public_dir, ctx.find_root().command)
 
     fixed = _apply_fixes(service, specs_doctor, scope, fix=fix, expired_only=expired_only)
@@ -328,16 +324,22 @@ def doctor(
                 _workspace_section(
                     service, workspace_root, scope, expired_only=expired_only, seen=seen
                 ),
-                _onboarding_section(workspace_root, scope, expired_only=expired_only),
+                _onboarding_section(
+                    workspace_root,
+                    scope,
+                    None if absent else short,
+                    expired_only=expired_only,
+                ),
             ]
         ),
-        _specs_section(specs_doctor, workspace_root, target, seen),
+        _specs_section(specs_doctor, workspace_root, absent, seen),
         _ledgers_section(workspace_root, ready, seen),
     ]
     # Render boundary ONLY: no doctor ever sees the redactor; every finding and fix action
     # keeps carrying true names inside the sections themselves.
     if json_out:
-        typer.echo(_json_payload(reports, fixed, render, target))
+        # A context's tree that is not judged is not named as the run's tree.
+        typer.echo(_json_payload(reports, fixed, render, target if specs_dir else ready))
     else:
         _emit_human(reports, fixed, render, fix=fix)
 

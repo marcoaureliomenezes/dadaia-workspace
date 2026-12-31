@@ -36,11 +36,6 @@ def _rule(
 
 RULES: tuple[SpecsRule, ...] = (
     _rule(
-        ("SPEC-DOC-001",),
-        lambda d: d._coherence.check_constitution(),
-        fix_help=act("agent", "restore <specs>/constitution.md, then commit."),
-    ),
-    _rule(
         ("SPEC-DOC-002",),
         lambda d: d._memory.check_memory_files(),
     ),

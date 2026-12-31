@@ -25,7 +25,7 @@ sources:
 - A finding prints as one line, `<CODE> <verdict> <message>`. An entry of the walk is `slop`, `expired`, `missing` or `reaped`, a stale projection is `drift`, anything else is `error`, `warning` or `info`; canonical entries and those `.dadaiaignore` names are not printed.
 - Any error-class finding in any section exits 1 (`slop`, `expired`, `missing`, `drift` and `error`).
 - An error-class finding prints its fix under it, with real values: a command, an `Agent action:` or an `Operator action:`. The one exception is an invalid `.dadaiaignore` line, which only says that the operator edits it.
-- A file that is not UTF-8 is one `SPEC-DOC-002` error per path, or, in a ledger a script checks, that script's `LEDGER-<NAME>-SCHEMA`; the fix re-encodes the named line in place, or reinstalls when the file is a shipped one.
+- A file the doctor judges that is not UTF-8 is one `SPEC-DOC-002` error per path, or, in a ledger a script checks, that script's `LEDGER-<NAME>-SCHEMA`; the fix re-encodes the named line in place, or reinstalls when the file is a shipped one. A constitution that is not UTF-8 makes its tree malformed: the tree is not judged and `ONBOARDING` carries the re-encode fix.
 - `--json` emits `{"specs_dir", "sections", "fixed"}`; `--quiet` prints only what `--fix` did and exits 0 whatever it finds, unless its target does not resolve; `--redact` masks every foreign context name and repo slug, and prints workspace paths relative to the root ([[context-management]]).
 
 ## The tree it reads
@@ -33,9 +33,8 @@ sources:
 - The `specs` and `ledgers` tree comes from `--context <name>` or `--specs-dir <path>`, never both, else from the bound context, else from the context whose repo holds the current directory. With none, those two sections are empty and `workspace` still runs.
 - That context also limits the nested-`.dadaia/`, hook and worktree checks to its repos, `--fix` included; a `--specs-dir` run covers every ALIVE context's. The `INV-*` and `CTX-URL-1` checks, and the hold of a DEAD context's repo, always cover every context.
 - An unregistered `--context` exits 1 with `context list` as its fix; a bind to an unregistered context counts as no bind.
-- A context whose `specs/` is not at the canonical version gets empty `specs` and `ledgers` sections, and `ONBOARDING` names the step that builds or upgrades it.
-- A `--specs-dir` that holds no tree is one `SPECS-ABSENT` error: the fix is `specs init` for an absent path, and moving it aside for a file.
-- A `--specs-dir` tree that is not at the canonical version is one `SPECS-NOT-CANONICAL` error naming its state and that state's fix: no `specs` or `ledgers` rule runs and `--fix` writes nothing in it. A symlinked `--specs-dir` is refused, exit 1.
+- A tree that is not at the canonical version, named by context or by `--specs-dir`, gets empty `specs` and `ledgers` sections, `--fix` writes nothing in it, and `ONBOARDING` names its step, in place of the context's for a `--specs-dir` one, with or without a workspace; it never changes the exit code.
+- A `--specs-dir` that holds no tree is one `SPECS-ABSENT` error: the fix is `specs init` for an absent path, and moving it aside for a file. A symlinked one is refused, exit 1.
 - With no workspace around (CI over a checkout), `--specs-dir` still runs the two tree sections; any other run there exits 1 ([[workspace-init]]).
 - `--public-dir` names the library tree whose scoped law files and fixed sections the `specs` rules compare with; the default is `dadaia_workspace/public/` beside the `specs/` tree, else the installed package's.
 
@@ -67,7 +66,6 @@ sources:
 | `TREE-4` | warning | a required area folder is missing | creates it with its `AGENTS.md` |
 | `TREE-5` | warning | a law file (`AGENTS.md`) is missing or not the shipped one | writes or refreshes it, never an edited one |
 | `TREE-8` | error | a path outside the specs canon | never |
-| `SPEC-DOC-001` | error | `constitution.md` is missing | no |
 | `SPEC-DOC-002` | error | a memory file has no heading or does not parse | no |
 | `SPEC-DOC-004` | error | the live candidate's `SPEC.md` or `PLAN.md` has no canonical `**Status:**`; a `warning` when it is not `Approved` past `DEFINITION` | no |
 | `SPEC-DOC-026` | error | two release folders, archive included, share an id | no |
