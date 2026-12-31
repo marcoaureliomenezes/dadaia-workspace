@@ -58,7 +58,8 @@ def test_dry_run_plans_the_fixed_sections_and_writes_nothing(tmp_path: Path) -> 
     specs = _v6_tree(tmp_path)
     write_text(specs / "memory" / "TECHSTACK.md", "# Tech Stack\n\nx\n")
     write_text(specs / "memory" / "product" / "catalog.json", "{}")
-    for rel in ("releases/1.0.0/SPEC.md", "releases/1.0.1/rc-1/SPEC.md"):
+    ideas_law = "releases/_ideas/AGENTS.md"  # a file under a folder a hop removes
+    for rel in (ideas_law, "releases/1.0.0/SPEC.md", "releases/1.0.1/rc-1/SPEC.md"):
         (specs / rel).parent.mkdir(parents=True)
         write_text(specs / rel, "# Spec\n\n**Status:** Aprovado\n")
     before = {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()}
@@ -66,6 +67,7 @@ def test_dry_run_plans_the_fixed_sections_and_writes_nothing(tmp_path: Path) -> 
     result = CliRunner().invoke(app, ["specs", "upgrade", "--specs-dir", str(specs), "--dry-run"])
 
     assert result.exit_code == 0, result.output
+    assert "[refused]" not in result.output
     assert result.output.count("would fix FIXED-1") == len(FIXED_SECTIONS)
     assert {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()} == before
 
