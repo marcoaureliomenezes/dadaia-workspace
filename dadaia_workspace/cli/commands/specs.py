@@ -91,14 +91,19 @@ def _pending(result: UpgradeResult, repairs: list[SectionFinding]) -> int:
 def behind(specs: Path, *, root: Path, context: str) -> tuple[str, str] | None:
     """``(state, fix)`` of a tree that is not current, ``None`` when it is: canonical, no
     migration step planned, no repair pending. Writes nothing; raises the refusal of a
-    tree it cannot read."""
+    tree it cannot read or ``specs init`` will not write."""
     kind, fix = specs_version.state(specs, root=root, context=context)
+    if fix is not None and kind != "upgradable":
+        return kind, fix
+    try:
+        plan = upgrade_feature.upgrade(specs, remove=lambda _: False, dry_run=True)
+    except SymlinkRefusedError as exc:
+        raise DadaiaError(str(exc), materialize_line(exc.path)) from None
     if fix is not None:
         return kind, fix
     found = _specs_doctor(specs).repairs()
     if unread := next((f for f in found if f.code == "SPEC-DOC-002"), None):
         raise DadaiaError(unread.message, unread.fix)
-    plan = upgrade_feature.upgrade(specs, remove=lambda _: False, dry_run=True)
     if not (count := _pending(plan, [f for f in found if f.fixable])):
         return None
     stamped = f"at stamp {plan.to_version} with {count} pending repair(s) or migration step(s)"
