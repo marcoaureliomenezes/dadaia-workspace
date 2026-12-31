@@ -1,8 +1,10 @@
 {
   "schema": "release-state-v1",
   "release": "0.5.2",
-  "phase": "DEFINITION",
-  "defined": null,
+  "phase": "IMPLEMENTATION",
+  "defined": {
+    "ts": "2026-12-31T11:00:23Z"
+  },
   "implemented": null,
   "shipped": null,
   "log": [
@@ -17,6 +19,14 @@
       "agent": "dd-product-engineer",
       "kind": "note",
       "text": "Scope: the upgrade path, so that a workspace and its projects born under an older published version reach the current one and the tool says what is still behind."
+    },
+    {
+      "ts": "2026-12-31T11:00:23Z",
+      "agent": "release.py",
+      "kind": "milestone",
+      "candidate": "rc-1",
+      "milestone": "defined",
+      "text": "Candidate defined; phase IMPLEMENTATION."
     }
   ]
 }
