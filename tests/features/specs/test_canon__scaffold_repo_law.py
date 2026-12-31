@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from dadaia_workspace.core.atomic_write import SymlinkRefusedError
 from dadaia_workspace.features.specs import canon
 from tests.helpers.oslib import link, read_text, write_text
 
@@ -62,14 +63,21 @@ def test_symlinked_destination_is_never_written_through(
     assert (read_text(target) if target.exists() else None) == (None if dangling else "real\n")
 
 
-def test_scaffold_never_writes_through_a_symlinked_parent_dir(tmp_path: Path) -> None:
+@pytest.mark.parametrize("dangling", [True, False])
+def test_scaffold_never_writes_through_a_symlinked_parent_dir(
+    tmp_path: Path, dangling: bool
+) -> None:
     outside = tmp_path / "outside-memory"
-    outside.mkdir()
     specs = tmp_path / "specs"
     specs.mkdir()
+    if not dangling:
+        outside.mkdir()
     assert link(str(outside), specs / "memory", is_dir=True)
-    canon.scaffold(specs)
-    assert list(outside.iterdir()) == []
+    with pytest.raises(SymlinkRefusedError) as refused:
+        canon.scaffold(specs)
+    assert refused.value.path == specs / "memory"
+    assert sorted(p.name for p in specs.iterdir()) == ["memory"]
+    assert (list(outside.iterdir()) if outside.exists() else []) == []
 
 
 def test_a_refused_write_raises_instead_of_skipping(

@@ -38,7 +38,8 @@ _OUTSIDE = (  # a valid atom: the only error left is the refused symlink
 def _materialize(link: Path, target: Path) -> str:
     """The literal fix: one interpreter line, the same on every OS ."""
     code = (
-        "import os, shutil, sys; os.remove(sys.argv[1]); shutil.copyfile(sys.argv[2], sys.argv[1])"
+        "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); os.path.exists(src) "
+        "and (shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)"
     )
     return command(sys.executable, "-c", code, str(link), str(target))
 
@@ -124,6 +125,36 @@ def test_b1_the_stamp_refuses_a_symlinked_constitution_with_its_fix(
     assert f"fix: {_materialize(link, outside)}" in result.output.splitlines()
     assert _md5(outside) == before
     assert link.is_symlink()
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    "argv",
+    [["specs", "init"], ["specs", "upgrade"], ["doctor", "--fix"]],
+    ids=["init", "upgrade", "doctor-fix"],
+)
+def test_b1_a_verb_refuses_a_linked_directory_inside_specs_with_its_fix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, argv: list[str]
+) -> None:
+    """No verb that writes a specs tree writes through a linked directory below its root."""
+    monkeypatch.chdir(tmp_path)
+    specs = tmp_path / "repo" / "specs"
+    outside = tmp_path / "outside-memory"
+    canon.scaffold(specs, project_name="p")
+    (specs / "memory").rename(outside)
+    write_text(outside / "QUALITY.md", _OUTSIDE)
+    assert make_link(str(outside), specs / "memory", is_dir=True)
+
+    def snapshot() -> dict[str, str]:
+        return {str(p): _md5(p) for p in outside.rglob("*") if p.is_file()}
+
+    before = snapshot()
+
+    result = CliRunner().invoke(app, [*argv, "--specs-dir", str(specs)])
+
+    assert result.exit_code == 1, result.output
+    assert f"fix: {_materialize(specs / 'memory', outside)}" in result.output.splitlines()
+    assert snapshot() == before
 
 
 def _v6_tree_linking(tmp_path: Path, linked: str) -> tuple[Path, Path]:
