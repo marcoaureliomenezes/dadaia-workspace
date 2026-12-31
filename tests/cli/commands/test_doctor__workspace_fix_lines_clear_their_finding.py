@@ -20,6 +20,7 @@ from dadaia_workspace.cli.main import app
 from dadaia_workspace.core.cli_line import git_line
 from dadaia_workspace.core.gitflow import merge_frontmatter
 from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
+from tests.cli.commands.test_doctor import alive_projects, scaffolded, stamp
 from tests.fixtures.harness_env import run_bash, suite_env
 from tests.helpers.oslib import run as os_run
 from tests.helpers.oslib import stub_cli, venv_tool, write_text
@@ -237,3 +238,31 @@ def test_a_deleted_hook_is_reported_absent_and_its_fix_restores_it(tmp_path: Pat
             workspace_layout.public_scripts_dir() / source
         ).read_bytes()
     assert "HOOKS-DRIFT-1" not in {f["code"] for f in _findings(ws)}
+
+
+def _git_repo(repo: Path) -> None:
+    os_run(["git", "init", "-q", "-b", "main", str(repo)], check=True)  # noqa: S603, S607
+    for pair in (("user.name", "t"), ("user.email", "t@t")):
+        os_run(["git", "-C", str(repo), "config", *pair], check=True)  # noqa: S603, S607
+    os_run(["git", "-C", str(repo), "add", "-A"], check=True)  # noqa: S603, S607
+    os_run(["git", "-C", str(repo), "commit", "-qm", "c", "--allow-empty"], check=True)  # noqa: S603, S607
+
+
+@pytest.mark.parametrize("behind", ["absent", "upgradable", "foreign", "repair"])
+def test_a_project_behind_is_cleared_by_its_printed_fix(tmp_path: Path, behind: str) -> None:
+    ws = _workspace(tmp_path)
+    repo = ws / "repos" / "beta"
+    if behind in ("absent", "foreign"):
+        repo.mkdir(parents=True)
+    if behind == "upgradable":
+        stamp(scaffolded(ws, "beta"), 13)
+    elif behind == "repair":
+        (scaffolded(ws, "beta") / "memory" / "QUALITY.md").unlink()
+    elif behind == "foreign":
+        (repo / "specs").mkdir()
+        write_text(repo / "specs" / "readme.md", "# not dadaia\n")
+    _git_repo(repo)
+    alive_projects(ws, "beta")
+    (fix,) = [f["fix"] for f in _findings_before(ws) if f["code"] == "SPECS-BEHIND"]
+    _run_from_elsewhere(ws, fix)
+    assert "SPECS-BEHIND" not in {f["code"] for f in _findings(ws)}
