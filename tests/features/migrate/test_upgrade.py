@@ -190,8 +190,10 @@ def test_a_fold_whose_delete_does_not_succeed_restores_architecture_md(tmp_path:
     def boom(path: Path) -> bool:
         raise OSError(13, "Permission denied")
 
-    assert upgrade(specs, remove=lambda p: sweep.remove(specs, p, p.name)).tech_stack_folded == []
-    assert upgrade(specs, remove=lambda p: sweep.remove(specs, p, p.name)).tech_stack_folded == []
+    with pytest.raises(SymlinkRefusedError):
+        upgrade(specs, remove=lambda p: sweep.remove(specs, p, p.name))
+    assert fold_tech_stack(specs, lambda p: sweep.remove(specs, p, p.name)) == []
+    assert fold_tech_stack(specs, lambda p: sweep.remove(specs, p, p.name)) == []
     with pytest.raises(OSError, match="Permission denied"):
         fold_tech_stack(specs, boom)
 
