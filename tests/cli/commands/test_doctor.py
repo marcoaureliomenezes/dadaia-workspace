@@ -347,8 +347,6 @@ def test_gitflow_1_fix_is_one_agent_action_that_commits_and_performing_it_clears
     with pytest.MonkeyPatch.context() as mp:
         mp.chdir(repo)
         CliRunner().invoke(app, ["specs", "init", "--specs-dir", str(repo / "specs")])
-    _git(repo, "add", "specs/constitution.md")
-    _git(repo, "commit", "-qm", "gitflow")
     assert _doctor(repo)._coherence.check_gitflow() == []
 
 
