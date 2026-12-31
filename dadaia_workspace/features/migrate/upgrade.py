@@ -16,11 +16,16 @@ from pathlib import Path
 
 from dadaia_workspace.core import platform
 from dadaia_workspace.core import specs_version as _version
-from dadaia_workspace.core.atomic_write import atomic_write, refuse_linked_dirs
+from dadaia_workspace.core.atomic_write import atomic_write, refuse_linked_dirs, refuse_symlink
 from dadaia_workspace.core.cli_line import cli_words
 from dadaia_workspace.core.exceptions import DadaiaError
 from dadaia_workspace.core.frontmatter import split
-from dadaia_workspace.core.gitflow import candidate_dir, merge_frontmatter, next_candidate
+from dadaia_workspace.core.gitflow import (
+    candidate_dir,
+    constitution_path,
+    merge_frontmatter,
+    next_candidate,
+)
 from dadaia_workspace.core.platform import act
 from dadaia_workspace.core.release_state import RELEASE_ID_RE
 from dadaia_workspace.core.skill_owner import load_owner
@@ -82,6 +87,12 @@ def upgrade(
                 f"## Structure, then re-run `{platform.inline(*cli_words(None, 'specs', 'upgrade', '--specs-dir', str(specs_dir)))}`.",
             ),
         )
+
+    # The plan judges every link the run would write through, so both runs refuse alike.
+    for path in [constitution_path(specs_dir)] if kind == "upgradable" else []:
+        refuse_symlink(path)
+    for path in [architecture] if plan_tech_stack_fold(specs_dir) else []:
+        refuse_symlink(path)
 
     if dry_run:
         trio = [source for source, _ in plan_flat_trio_fold(specs_dir)]
