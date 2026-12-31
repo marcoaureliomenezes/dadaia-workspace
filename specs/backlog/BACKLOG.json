@@ -682,6 +682,14 @@
       "status": "idea",
       "description": "The onboarding commit has two paths: `specs init` runs its own `git add` and `git commit` (`cli/commands/specs.py:344`), `context baseline` uses `commit_paths`, which reports success for a commit that fails with no output (`infrastructure/git_subprocess.py:77`). A `specs-bkp/` deleted whole is left out of the commit and unnamed (`features/spec_context/service.py:54`).\nWith the work branch held by a worktree whose folder is gone, the printed act (`specs.py:332`) does not clear the refusal; `git worktree prune` does. The held-elsewhere test (`tests/cli/commands/test_specs.py:489`) asserts only `held`, a word git itself prints.\nMeasure: one commit path that fails on a silent refusal, `specs init` clean after such a deletion, that act clearing its refusal when run, and the test red without the check of `specs.py:299`.",
       "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 6, four MEDIUM"
+    },
+    {
+      "id": "linked-ledger-file-refusal-has-a-fix-line",
+      "title": "A linked ledger file is refused with a fix line, and the link's act always ends",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "With their ledger file a link, `backlog.py new` and `exit`, `audit.py disposition` and `close` and `release.py phase` end in a `SymlinkRefusedError` traceback with no fix line; nothing is written. `bugs.py:192` already catches that refusal and prints its act.\nSame review: `specs upgrade --dry-run` exits 0 on a linked candidate document the real run refuses (`features/migrate/upgrade.py:91` says both refuse alike), and the printed act (`_atomic.py:57`, `materialize_line`) copies until `RecursionError` when the link's target holds a second link back up: 4,151 entries, 15 MB, in the probe.\nMeasure: each of those verbs exits 1 with one fix line and no traceback, the dry run exits 1 on that document, and the printed act ends and clears `TREE-9` on that target.",
+      "provenance": "review of 0.5.2, 2026-12-31: verdict of `wt-change-init-symlink-stamp` r2, three MEDIUM"
     }
   ]
 }
