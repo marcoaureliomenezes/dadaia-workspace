@@ -197,7 +197,10 @@ def init(
     written = canon.scaffold(target, project_name=project)
     for path in [*written, *canon.scaffold_repo_law(target.parent, project_name=project)]:
         typer.echo(f"[created] {path}")
-    gitflow.merge_frontmatter(target, gitflow=flow)
+    try:
+        gitflow.merge_frontmatter(target, gitflow=flow)
+    except SymlinkRefusedError as exc:
+        _refuse_symlink(exc)
     typer.echo(
         f"[gitflow] principal {flow.principal}, integration {flow.integration}, "
         f"work {flow.work_pattern}"
