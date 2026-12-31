@@ -13,7 +13,7 @@ from dadaia_workspace.features.specs import canon
 from dadaia_workspace.features.workspace.service import WorkspaceService
 from dadaia_workspace.infrastructure.public_assets import FileSystemPublicAssetManager
 from dadaia_workspace.infrastructure.python_env import VenvPythonEnvironmentManager
-from tests.helpers.oslib import link, make_executable, read_text, write_text
+from tests.helpers.oslib import link, make_executable, read_text, run_line, write_text
 
 _runner = CliRunner()
 
@@ -111,10 +111,14 @@ def test_a_linked_specs_directory_is_reported_beside_the_workspace_repairs(
     assert not (workspace / "operator-notes.txt").exists()
     if mode == ["--json"]:
         payload = json.loads(result.stdout)
-        assert any("moved operator-notes.txt" in action for action in payload["fixed"])
+        assert any("moved 'operator-notes.txt'" in action for action in payload["fixed"])
     else:
-        assert "moved operator-notes.txt" in result.output, result.output
+        assert "moved 'operator-notes.txt'" in result.output, result.output
     if mode != ["--quiet"]:
         assert "TREE-9" in result.output, result.output
         plain = _runner.invoke(app, ["doctor", "--specs-dir", str(specs)])
         assert plain.exit_code == 1 and "TREE-9 error" in plain.output, plain.output
+        lines = plain.output.splitlines()
+        printed = lines[next(i for i, ln in enumerate(lines) if ln.startswith("TREE-9 ")) + 1]
+        assert run_line(printed.removeprefix("fix: "), cwd=workspace).returncode == 0
+        assert "TREE-9" not in _runner.invoke(app, ["doctor", "--specs-dir", str(specs)]).output
