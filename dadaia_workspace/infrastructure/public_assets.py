@@ -360,26 +360,32 @@ class FileSystemPublicAssetManager:
             for rel_posix, entry in owned.items():
                 if rel_posix in current:
                     continue
+                merged.pop(rel_posix, None)  # an orphan leaves the ledger, deleted or kept
                 path = ws / entry.relpath
                 if not self._reachable_without_link(path, ws):
-                    merged.pop(rel_posix, None)
                     continue
                 digest = _entry_digest(path)
                 if digest is None:
-                    merged.pop(rel_posix, None)
                     continue
-                retract = retractions.get(path)
-                if retract is not None and not platform.is_link(path):
-                    self._retract(path, retract, installed)
-                    merged.pop(rel_posix, None)
-                elif digest == entry.sha256:
-                    path.unlink()
-                    installed.append(f"[prune] {path}")
-                    self._prune_empty_dirs(path.parent, ws)
-                    merged.pop(rel_posix, None)
-                else:
+                retract = None if platform.is_link(path) else retractions.get(path)
+                if retract is not None:
+                    try:
+                        rest = retract(path.read_bytes())
+                    except PublicAssetError as exc:
+                        installed.append(f"[warn] {exc.message}")
+                        continue
+                    if rest is not None:
+                        atomic_write(path, rest, preserve_mode=True)
+                        installed.append(
+                            f"[warn] {path} stays with your own settings; dadaia's entries left it"
+                        )
+                        continue
+                elif digest != entry.sha256:
                     installed.append(f"[warn] operator-modified orphan retained: {path}")
-                    merged.pop(rel_posix, None)
+                    continue
+                path.unlink()
+                installed.append(f"[prune] {path}")
+                self._prune_empty_dirs(path.parent, ws)
 
         merged.update(current)
         self._install_ledger_store.write(
@@ -392,21 +398,6 @@ class FileSystemPublicAssetManager:
         """Every shared destination of every registered harness, with its ``retract``."""
         every = replace(plan, harness_targets=("agents", *L1_ENTRY_HARNESSES))
         return {rule.dst: rule.retract for rule in projection_rules(every) if rule.retract}
-
-    def _retract(
-        self, path: Path, retract: Callable[[bytes], bytes | None], installed: list[str]
-    ) -> None:
-        try:
-            rest = retract(path.read_bytes())
-        except PublicAssetError as exc:
-            installed.append(f"[warn] {exc.message}")
-            return
-        if rest is None:
-            path.unlink()
-            installed.append(f"[prune] {path}")
-            return
-        atomic_write(path, rest, preserve_mode=True)
-        installed.append(f"[warn] {path} stays with your own settings; dadaia's entries left it")
 
     # ------------------------------------------------------------------
     # doctor() — build the SAME rule table (a full-scope plan) and compare it.
