@@ -64,14 +64,19 @@ def _refuse_symlink(exc: SymlinkRefusedError) -> NoReturn:
     fail(exc, materialize_line(exc.path, exc.path.resolve()))
 
 
-def _repair(specs: Path, *, dry_run: bool) -> tuple[list[SectionFinding], list[SectionFinding]]:
+def _repair(
+    specs: Path, *, dry_run: bool, planned: set[Path]
+) -> tuple[list[SectionFinding], list[SectionFinding]]:
     """The doctor's one repair set: `specs upgrade` keeps no second writer of its own.
-    Returns what it repaired and every error left (the promise: clean)."""
+    Returns what it repaired and every error left (the promise: clean). A dry run takes
+    the errors no repair clears, outside the paths *planned* for the hops."""
     public = canon.default_public_dir()
     doctor = SpecsDoctor(specs, public_dir=public, templates_dir=public / "templates")
-    fixable = [issue for issue in doctor.check() if issue.fixable]
+    issues = doctor.check()
+    fixable = [issue for issue in issues if issue.fixable]
     if dry_run:
-        return fixable, []
+        left = [i for i in issues if not i.fixable and Path(finding_path(i)) not in planned]
+        return fixable, [i for i in left if i.error]
     fixed = doctor.fix(fixable)
     return fixed, [i for i in doctor.check() if i.error]
 
@@ -89,7 +94,14 @@ def _echo_upgrade(specs: Path, result: UpgradeResult) -> bool:
         typer.echo(f"[candidate] {will}move {path} into the next rc-<N>/")
     for path in result.catalog_removed:
         typer.echo(f"[catalog] {will}remove {path}")
-    fixed, refused = _repair(specs, dry_run=result.dry_run)
+    planned = {
+        *result.ideas_removed,
+        *result.status_rewritten,
+        *result.tech_stack_folded,
+        *result.trio_folded,
+        *result.catalog_removed,
+    }
+    fixed, refused = _repair(specs, dry_run=result.dry_run, planned=planned)
     for issue in fixed:
         typer.echo(f"[repair] {will}fix {issue.code} {finding_path(issue)}")
     for issue in refused:
