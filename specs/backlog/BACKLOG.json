@@ -569,7 +569,7 @@
       "opened": "2026-12-31",
       "status": "idea",
       "description": "Result: `.dadaia/states/verdicts/` has an expiry in the zone table the reaper already reads, no new mechanism, and an expired verdict leaves by the reaper.\nToday none ever leaves: the audit counted 1,201 files (13 MB) since 2026-10-21, 73 of them of a dead context.\nMeasure: the expiry value is the longest interval between a verdict and its merge in this workspace's history; no verdict still waiting for its merge is reaped.",
-      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Prazo para os vereditos\"; ruled into 0.5.2"
+      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Prazo para os vereditos\"; ruled into 0.5.2; left candidate 0.5.2 rc-1 on 2026-12-31, by his answer \"Aprovo sem o prazo (Recomendado)\". Accepted ADR 0279, decision (1), deleted the verdict TTL class on 2026-10-21; the archived bug behind it is `verdict-ttl-shorter-than-merge-window` (HIGH: a verdict reaped after one day, before the merge that needed it). So any return of a verdict TTL needs a record that amends 0279 with the operator's words. With a 30-day expiry the library's `_ttl_walk` over `states/verdicts` gives 809 expired entries covering 881 files (read 2026-12-31T10:59Z, one workspace), and each held entry prints one line at session start. Longest verdict-to-merge interval: 525.5 h over 574 intervals, read 2026-12-31"
     },
     {
       "id": "running-version-is-compared-with-the-manifest",
@@ -581,11 +581,11 @@
     },
     {
       "id": "reconcile-refreshes-the-repo-hooks",
-      "title": "`reconcile` refreshes the repo hooks as `init` does",
+      "title": "`reconcile`, and an `init` that finds no venv, refresh the repo hooks as an upgrade does",
       "opened": "2026-12-31",
       "status": "idea",
-      "description": "`init` calls `refresh_hooks()` after its reconcile (`cli/commands/init.py:311`); `reconcile` run alone (`cli/commands/reconcile.py:24`) does not.\nEach ALIVE repo then keeps the older `pre-push` hook until `init` runs, or until the per-repo fix line of `HOOKS-DRIFT-1` does.",
-      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 8; the approved plan leaves it out of 0.5.2"
+      "description": "`refresh_hooks()` runs only in the upgrade-or-repair branch of `init` (`cli/commands/init.py:174`, `:311`). `reconcile` run alone (`cli/commands/reconcile.py:24`) never calls it, nor does an `init` over a workspace with no venv, which counts as a fresh install.\nEach ALIVE repo then keeps the older `pre-push` hook until a later upgrade, or until the per-repo fix line of `HOOKS-DRIFT-1` runs. Trial of 2026-12-30, a workspace frozen by 0.5.0 without its venv: after one `init`, `doctor` exits 1 with two `HOOKS-DRIFT-1`.\nMeasure: after one `reconcile`, or one `init` over such a workspace, `doctor` prints no `HOOKS-DRIFT-1` for a hook the library shipped, and an operator's own `pre-push` is untouched.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 8; the approved plan leaves it out of 0.5.2; the no-venv case added 2026-12-31 from the PLAN of 0.5.2 rc-1, Job 7 (the upgrade test)"
     },
     {
       "id": "files-of-0-4-7-are-migrated-not-reaped",
@@ -642,6 +642,38 @@
       "status": "idea",
       "description": "`sorted(` over a `glob`, `rglob` or `iterdir` with no key compares `Path` objects, whose order differs between Windows and POSIX; the memory worklist was fixed with `key=Path.as_posix` (ac83377a9).\nA grep at aae385c83 finds 35 more such lines in `dadaia_workspace/`; the review found no broken contract among them.",
       "provenance": "review of 0.5.1, 2026-12-28: verdict of `wt-change-memory-order` r1"
+    },
+    {
+      "id": "replace-foreign-leaves-a-pushable-tree",
+      "title": "A project converted with `--replace-foreign` can be pushed when its old tree holds a denylisted value it already published",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The move to `specs-bkp/` makes each file another file for the push gate, and a blob held at two paths loses its prior text (`specs/memory/product/sdd/sdd-gate-v3.md:56`), so a value the remote already holds is refused as new. The old blobs stay in the pushed range: a commit on top does not clear it, only a rewrite of the scaffold commit does.\nMeasured on one consumer project, 2026-12-31: 6 refused lines, each already on the remote under its old path; 174 of the 325 moved files carried the value, 168 of them as blobs the remote already held.\nMeasure: a project whose old tree carries a denylisted value its remote already holds runs `specs init --replace-foreign` and its push passes the gate with no history rewrite; a value the remote does not hold is still refused.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D11; both behaviours are documented, so it is no defect record, and it is outside 0.5.2 rc-1"
+    },
+    {
+      "id": "ttl-walk-asks-the-worktree-question-once",
+      "title": "The expiry walk asks the linked-worktree question once per expired unit",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`_ttl_walk` skips the question for a folder with fewer than two entries below it (`features/spec_context/doctor.py:671`), so a folder with two or more expired dates is walked twice, once by the walk and once by the act. The walk-once test (`test_the_expire_lane_walks_each_expired_entry_once`) has a one-date fixture and stays green.\nMeasured by the review, 2026-12-31: 0.033 s per walk over 60,000 files.\nMeasure: the walk-once test covers a folder with two expired dates and counts one question for it, and the `len(below) < 2` shortcut is gone.",
+      "provenance": "review of 0.5.2, 2026-12-31: verdict of `wt-change-tmp-expiry` r1, MEDIUM"
+    },
+    {
+      "id": "shipped-law-match-reads-only-the-disk-text",
+      "title": "`was_shipped` hashes only the text on disk",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`was_shipped` compares two digests, the text as it is and its forward-rendered form (`core/template_history.py:62`), though the history now records every form a published version wrote, as it is on disk. One assert still needs the rendered form (`tests/features/specs/test_doctor_structural.py:96`), because the history lacks the digest of the current raw `specs-AGENTS.md`.\nTried by the reviewer in a scratch copy, 2026-12-31: one digest, with that raw digest appended to the history, and 763 tests pass.\nMeasure: one digest per call, every published specs law still recognised, and no assert removed or loosened.",
+      "provenance": "review of 0.5.2, 2026-12-31: verdict of `wt-change-shipped-law` r1, MEDIUM"
+    },
+    {
+      "id": "memory-citation-relative-to-a-subfolder",
+      "title": "`MEM-DRIFT-2` stops calling a citation relative to a subfolder dead, and `memory.py check` stays or leaves",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "A cited path is judged from the repo root when its first folder also exists there (`features/specs/citations.py:234`), so a path written relative to a subfolder that holds a folder of the same name is called dead. Read on one consumer project, 2026-12-31: 5 of its lines cite `scripts/<file>`, and all 5 files exist under a subfolder's own `scripts/`.\n`memory.py check` is a deletion candidate: it reports only an atom that does not parse, on the schema `LINT-1` already judges (`_memory_check.py`), and three shipped texts tell an agent to run it.\nMeasure: a citation like those 5 gives no finding, while a path that exists nowhere still does; `memory.py check` is gone with every line that names it, or the defect only it finds is named.",
+      "provenance": "split on 2026-12-31 from `memory-dead-path-check-false-positives` (opened 2026-12-28): the operator ruled only its git-ignored half (\"N\u00e3o julga (Recomendado)\"), and the SPEC of 0.5.2 rc-1 leaves this half out of scope"
     }
   ]
 }
