@@ -55,9 +55,9 @@ FR1 and FR2 start after the `upgrade-noop` change tree is merged. Every `fix:` l
 
 "Current" means: the stamp is the canonical version, and neither a migration step nor a doctor repair is pending. It is the answer on which `specs upgrade --dry-run` prints its no-op line, and one function gives it to both.
 
-- AC1.1 The `workspace` section prints one `SPECS-BEHIND warning` line per ALIVE context whose tree exists and is not current. It names the context and its state: `foreign`, `upgradable`, `malformed`, `file`, or the canonical stamp with its number of pending repairs and migration steps. A context with no `specs/` is not behind: it stays the `ONBOARDING` step's. With every project current the section prints none. Test: integration, `tests/cli/commands/test_doctor.py`.
+- AC1.1 The `workspace` section prints one `SPECS-BEHIND warning` line per ALIVE context that is not current. It names the context and its state: `absent` (no `specs/`), `foreign`, `upgradable`, `malformed`, `file`, or the canonical stamp with its number of pending repairs and migration steps. With every project current the section prints none. Test: integration, `tests/cli/commands/test_doctor.py`.
 - AC1.2 The line's fix is `fix: <cli> specs init --context <ctx>`; a foreign tree's adds `--replace-foreign`. A `malformed` or `file` tree, which `specs init` refuses, carries that state's own `Agent action:`. After the fix runs the line is gone; a law file the project edited never makes a tree "behind". Test: integration, the fix-line home `test_doctor__workspace_fix_lines_clear_their_finding.py`.
-- AC1.3 The section prints it, like `ONBOARDING`, whenever a workspace root resolves, for every ALIVE context, whatever `--context`, `--specs-dir` or the bind says; outside a workspace it prints nothing. It never changes the exit code. It is absent from `--expired-only`, so a session start does not pay for it. `--redact` masks foreign names; `--json` carries the same finding. A context whose repo is not on disk is `INV-4`'s alone. A tree that cannot be read is listed with that refusal's fix and never hides the others. `ONBOARDING` may name the same project. Test: integration, `test_doctor.py`.
+- AC1.3 The section prints it, like `ONBOARDING`, whenever a workspace root resolves, for every ALIVE context, whatever `--context`, `--specs-dir` or the bind says; outside a workspace it prints nothing. It never changes the exit code. It is absent from `--expired-only`, so a session start does not pay for it. `--redact` masks foreign names; `--json` carries the same finding. A context whose repo is not on disk is `INV-4`'s alone. A tree that cannot be read is listed with that refusal's fix and never hides the others. With one bound project both lines name it, as intended: `ONBOARDING` is the next step, `SPECS-BEHIND` is the list. Test: integration, `test_doctor.py`.
 - AC1.4 Cost: at most 50 ms per context, read on this workspace before the merge and stated in the job's hand-back with the machine load. Read on 2026-12-31 (8 contexts, load 12 to 14): 14 to 19 ms per context and 0.12 s in all when only the rules that own a repair run; 29 to 957 ms per context and 1.9 to 2.4 s when all 16 run. A whole `doctor` took 4.7 s. Test: none, a clock assert is flaky.
 
 ### FR2 — `specs init` always commits, on the tree that holds the specs
@@ -148,10 +148,11 @@ Read on 2026-12-31: 881 of the 1,210 files are past 30 days. None of them names 
 | `tests/core/test_workspace_layout__workspace_layout_zones.py` | the zone record gains a row, the expiring-zone list gains `states/verdicts`, the walked-zone slice grows by one | FR6, a thirteenth row |
 | `tests/core/test_workspace_layout__render_golden.py` | the rendered zone table gains a row | FR6 |
 | `tests/features/spec_context/test_doctor__doctor_gc.py` | the classes that may expire gain `state` | FR6 |
+| `tests/cli/commands/test_init__init_from.py` | `test_init_from_replicates_the_workspace_and_what_follows_leaves_no_finding`: a revived project with no `specs/` now gives one `SPECS-BEHIND warning` beside the `info` | FR1 |
 | `tests/cli/commands/test_specs.py` | `test_init_with_the_work_branch_present_cuts_and_commits_nothing`: `HEAD` now advances by the commit | FR2 |
 | `tests/cli/commands/test_specs.py` | `test_init_leaves_a_canonical_tree_on_another_branch_where_it_is`: the verb now ends on the work branch | FR2 |
 
-The FR6 rows were confirmed by adding the zone row to a scratch copy: only those three files went red among the zone, reaper, gate and install tests (2026-12-31). No other assert moves and no test leaves. `test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is_a_no_op` stays as it is.
+The FR6 and FR1 rows were confirmed in scratch copies (2026-12-31): the zone row turned only those three files red among the zone, reaper, gate and install tests, and the `SPECS-BEHIND` line only that one test among the 409 of the files that run `doctor` (the stamp states only; pending repairs were not simulated). No other assert moves and no test leaves. `test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is_a_no_op` stays as it is.
 
 ## 5. What the history of these units asks
 
@@ -166,7 +167,7 @@ Read with the id-line query on each file; `bugs.py status` shows 0 open bugs.
 
 - `specs init`: the documents of AC2.9, the fix line of AC2.7, `context baseline` (AC2.8) and the journey test. Each keeps its command.
 - `reviewer_records`, the one lister of verdicts: the merge and `verdict.py stats`, both covered by AC6.5.
-- `scripts/CONSUMER_VALIDATION_RECIPE.md` asks for 0 warnings after `context create`; AC1.1 keeps that true, since an absent tree is not behind.
+- `scripts/CONSUMER_VALIDATION_RECIPE.md` asserts 0 errors and 0 warnings after `context create`, before any `specs init` (:19 and :41), and over a `--specs-dir` tree while such a context is ALIVE (:26 and :37). `SPECS-BEHIND` makes that false, and FR1's job corrects those lines: the one warning allowed there is that line, with state `absent`.
 
 Memory that becomes false or incomplete. A job corrects the sentence it makes false; the release's memory pass adds the rest.
 
