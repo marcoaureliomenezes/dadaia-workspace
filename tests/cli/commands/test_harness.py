@@ -20,6 +20,7 @@ import dadaia_workspace
 from dadaia_workspace.cli.main import app as cli_app
 from dadaia_workspace.core import platform
 from dadaia_workspace.core.cli_line import fix_line
+from dadaia_workspace.features.spec_context import sweep
 from dadaia_workspace.infrastructure import public_assets
 from tests.helpers.oslib import link, read_text, write_text
 
@@ -308,6 +309,22 @@ def test_harness_remove_keeps_an_edited_projection_and_the_operators_own_file(
     assert ".codex/ stays, it holds: config.toml, notes.md" in result.stdout
     assert ".codex/config.toml" not in _ledgered(ws)
     _doctors_are_clean(ws)
+
+
+def test_harness_remove_says_a_folder_the_deleter_refuses_stays(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = _claude_only_workspace(tmp_path, monkeypatch)
+    _ok("harness", "add", "codex")
+    (ws / ".codex" / "cache").mkdir()
+    monkeypatch.setattr(
+        sweep, "rmtree", lambda target: PermissionError(13, "Permission denied", str(target))
+    )
+
+    result = _ok("harness", "remove", "codex")
+
+    assert (ws / ".codex").is_dir()
+    assert ".codex/ stays, it could not be removed: Permission denied" in result.stdout
 
 
 def test_harness_remove_kimi_code_leaves_the_users_kimi_home_and_names_it(
