@@ -52,7 +52,8 @@ The three onboarding levels are: the workspace (`uvx dadaia-workspace init <dir>
 or `pip install dadaia-workspace`, which installs one CLI under two names, `dadaia` and
 `dadaia-workspace`); a project (`--repo <url>`, with repeatable `--associated-repo <url>`;
 a later one through `.dadaia/.venv/bin/dadaia context create --main-repo <url>`); and the
-specs (`.dadaia/.venv/bin/dadaia specs init --context <slug>`, the first memory pass, then
+specs (`.dadaia/.venv/bin/dadaia specs init --context <slug>`, which commits what it writes on
+the work branch and never pushes, the first memory pass, then
 `.dadaia/.venv/bin/dadaia context baseline <slug>`). Their order is the heading
 *Onboarding — three levels* of `dadaia_workspace/public/data/AGENTS.md`; `doctor` prints each
 next step with its `fix:` line. `.dadaia/.venv/bin/dadaia context bind <ctx>` binds a session;
@@ -264,7 +265,7 @@ The documentation is the repository's [docs folder](https://github.com/marcoaure
 - reports validate — Validate one or more agent handoff JSON files.
 
 ## dadaia specs — SDD release-lifecycle structural checks and helpers.
-- specs init — Bring a repo's specs/ to the canon, committing only the scaffold on a new work branch.
+- specs init — Bring a repo's specs/ to the canon and commit it on the work branch.
 - specs upgrade — Upgrade a specs/ tree to the canonical pattern version.
 
 ## dadaia worktree — Run a worktree verb of the installed dd-gitflow-default `worktree.py`.
@@ -484,8 +485,10 @@ and the open worktrees once.
 `specs init` (3a) brings the main repo's `specs/` to the canon: an
 absent tree is scaffolded, a dadaia tree is upgraded and its missing files filled, and a
 foreign `specs/` is refused until `--replace-foreign`, the consent, moves it to `specs-bkp/`
-(`git mv`). On a repo with no work branch it first cuts the
-local one (from `origin/<work>`, else the integration branch) and commits only the scaffold (the move included) on it; it never pushes. The
+(`git mv`). In a git repo it first enters the work branch (cut, when absent, from the branch or
+commit that holds `specs/`; a linked worktree keeps its own) and, after writing, commits `specs/`,
+`specs-bkp/` and the repo's `AGENTS.md` there, your uncommitted changes to them included; it never
+pushes. The
 `dd-audit-project` first pass (3b) fills memory in the `wt-backlog-first-pass` lane and is done when memory holds real content (`.dadaia/.venv/bin/dadaia doctor --context <ctx>` exit 0), never by a
 stamp. `context baseline <ctx>` (3c) publishes the principal, integration and work
 branches; a re-run is a no-op.
@@ -780,8 +783,8 @@ python3 .agents/skills/dd-release-implementation/scripts/release.py new "$V" --s
   `.dadaia/.venv/bin/dadaia`, which `init` prints by its absolute path.
 - **Level 2 — project.** `--repo` clones the repo into `repos/<slug>/`, installs the
   pre-push hook and makes the context (named after the slug) ALIVE.
-- **Level 3 — specs.** 3a `specs init` brings the repo's `specs/` to the canon and, on a
-  repo with no work branch, cuts the local one and commits only the scaffold on it; a foreign
+- **Level 3 — specs.** 3a `specs init` brings the repo's `specs/` to the canon on the work
+  branch, cut when absent, and commits `specs/`, `specs-bkp/` and `AGENTS.md` there; a foreign
   `specs/` is refused until `--replace-foreign` moves it to `specs-bkp/` (to
   `specs-bkp/<UTC>/` when a backup already exists); then `context bind` binds a session
   (*The bind*, below).

@@ -24,10 +24,11 @@ sources:
 - The three must be valid branch names, principal and integration must differ, and the work prefix may not nest under either; an invalid result exits 1 before any write.
 - Writing the gitflow or the pattern stamp replaces that key in the constitution's frontmatter and leaves every other key and the body as they are.
 - It installs the main repo's `AGENTS.md` where absent, naming the project by `--name`, else by the repo directory; an existing or symlinked one is never written.
-- In a git repo with no local work branch it first cuts that branch, from `origin/<work>`, else the integration branch (local, then `origin`), else HEAD. It then writes the tree and, when the upgrade left no error, commits only `specs/`, `specs-bkp/` and the repo's `AGENTS.md` on it, leaving it checked out.
-- With a local work branch present it neither cuts, switches nor commits: the files land on whatever branch is checked out.
-- It never pushes: `context baseline` commits what remains and publishes ([[context-management]]).
-- [[workspace-doctor]]'s `GITFLOW-1` means the gates use the default gitflow. Its `Agent action:`, to run `<cli> specs init --specs-dir <specs>` and commit the constitution, clears an absent block; `specs init` refuses a malformed one until its frontmatter is repaired.
+- In a git repo it enters the work branch before any write or move: already checked out, it stays; present, it is switched to; absent, it is cut from the first of `origin/<work>`, the integration branch (local, then `origin`) and HEAD that holds `specs/`, else the first of those that exists, else HEAD. A linked worktree keeps its checked-out branch.
+- It then commits what of `specs/`, `specs-bkp/` and the repo's `AGENTS.md` differs from HEAD, uncommitted changes there included, and prints `[committed] <branch>`; an error the repair left exits 1 after the commit.
+- Refused before the switch, exit 1, nothing changed, one fix line: git resolves no identity; the work branch is checked out in another worktree, or holds no `specs/` while HEAD does; the destination's tree is malformed, unconsented foreign or not a directory; git refuses the switch. A commit a repo hook refuses leaves the files written on the work branch; a re-run commits them.
+- It never pushes: `context baseline` publishes ([[context-management]]).
+- [[workspace-doctor]]'s `GITFLOW-1` means the gates use the default gitflow. Its `Agent action:`, to run `<cli> specs init --specs-dir <specs>`, which commits the constitution, clears an absent block; `specs init` refuses a malformed one until its frontmatter is repaired.
 
 ## `dadaia specs upgrade`
 

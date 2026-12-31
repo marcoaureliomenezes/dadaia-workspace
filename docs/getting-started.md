@@ -98,8 +98,10 @@ and the open worktrees once.
 `specs init` (3a) brings the main repo's `specs/` to the canon: an
 absent tree is scaffolded, a dadaia tree is upgraded and its missing files filled, and a
 foreign `specs/` is refused until `--replace-foreign`, the consent, moves it to `specs-bkp/`
-(`git mv`). On a repo with no work branch it first cuts the
-local one (from `origin/<work>`, else the integration branch) and commits only the scaffold (the move included) on it; it never pushes. The
+(`git mv`). In a git repo it first enters the work branch (cut, when absent, from the branch or
+commit that holds `specs/`; a linked worktree keeps its own) and, after writing, commits `specs/`,
+`specs-bkp/` and the repo's `AGENTS.md` there, your uncommitted changes to them included; it never
+pushes. The
 `dd-audit-project` first pass (3b) fills memory in the `wt-backlog-first-pass` lane and is done when memory holds real content (`.dadaia/.venv/bin/dadaia doctor --context <ctx>` exit 0), never by a
 stamp. `context baseline <ctx>` (3c) publishes the principal, integration and work
 branches; a re-run is a no-op.

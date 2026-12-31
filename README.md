@@ -50,7 +50,8 @@ The three onboarding levels are: the workspace (`uvx dadaia-workspace init <dir>
 or `pip install dadaia-workspace`, which installs one CLI under two names, `dadaia` and
 `dadaia-workspace`); a project (`--repo <url>`, with repeatable `--associated-repo <url>`;
 a later one through `.dadaia/.venv/bin/dadaia context create --main-repo <url>`); and the
-specs (`.dadaia/.venv/bin/dadaia specs init --context <slug>`, the first memory pass, then
+specs (`.dadaia/.venv/bin/dadaia specs init --context <slug>`, which commits what it writes on
+the work branch and never pushes, the first memory pass, then
 `.dadaia/.venv/bin/dadaia context baseline <slug>`). Their order is the heading
 *Onboarding — three levels* of `dadaia_workspace/public/data/AGENTS.md`; `doctor` prints each
 next step with its `fix:` line. `.dadaia/.venv/bin/dadaia context bind <ctx>` binds a session;
