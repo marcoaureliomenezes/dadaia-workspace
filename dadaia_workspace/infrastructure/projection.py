@@ -153,6 +153,10 @@ class ProjectionRule:
     #: hash-verified copy when the platform refuses to create one (Windows without
     #: Developer Mode raises ``OSError``/``NotImplementedError``). ``render`` is unused.
     link_to: Path | None = None
+    #: For a destination shared with the operator: the bytes that stay once the rule's
+    #: own slice leaves, or ``None`` when nothing else is there. Raises
+    #: :class:`~dadaia_workspace.core.exceptions.PublicAssetError` on an unreadable file.
+    retract: Callable[[bytes], bytes | None] | None = None
 
 
 @dataclass(frozen=True)

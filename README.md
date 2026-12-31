@@ -58,7 +58,7 @@ its scope is the heading *Context, scope and races* of `dadaia_workspace/public/
 
 **Upgrade:** re-run the `uvx dadaia-workspace init <dir> --harness <name>` line, then
 `.dadaia/.venv/bin/dadaia specs init --context <ctx>`. `.dadaia/.venv/bin/dadaia harness add <name>`
-adds a harness later.
+adds a harness later, `.dadaia/.venv/bin/dadaia harness remove <name>` takes one out.
 
 **Move:** `.dadaia/.venv/bin/dadaia export` writes the contexts and harnesses to
 `.dadaia/dist/spec-contexts.json`; `uvx dadaia-workspace init <dir> --from <artifact>`

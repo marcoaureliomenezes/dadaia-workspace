@@ -50,6 +50,9 @@ It lays down:
 A re-run of `init` removes no harness, but deletes an untouched file the library stopped
 projecting (an edited one stays, with a warning). `.dadaia/.venv/bin/dadaia harness add <name>`
 adds a harness later and `.dadaia/.venv/bin/dadaia harness list` reads the roster.
+`.dadaia/.venv/bin/dadaia harness remove <name>` takes one out: it deletes the untouched files
+recorded for that harness, keeps edited files, your own files and your own keys in
+`.claude/settings.json`, leaves the Kimi home alone and refuses the last harness.
 
 To move a workspace, `.dadaia/.venv/bin/dadaia export` writes
 `.dadaia/dist/spec-contexts.json` (every context, its repo urls and the harness roster),

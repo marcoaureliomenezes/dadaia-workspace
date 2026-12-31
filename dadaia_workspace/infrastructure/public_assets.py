@@ -10,7 +10,8 @@ doctor checks (privacy, entities-derivation).
 from __future__ import annotations
 
 import os
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from dataclasses import replace
 from pathlib import Path
 
 from dadaia_workspace.core import platform
@@ -31,7 +32,7 @@ from dadaia_workspace.core.model_registry import (
 )
 from dadaia_workspace.core.models.doctor_report import DoctorLine, DoctorStatus, attest
 from dadaia_workspace.core.models.install_ledger import InstallLedger, LedgerEntry
-from dadaia_workspace.core.workspace_layout import render_registry_tables
+from dadaia_workspace.core.workspace_layout import provisioned_zones, render_registry_tables
 from dadaia_workspace.infrastructure.entity_doctor import (
     check_agent_skill_refs,
     check_entities_derivation,
@@ -115,10 +116,11 @@ class FileSystemPublicAssetManager:
         return False
 
     @staticmethod
-    def _prune_empty_dirs(start: Path, stop: Path) -> None:
-        """Remove now-empty directories from *start* up to (exclusive) *stop*."""
+    def _prune_empty_dirs(start: Path, ws: Path) -> None:
+        """Remove now-empty directories from *start* up to *ws* or a provisioned zone."""
+        stops = {ws, *(ws / ".dadaia" / zone.name for zone in provisioned_zones())}
         current = start
-        while current != stop and current.is_dir() and not any(current.iterdir()):
+        while current not in stops and current.is_dir() and not any(current.iterdir()):
             current.rmdir()
             current = current.parent
 
@@ -202,9 +204,7 @@ class FileSystemPublicAssetManager:
         # install wrote — never against whatever the current source happens to carry, which is blind
         # to a retired family. Full reconciliation (prune) runs on every whole install; `harness
         # add`'s one-harness install merges its entries and never prunes.
-        self._reconcile_install_ledger(
-            workspace_root, transcript, installed, full=plan.harness is None
-        )
+        self._reconcile_install_ledger(plan, transcript, installed)
 
         return installed
 
@@ -306,12 +306,7 @@ class FileSystemPublicAssetManager:
     # ------------------------------------------------------------------
 
     def _reconcile_install_ledger(
-        self,
-        workspace_root: Path,
-        transcript: Transcript,
-        installed: list[str],
-        *,
-        full: bool,
+        self, plan: InstallPlan, transcript: Transcript, installed: list[str]
     ) -> None:
         """Record what this run projected; prune what a PRIOR run projected and the
         library no longer ships.
@@ -320,13 +315,14 @@ class FileSystemPublicAssetManager:
         the previous ledger, (b) is absent from the current projection set, and (c) still
         carries the ledgered sha on disk. An operator-modified orphan is retained and
         surfaced with a ``[warn]``; a missing/corrupt previous ledger bootstraps —
-        record everything, prune nothing.
+        record everything, prune nothing. A destination whose rule declares ``retract`` is
+        shared with the operator: only the library's slice leaves it, whatever its sha.
 
         Paths arrive TYPED only, from the rule table. A path under ``repos/`` a former
         release ledgered is forgotten, never pruned: install owns nothing in a repo.
         """
-        states_dir = workspace_root / ".dadaia" / "states"
-        ws = workspace_root.resolve()
+        states_dir = plan.workspace_root / ".dadaia" / "states"
+        ws = plan.workspace_root.resolve()
 
         current: dict[str, LedgerEntry] = {}
 
@@ -359,7 +355,8 @@ class FileSystemPublicAssetManager:
         }
         merged: dict[str, LedgerEntry] = dict(owned)
 
-        if full and previous is not None:
+        if plan.harness is None and previous is not None:
+            retractions = self._retractions(replace(plan, workspace_root=ws))
             for rel_posix, entry in owned.items():
                 if rel_posix in current:
                     continue
@@ -371,7 +368,11 @@ class FileSystemPublicAssetManager:
                 if digest is None:
                     merged.pop(rel_posix, None)
                     continue
-                if digest == entry.sha256:
+                retract = retractions.get(path)
+                if retract is not None and not platform.is_link(path):
+                    self._retract(path, retract, installed)
+                    merged.pop(rel_posix, None)
+                elif digest == entry.sha256:
                     path.unlink()
                     installed.append(f"[prune] {path}")
                     self._prune_empty_dirs(path.parent, ws)
@@ -385,6 +386,27 @@ class FileSystemPublicAssetManager:
             states_dir,
             InstallLedger.of(sorted(merged.values(), key=lambda e: e.relpath)),
         )
+
+    @staticmethod
+    def _retractions(plan: InstallPlan) -> dict[Path, Callable[[bytes], bytes | None]]:
+        """Every shared destination of every registered harness, with its ``retract``."""
+        every = replace(plan, harness_targets=("agents", *L1_ENTRY_HARNESSES))
+        return {rule.dst: rule.retract for rule in projection_rules(every) if rule.retract}
+
+    def _retract(
+        self, path: Path, retract: Callable[[bytes], bytes | None], installed: list[str]
+    ) -> None:
+        try:
+            rest = retract(path.read_bytes())
+        except PublicAssetError as exc:
+            installed.append(f"[warn] {exc.message}")
+            return
+        if rest is None:
+            path.unlink()
+            installed.append(f"[prune] {path}")
+            return
+        atomic_write(path, rest, preserve_mode=True)
+        installed.append(f"[warn] {path} stays with your own settings; dadaia's entries left it")
 
     # ------------------------------------------------------------------
     # doctor() — build the SAME rule table (a full-scope plan) and compare it.
@@ -404,8 +426,7 @@ class FileSystemPublicAssetManager:
         if not (agentic_dir / "manifest.json").exists():
             reports.append(DoctorLine(DoctorStatus.MISSING, "stage:manifest.json"))
 
-        # Resolve the profile-scoped active harness set FIRST — absent profile ⇒
-        # all-four (back-compat). An out-of-profile runtime whose directory physically
+        # Resolve the profile-scoped active harness set FIRST. An out-of-profile runtime whose directory physically
         # EXISTS on disk is never silent: a `[warn]` line replaces the scoped
         # drift block so a stale/hand-installed runtime cannot read green-with-zero-
         # lines.

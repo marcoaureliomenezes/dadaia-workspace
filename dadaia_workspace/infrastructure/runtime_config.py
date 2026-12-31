@@ -46,6 +46,34 @@ def claude_hooks() -> dict[str, object]:
     return hook_documents(HARNESS_RECORDS["claude"])["settings.json"]
 
 
+def _claude_env(root: Path) -> dict[str, str]:
+    """The env keys dadaia owns in ``settings.json``: absolute caches, and the Playwright
+    MCP output in its zone."""
+    return {
+        **workspace_layout.tool_cache_env(root),
+        "PLAYWRIGHT_MCP_OUTPUT_DIR": str(root / ".dadaia" / "mcps" / "playwright"),
+    }
+
+
+def retract_claude_settings(existing: dict[str, object], root: Path) -> dict[str, object]:
+    """*existing* without dadaia's hook entries and env keys; everything else stays. An
+    event, ``hooks`` or ``env`` left empty goes with them."""
+    rest = dict(existing)
+    hooks = rest.get("hooks")
+    if isinstance(hooks, dict):
+        kept: dict[str, object] = {}
+        for event, entries in hooks.items():
+            if isinstance(entries, list):
+                entries = [e for e in entries if not _is_dadaia_hook_entry(e)]
+            if entries != []:
+                kept[event] = entries
+        rest["hooks"] = kept
+    env = rest.get("env")
+    if isinstance(env, dict):
+        rest["env"] = {k: v for k, v in env.items() if k not in _claude_env(root)}
+    return {k: v for k, v in rest.items() if k not in ("hooks", "env") or v != {}}
+
+
 def merge_claude_settings(existing: dict[str, object] | None, root: Path) -> dict[str, object]:
     """Fold dadaia's hook wiring into an operator's ``.claude/settings.json``.
 
@@ -66,10 +94,7 @@ def merge_claude_settings(existing: dict[str, object] | None, root: Path) -> dic
     canonical = claude_hooks()
     canonical_hooks = canonical["hooks"]
     assert isinstance(canonical_hooks, dict)
-    env = {  # absolute caches; the Playwright MCP output in its zone
-        **workspace_layout.tool_cache_env(root),
-        "PLAYWRIGHT_MCP_OUTPUT_DIR": str(root / ".dadaia" / "mcps" / "playwright"),
-    }
+    env = _claude_env(root)
     if not existing:
         return {**canonical, "env": env}
 
