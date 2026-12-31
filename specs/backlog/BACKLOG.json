@@ -668,14 +668,6 @@
       "provenance": "review of 0.5.2 rc-1, 2026-12-31: review of job 5 (`harness remove`)"
     },
     {
-      "id": "specs-behind-names-the-two-tier-heading-act",
-      "title": "`SPECS-BEHIND` gives a tree with the two-tier `ARCHITECTURE.md` the act that clears it",
-      "opened": "2026-12-31",
-      "status": "idea",
-      "description": "An `upgradable` tree whose `ARCHITECTURE.md` still holds `## Part 1` gets `specs init` as its fix (`cli/commands/specs.py:91`, `behind`); that run exits 1 with a second act, to rewrite the headings (`features/migrate/upgrade.py:73`), and the line clears only after both and a rerun.\nThe law of 0.4.5 and 0.4.6 asked for that shape, so an upgraded project can hold it.\nMeasure: on such a tree the line's one fix is the heading rewrite, and after it the printed `specs init` exits 0.",
-      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 2 r1, MEDIUM"
-    },
-    {
       "id": "specs-init-commit-loose-ends",
       "title": "`specs init` commits through one path, takes in a deleted `specs-bkp/` and prints the act that clears a stale worktree",
       "opened": "2026-12-31",
