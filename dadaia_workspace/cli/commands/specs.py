@@ -75,8 +75,12 @@ def _repair(
     issues = doctor.check()
     fixable = [issue for issue in issues if issue.fixable]
     if dry_run:
-        left = [i for i in issues if not i.fixable and Path(finding_path(i) or "") not in planned]
-        return fixable, [i for i in left if i.error]
+        left = [i for i in issues if i.error and not i.fixable]
+        return fixable, [
+            i
+            for i in left
+            if not any(Path(finding_path(i) or "").is_relative_to(p) for p in planned)
+        ]
     fixed = doctor.fix(fixable)
     return fixed, [i for i in doctor.check() if i.error]
 
