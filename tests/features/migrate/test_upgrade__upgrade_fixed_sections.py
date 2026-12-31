@@ -63,3 +63,34 @@ def test_dry_run_plans_the_fixed_sections_and_writes_nothing(tmp_path: Path) -> 
     assert result.exit_code == 0, result.output
     assert result.output.count("would fix FIXED-1") == len(FIXED_SECTIONS)
     assert {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()} == before
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("flags", [["--dry-run"], []], ids=["dry-run", "real"])
+def test_a_canonical_tree_reports_a_no_op_only_with_nothing_to_repair(
+    flags: list[str], tmp_path: Path
+) -> None:
+    specs = tmp_path / "repo" / "specs"
+    canon.scaffold(specs, project_name="p")
+    argv = ["specs", "upgrade", "--specs-dir", str(specs), *flags]
+    assert "no-op" in CliRunner().invoke(app, argv).output
+    (specs / "bugs" / "AGENTS.md").unlink()
+
+    result = CliRunner().invoke(app, argv)
+
+    assert result.exit_code == 0, result.output
+    assert "fix TREE-5" in result.output
+    assert "no-op" not in result.output
+
+
+@pytest.mark.medium
+def test_a_canonical_tree_with_a_refused_repair_reports_no_no_op(tmp_path: Path) -> None:
+    specs = tmp_path / "repo" / "specs"
+    canon.scaffold(specs, project_name="p")
+    write_text(specs / "stray.txt", "x")
+
+    result = CliRunner().invoke(app, ["specs", "upgrade", "--specs-dir", str(specs)])
+
+    assert result.exit_code == 1, result.output
+    assert "[refused]" in result.output
+    assert "no-op" not in result.output

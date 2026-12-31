@@ -92,6 +92,36 @@ def test_a_non_directory_at_the_specs_dir_is_one_finding_and_moving_it_aside_cle
     assert _runner.invoke(app, ["doctor", "--specs-dir", str(specs)]).exit_code == 0
 
 
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("kind", "stamp"),
+    [
+        ("upgradable", "specs_pattern_version: 13\n"),
+        ("foreign", ""),
+        ("malformed", "gitflow: {principal: main\n"),
+    ],
+)
+def test_a_tree_that_is_not_canonical_is_one_finding_and_fix_writes_nothing_in_it(
+    kind: str, stamp: str, no_instance: Path
+) -> None:
+    specs = no_instance / "specs"
+    scaffold(specs, project_name="bare", force=False, public_dir=_TEMPLATES_DIR.parent)
+    write_text(specs / "constitution.md", f"---\n{stamp}---\n\n# Constitution\n")
+    (specs / "bugs" / "AGENTS.md").unlink()
+    before = {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()}
+
+    run = _runner.invoke(app, ["doctor", "--json", "--fix", "--specs-dir", str(specs)])
+
+    assert state(specs)[0] == kind
+    sections = json.loads(run.output)["sections"]
+    found = [f for section in sections.values() for f in section["findings"]]
+    assert [(f["code"], f["message"], f["fix"]) for f in found] == [
+        ("SPECS-NOT-CANONICAL", f"{kind} specs tree at {specs}", state(specs)[1])
+    ], run.output
+    assert run.exit_code == 1
+    assert {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()} == before
+
+
 def test_nothing_to_read_refuses_with_one_fix(no_instance: Path) -> None:
     run = _runner.invoke(app, ["doctor"])
 
