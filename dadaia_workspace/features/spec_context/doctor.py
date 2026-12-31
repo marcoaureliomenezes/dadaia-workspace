@@ -537,7 +537,7 @@ class DoctorService:
         assert zone.ttl_seconds is not None
         ttl, zone_dir = zone.ttl_seconds, self._dadaia / zone.name
         out: list[Finding] = []
-        for entry, stamp in _ttl_walk(zone_dir, now - ttl, depth=2):
+        for entry, stamp in _ttl_walk(self._workspace_root, zone_dir, now - ttl, depth=2):
             if entry == zone_dir / "AGENTS.md":
                 continue
             age = now - stamp
@@ -650,19 +650,26 @@ class DoctorService:
         return f"created '{finding.path}'"
 
 
-def _ttl_walk(directory: Path, expiry: float, *, depth: int) -> list[tuple[Path, float]]:
-    """``(entry, mtime)`` per zone entry, each judged by its OWN ``lstat`` and never descended
-    into: a file, or a directory at *depth* (``tmp/<agent>/<YYYYMMDD>``, ``handoff/<ctx>/<file>``,
+def _ttl_walk(
+    root: Path, directory: Path, expiry: float, *, depth: int
+) -> list[tuple[Path, float]]:
+    """``(entry, mtime)`` per zone entry, each judged by its OWN ``lstat``: a file, or a
+    directory at *depth* (``tmp/<agent>/<YYYYMMDD>``, ``handoff/<ctx>/<file>``,
     ``reaped/<YYYYMMDD>/<top>``). A shallower directory whose entries all expired — none left
-    means its own mtime expired — is itself one entry, reaped whole with its parents in one
-    run."""
+    means its own mtime expired — is itself one entry, unless a linked worktree sits below it."""
     out: list[tuple[Path, float]] = []
     for entry in sweep.walk(directory):
         if (st := sweep.lstat(entry)) is None:
             continue
-        is_dir = stat.S_ISDIR(st.st_mode)
-        below = _ttl_walk(entry, expiry, depth=depth - 1) if depth > 1 and is_dir else None
-        if below is None or (below or st.st_mtime < expiry) and all(t < expiry for _, t in below):
+        below = None
+        if depth > 1 and stat.S_ISDIR(st.st_mode):
+            below = _ttl_walk(root, entry, expiry, depth=depth - 1)
+        if below is None or (
+            (below or st.st_mtime < expiry)
+            and all(t < expiry for _, t in below)
+            # one unit has no sibling to strand: the act's own question is enough
+            and (len(below) < 2 or sweep.linked_worktree(root, entry) in (None, entry))
+        ):
             out.append((entry, max((t for _, t in below or ()), default=st.st_mtime)))
         else:
             out.extend(below)

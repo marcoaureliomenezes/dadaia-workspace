@@ -97,7 +97,7 @@ sources:
 - `--fix` works in this order: re-create missing core files, take what expired, hold slop, hold a DEAD context's leftover repo, repair the specs tree. It then checks again and reports what remains.
 - Slop is moved, never deleted, to `.dadaia/reaped/<YYYYMMDD>/<workspace-relative-path>`, where it stays 7 days from the move; a second entry with the same path gets its own `-N` name.
 - Deletion happens only at an expiry: an entry of `tmp/` or a session record silent for a day, and a hold after its 7 days. An expired `handoff/` entry, a day old, is held instead, since it may be unseen work.
-- An expired entry goes whole: a file, `tmp/<agent>/<YYYYMMDD>`, `handoff/<context>/<file>` or a day's hold. A folder above goes with them only when everything in it expired. A live entry is not reported, except a hold, which shows its days left.
+- An expired entry goes whole: a file, `tmp/<agent>/<YYYYMMDD>`, `handoff/<context>/<file>` or a day's hold. A folder above goes with them only when everything in it expired and no linked git worktree sits below it. A live entry is not reported, except a hold, which shows its days left.
 - `--expired-only` narrows both sides: only expired entries are reported, and `--fix` only re-creates missing core files and takes what expired, with no slop move, no repo walk and no specs repair. A session start runs `dadaia doctor --fix --expired-only --quiet`; no tool call runs the reaper.
 - With an unreadable registry the full `--fix` leaves the workspace alone and repairs only the specs tree; the `--expired-only` lane still runs.
 - A linked git worktree, anything inside it and any folder holding one is never moved or deleted; an expired one shows as a `foreign` `WORKTREE` line.
