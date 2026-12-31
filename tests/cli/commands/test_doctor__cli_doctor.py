@@ -92,6 +92,7 @@ def test_both_doctors_give_one_answer_on_a_disarmed_gate(workspace: Path, disarm
         assert fixes == [f"fix: {fix_line(workspace, 'public', 'install')}"], fixes
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("mode", [[], ["--json"], ["--quiet"]], ids=["text", "json", "quiet"])
 def test_a_linked_specs_directory_is_reported_beside_the_workspace_repairs(
     workspace: Path, tmp_path_factory: pytest.TempPathFactory, mode: list[str]
