@@ -49,7 +49,7 @@ sources:
 - The same build, bound to its own venv, prints `already at A` and reinstalls nothing in the venv; the run still re-creates a missing zone or seed and re-projects the assets.
 - A newer venv is refused before any write, exit 1, with `fix: <cli> init <ws> --harness <h>`, the workspace's own newer CLI. Versions compare by PEP 440, so a pre-release sorts above the release before it.
 - An upgrade or a repair writes into a project repo only its hooks: in every ALIVE repo the `pre-push` hook is installed when absent and refreshed when it is an earlier version the library shipped, and a shipped `reference-transaction` hook is set aside as `.disabled`. An operator's own hook is kept ([[context-management]]).
-- `dadaia doctor` then lists each ALIVE project the upgrade left behind (`SPECS-BEHIND`, [[workspace-doctor]]); its fix, `<cli> specs init --context <ctx>`, brings that project's `specs/` current and commits it ([[specs-migration]]).
+- `dadaia doctor` then lists each ALIVE project the upgrade left behind (`SPECS-BEHIND`, [[workspace-doctor]]); its fix, `<cli> specs init --context <ctx>` unless that verb would refuse the tree, brings the project's `specs/` current and commits it ([[specs-migration]]).
 
 ## First project
 

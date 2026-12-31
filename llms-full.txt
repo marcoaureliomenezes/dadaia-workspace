@@ -618,7 +618,7 @@ tags: [product, index]
 - Register, clone, bind, publish and retire contexts; inject the bound context into the session. Entry: `dadaia context <verb>`. Atom: [context-management](platform/context-management.md)
 - Bring a repository's `specs/` to the canon and commit it on the work branch, or an older tree and registry up to date. Entry: `dadaia specs init`, `dadaia specs upgrade`, `dadaia migrate`. Atom: [specs-migration](platform/specs-migration.md)
 - Check the workspace, one `specs/` tree and its ledgers; hold slop, expire old files and repair what is safe. Entry: `dadaia doctor [--fix]`. Atom: [workspace-doctor](platform/workspace-doctor.md)
-- List every project whose `specs/` is behind, each with the command that updates it. Entry: `dadaia doctor` (`SPECS-BEHIND`). Atom: [workspace-doctor](platform/workspace-doctor.md)
+- List every project whose `specs/` is behind, each with the act that updates it. Entry: `dadaia doctor` (`SPECS-BEHIND`). Atom: [workspace-doctor](platform/workspace-doctor.md)
 - Take a harness out, keeping every file and setting of the operator. Entry: `dadaia harness remove <name>`. Atom: [workspace-init](platform/workspace-init.md)
 - Carry contexts and harnesses to another folder or machine; `--hard` adds the unpushed commits of the paused trees and of the open lanes and candidate tree. Entry: `dadaia export [--hard]`, `init --from <artifact>`. Atom: [context-portability](platform/context-portability.md)
 - Say what this installation supports, for an agent to read first. Entry: `dadaia capabilities --json`. Atom: [capabilities](platform/capabilities.md)
