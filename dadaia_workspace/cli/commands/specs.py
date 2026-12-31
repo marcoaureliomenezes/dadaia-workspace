@@ -98,7 +98,7 @@ def _echo_upgrade(specs: Path, result: UpgradeResult) -> bool:
         )
     if result.stamped:
         typer.echo(f"[stamp] {will}stamp {specs / 'constitution.md'} -> {result.to_version}")
-    if result.no_op:
+    if result.no_op and not fixed and not refused:
         typer.echo(f"[ok] {specs} already at pattern version {result.to_version} — no-op.")
     return bool(refused)
 

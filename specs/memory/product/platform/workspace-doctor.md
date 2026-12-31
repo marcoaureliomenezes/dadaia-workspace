@@ -34,7 +34,8 @@ sources:
 - That context also limits the nested-`.dadaia/`, hook and worktree checks to its repos, `--fix` included; a `--specs-dir` run covers every ALIVE context's. The `INV-*` and `CTX-URL-1` checks, and the hold of a DEAD context's repo, always cover every context.
 - An unregistered `--context` exits 1 with `context list` as its fix; a bind to an unregistered context counts as no bind.
 - A context whose `specs/` is not at the canonical version gets empty `specs` and `ledgers` sections, and `ONBOARDING` names the step that builds or upgrades it.
-- A `--specs-dir` that holds no tree is one `SPECS-ABSENT` error: the fix is `specs init` for an absent path, and moving it aside for a file. A symlinked one is refused, exit 1.
+- A `--specs-dir` that holds no tree is one `SPECS-ABSENT` error: the fix is `specs init` for an absent path, and moving it aside for a file.
+- A `--specs-dir` tree that is not at the canonical version is one `SPECS-NOT-CANONICAL` error naming its state and that state's fix: no `specs` or `ledgers` rule runs and `--fix` writes nothing in it. A symlinked `--specs-dir` is refused, exit 1.
 - With no workspace around (CI over a checkout), `--specs-dir` still runs the two tree sections; any other run there exits 1 ([[workspace-init]]).
 - `--public-dir` names the library tree whose scoped law files and fixed sections the `specs` rules compare with; the default is `dadaia_workspace/public/` beside the `specs/` tree, else the installed package's.
 

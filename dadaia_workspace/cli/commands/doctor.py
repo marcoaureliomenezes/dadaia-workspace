@@ -97,12 +97,16 @@ def _specs_section(
     specs_dir: Path | None = None,
     seen: set[str] | None = None,
 ) -> SectionReport:
-    if doctor is None:  # no rule can judge a tree that is not there: one finding
+    if doctor is None:  # no rule judges a tree that is not canonical: one finding
         if specs_dir is None:
             return _empty_section("specs")
-        msg = f"no specs tree at {specs_dir}"
-        fix = state(specs_dir)[1] or ""
-        finding = SectionFinding("SPECS-ABSENT", "error", msg, canonical=False, error=True, fix=fix)
+        kind, fix = state(specs_dir)
+        code, msg = (
+            ("SPECS-ABSENT", f"no specs tree at {specs_dir}")
+            if kind in NO_TREE
+            else ("SPECS-NOT-CANONICAL", f"{kind} specs tree at {specs_dir}")
+        )
+        finding = SectionFinding(code, "error", msg, canonical=False, error=True, fix=fix or "")
         return SectionReport(name="specs", findings=(finding,))
     return run_section(
         "specs",
@@ -128,7 +132,7 @@ def _ledgers_section(
     """
     from dadaia_workspace.infrastructure.ledger_scripts import script_findings
 
-    if specs_dir is None or state(specs_dir)[0] in NO_TREE:
+    if specs_dir is None:
         return _empty_section("ledgers")
 
     return merge_sections(
@@ -145,8 +149,8 @@ def _ledgers_section(
 def _build_specs_doctor(
     specs_dir: Path | None, public_dir: str | None, root: object
 ) -> SpecsDoctor | None:
-    """A workspace with no specs tree has no specs doctor."""
-    if specs_dir is None or state(specs_dir)[0] in NO_TREE:
+    """A run with no tree to judge has no specs doctor."""
+    if specs_dir is None:
         return None
     resolved_public = Path(public_dir).resolve() if public_dir else _detect_public_dir(specs_dir)
     return SpecsDoctor(
@@ -198,8 +202,8 @@ def _resolve_run(
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from None
     target = resolve_context_specs_dir_for_cli(workspace_root, name)
-    # The ONE place a context's tree is resolved: a tree `specs init` has not stamped yet
-    # is onboarding level 2 — nothing for the specs/ledgers sections to judge.
+    # A context's tree `specs init` has not stamped yet is onboarding level 2: the
+    # `ONBOARDING` finding names it, so the run carries no tree to judge.
     return (
         workspace_root,
         service,
@@ -308,7 +312,8 @@ def doctor(
 ) -> None:
     """Report workspace, specs and ledger compliance; optionally repair."""
     workspace_root, service, scope, target = _resolve_run(specs_dir, context)
-    specs_doctor = _build_specs_doctor(target, public_dir, ctx.find_root().command)
+    ready = target if target and onboarding.specs_ready(target) else None
+    specs_doctor = _build_specs_doctor(ready, public_dir, ctx.find_root().command)
 
     fixed = _apply_fixes(service, specs_doctor, scope, fix=fix, expired_only=expired_only)
     render = _render_for(workspace_root, redact=redact)
@@ -327,7 +332,7 @@ def doctor(
             ]
         ),
         _specs_section(specs_doctor, workspace_root, target, seen),
-        _ledgers_section(workspace_root, target, seen),
+        _ledgers_section(workspace_root, ready, seen),
     ]
     # Render boundary ONLY: no doctor ever sees the redactor; every finding and fix action
     # keeps carrying true names inside the sections themselves.
