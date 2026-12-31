@@ -23,7 +23,7 @@ from dadaia_workspace.core.session_store import (
     session_record_path,
     write_session,
 )
-from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
+from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION, state
 from dadaia_workspace.features.workspace.service import WorkspaceService
 from dadaia_workspace.infrastructure.public_assets import FileSystemPublicAssetManager
 from dadaia_workspace.infrastructure.python_env import VenvPythonEnvironmentManager
@@ -193,6 +193,22 @@ def test_doctor_reports_a_main_repo_that_is_not_a_git_repository_as_one_finding(
     assert result.output.count("ONBOARDING") == 1, result.output
     fix = f"fix: Agent action: run {platform.git_inline(repo, 'status')} and repair what it reports until it exits 0"
     assert result.output.count(fix) == 1, result.output
+    assert result.exit_code == 0, result.output
+
+
+@pytest.mark.slow(reason="git init subprocess")
+def test_doctor_over_a_specs_dir_short_of_the_canon_names_that_tree_once(workspace: Path) -> None:
+    """A pointed tree's step replaces the context's: one line carries the state."""
+    _register_specless_context(workspace, "app")
+    specs = workspace / "repos" / "app" / "specs"
+    specs.mkdir()
+    write_text(specs / "constitution.md", "---\nspecs_pattern_version: 13\n---\n# c\n")
+
+    result = _runner.invoke(app, ["doctor", "--json", "--specs-dir", str(specs)])
+
+    sections = json.loads(result.output)["sections"]
+    found = [f for section in sections.values() for f in section["findings"]]
+    assert [f["fix"] for f in found if f["code"] == "ONBOARDING"] == [state(specs)[1]]
     assert result.exit_code == 0, result.output
 
 

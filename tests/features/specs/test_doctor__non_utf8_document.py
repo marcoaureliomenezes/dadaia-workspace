@@ -26,12 +26,12 @@ def _doctor_findings(root: Path) -> tuple[int, list[dict[str, str]]]:
     return result.exit_code, json.loads(result.output)["sections"]["specs"]["findings"]
 
 
-def _reported(root: Path, rel: str, named_in: str = "message") -> list[dict[str, str]]:
+def _reported(root: Path, rel: str) -> list[dict[str, str]]:
     path = root / "specs" / rel
     path.write_bytes(_CP1252)
     code, findings = _doctor_findings(root)
     assert code == 1
-    return [f for f in findings if str(path) in f[named_in]]
+    return [f for f in findings if str(path) in f["message"]]
 
 
 @pytest.mark.parametrize(

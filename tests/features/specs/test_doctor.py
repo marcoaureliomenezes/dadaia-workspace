@@ -190,9 +190,6 @@ _ATOM = (
     ("mutate", "code", "fires"),
     [
         pytest.param(
-            _unlink("constitution.md"), "SPEC-DOC-001", True, id="doc001-missing-constitution"
-        ),
-        pytest.param(
             _unlink("memory/product/index.md"), "TREE-3", True, id="tree3-missing-product-index"
         ),
         pytest.param(

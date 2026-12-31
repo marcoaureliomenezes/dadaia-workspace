@@ -421,7 +421,6 @@ AGENT_ACTION: dict[str, Callable[[Path], None]] = {
     "SPEC-DOC-004": _plant_status_line_gone,
     "TREE-8": _plant_stray_dotfile,
     "LINT-1": lambda r: _write(r / "specs" / "memory" / "product" / "testarea" / "x.md", "# X\n"),
-    "SPEC-DOC-001": lambda r: (r / "specs" / "constitution.md").unlink(),
     "SPEC-DOC-026": lambda r: _write(r / f"specs/releases/_archive/{_RELEASE}/SPEC.md", "# S\n"),
 }  # fmt: skip
 

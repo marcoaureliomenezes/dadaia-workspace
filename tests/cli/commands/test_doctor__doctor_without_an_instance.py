@@ -93,32 +93,38 @@ def test_a_non_directory_at_the_specs_dir_is_one_finding_and_moving_it_aside_cle
 
 
 @pytest.mark.medium
+@pytest.mark.parametrize("flags", [[], ["--fix"]], ids=["plain", "fix"])
 @pytest.mark.parametrize(
-    ("kind", "stamp"),
+    ("kind", "step", "constitution"),
     [
-        ("upgradable", "specs_pattern_version: 13\n"),
-        ("foreign", ""),
-        ("malformed", "gitflow: {principal: main\n"),
+        ("upgradable", "specs", "---\nspecs_pattern_version: 13\n---\n"),
+        ("foreign", "specs", "# Constitution\n"),
+        ("foreign", "specs", None),
+        ("malformed", "constitution", "---\ngitflow: {principal: main\n---\n"),
     ],
+    ids=["upgradable", "unstamped", "no-constitution", "malformed"],
 )
-def test_a_tree_that_is_not_canonical_is_one_finding_and_fix_writes_nothing_in_it(
-    kind: str, stamp: str, no_instance: Path
+def test_a_tree_that_is_not_canonical_is_one_next_step_and_nothing_in_it_is_judged_or_written(
+    kind: str, step: str, constitution: str | None, flags: list[str], no_instance: Path
 ) -> None:
     specs = no_instance / "specs"
     scaffold(specs, project_name="bare", force=False, public_dir=_TEMPLATES_DIR.parent)
-    write_text(specs / "constitution.md", f"---\n{stamp}---\n\n# Constitution\n")
     (specs / "bugs" / "AGENTS.md").unlink()
+    (specs / "constitution.md").unlink()
+    if constitution is not None:
+        write_text(specs / "constitution.md", constitution)
     before = {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()}
 
-    run = _runner.invoke(app, ["doctor", "--json", "--fix", "--specs-dir", str(specs)])
+    run = _runner.invoke(app, ["doctor", "--json", *flags, "--specs-dir", str(specs)])
 
     assert state(specs)[0] == kind
     sections = json.loads(run.output)["sections"]
     found = [f for section in sections.values() for f in section["findings"]]
-    assert [(f["code"], f["message"], f["fix"]) for f in found] == [
-        ("SPECS-NOT-CANONICAL", f"{kind} specs tree at {specs}", state(specs)[1])
+    assert [(f["code"], f["verdict"], f["step"], f["fix"]) for f in found] == [
+        ("ONBOARDING", "info", step, state(specs)[1])
     ], run.output
-    assert run.exit_code == 1
+    assert found[0]["message"].endswith(f"specs tree {specs} is {kind}"), run.output
+    assert run.exit_code == 0
     assert {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()} == before
 
 
