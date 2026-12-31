@@ -87,6 +87,12 @@
         "release-lifecycle",
         "worktrees"
       ]
+    },
+    {
+      "ts": "2026-12-31T12:53:30Z",
+      "agent": "dd-product-engineer",
+      "kind": "summary",
+      "text": "delivered: rc-1, the upgrade path, SPEC FR1-FR5 and FR7 (FR6 withdrawn), in jobs reviewed and merged on its wt-rc: doctor lists each project behind (SPECS-BEHIND), specs init enters the work branch and always commits, MEM-DRIFT-2 does not judge a path git ignores, the generated photo page is a pending first-pass file, dadaia harness remove, and the E2E upgrade journey from a workspace the published 0.5.0 made; the E2E budget is re-frozen by ADR 0289. The CRITICAL claude-settings-hook-group-ownership-deletes-operator-commands was found and resolved in it. Change trees on the work branch delivered the upgrade no-op line, doctor --specs-dir over a tree short of the canon, the tmp expiry beside a linked worktree, the shipped-law match and the linked-directory refusal, which resolved specs-stamp-writes-through-a-symlinked-constitution and specs-writes-follow-a-symlinked-directory-inside-specs, both HIGH. Found in the reconcile and fixed in the candidate: SPECS-BEHIND now prints the act that clears a tree specs init refuses, such as one holding a linked directory; carried: none; backlog exits: doctor-lists-the-projects-behind, upgrade-test-from-a-published-version, harness-remove-verb and memory-dead-path-check-false-positives, all delivered; specs-behind-names-the-two-tier-heading-act, rejected since that fix met its measure and no SPEC picked it"
     }
   ]
 }
