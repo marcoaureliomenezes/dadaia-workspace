@@ -88,6 +88,22 @@ def test_doctor_fix_never_reaps_or_moves_a_linked_worktree(
     assert "prunable" not in _git(repo, "worktree", "list", "--porcelain")
 
 
+def test_an_expired_sibling_of_a_linked_worktree_holder_still_goes(tmp_path: Path) -> None:
+    repo, worktree = _workspace_with_worktree(tmp_path, ".dadaia/tmp/claude/20200102/wt-a")
+    agent = tmp_path / ".dadaia" / "tmp" / "claude"
+    (agent / "20200101").mkdir()
+    write_text(agent / "20200101" / "scratch.txt", "x")
+    _age_tree(agent)
+    reported = [f.path for f in _doctor(tmp_path).scan_ttl()]
+
+    _doctor(tmp_path).expire()
+
+    assert reported == ["tmp/claude/20200101"]
+    assert not (agent / "20200101").exists()
+    assert read_text(worktree / "uncommitted.txt") == "work in progress"
+    assert "prunable" not in _git(repo, "worktree", "list", "--porcelain")
+
+
 def test_doctor_lists_the_contexts_worktrees_from_git_and_touches_none(tmp_path: Path) -> None:
     (tmp_path := tmp_path / "my ws").mkdir()  # the fix quotes its spaced path
     root = worktree_ws.make_workspace(tmp_path)
