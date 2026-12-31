@@ -570,6 +570,78 @@
       "status": "idea",
       "description": "Result: `.dadaia/states/verdicts/` has an expiry in the zone table the reaper already reads, no new mechanism, and an expired verdict leaves by the reaper.\nToday none ever leaves: the audit counted 1,201 files (13 MB) since 2026-10-21, 73 of them of a dead context.\nMeasure: the expiry value is the longest interval between a verdict and its merge in this workspace's history; no verdict still waiting for its merge is reaped.",
       "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Prazo para os vereditos\"; ruled into 0.5.2"
+    },
+    {
+      "id": "running-version-is-compared-with-the-manifest",
+      "title": "The version that runs is compared with the version that projected the workspace",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`.dadaia/agentic/manifest.json` records `package_version` at each install (`infrastructure/install_helpers.py:66`) and no code reads it; only `init` compares versions, and it reads the venv.\nA venv updated without `init` therefore runs over older projections, and nothing says so.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 7; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "reconcile-refreshes-the-repo-hooks",
+      "title": "`reconcile` refreshes the repo hooks as `init` does",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`init` calls `refresh_hooks()` after its reconcile (`cli/commands/init.py:311`); `reconcile` run alone (`cli/commands/reconcile.py:24`) does not.\nEach ALIVE repo then keeps the older `pre-push` hook until `init` runs, or until the per-repo fix line of `HOOKS-DRIFT-1` does.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 8; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "files-of-0-4-7-are-migrated-not-reaped",
+      "title": "What 0.4.7 created and 0.5.x does not know is migrated, or its loss is declared, before the reaper takes it",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The 0.4.7 canon held `.dadaia/.cache` and, in `states/`, `backlog_subject_aliases.txt` and `instance_exceptions.txt`; 0.5.x holds all three as slop, and `doctor --fix` moves them to `reaped/`, deleted after 7 days.\nOnly `instance_exceptions.txt` has a migration: its lines seed a `.dadaiaignore` that does not exist yet (`core/workspace_layout.py:248`). The alias file and the cache have none, and no line says so.\nRead in the code; the upgrade drill of 2026-12-31 held none of the three files.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 9, corrected against the code; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "older-ledgers-import-into-the-canon",
+      "title": "A verb imports an older backlog or bug ledger into the canon",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`specs init --replace-foreign` moves a foreign tree to `specs-bkp/` and migrates nothing, and neither `backlog.py` nor `bugs.py` has an import verb.\nMeasured on one consumer project, 2026-12-31: 325 files moved, then 27 backlog entries and 1 bug record retyped by hand.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D9; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "backlog-batch-is-judged-before-its-first-write",
+      "title": "A batch of backlog entries is judged by the privacy denylist before its first write",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`backlog.py new` takes one entry and scans that entry alone at its write (`_backlog_store.py`, `private_refusal`), and no verb scans without writing.\nIn a batch, the denylisted term is refused only at the entry that holds it, after the earlier ones were written; seen in the first pass of one consumer project, 2026-12-31.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D9; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "worktree-fix-lines-spare-another-sessions-work",
+      "title": "The doctor's `WORKTREE` fix lines do not send an agent to end another session's pending work",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "For a `foreign` tree the line is \"land the work of <tree>, then run `git worktree remove --force --force <tree>`\" (`dd-gitflow-default/scripts/_worktree_git.py:264`); for a `ready` one it is the merge.\nNeither says that the tree may belong to another session. On 2026-12-31 the scan printed the first for 4 trees of one project, 3 of them in another session's scratch folder, and the second for 7 trees of a parked candidate.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D9; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "reaper-frees-a-dangling-worktree-file",
+      "title": "The reaper stops pinning a folder whose `.git` file names a worktree registration that is gone",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The guard asks only that the named gitdir sit under a `worktrees/` folder (`core/linked_tree.py:27`), never that it exist, so a tree whose registration git pruned counts as linked and its folder never expires.\nSeen on 2026-12-31: an agent scratch folder of 2026-12-13 (7.4 MB), in a zone whose expiry is one day, left only by hand.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: phase 1, D10; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "backlog-lane-principal-merge-gaps",
+      "title": "A backlog lane lands every merge of the principal, and a test holds each bound of its base search",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Three gaps of `_check_specs_only` (`dd-gitflow-default/scripts/_worktree_end.py:178`). A squash promote that carries a commit the work line never held matches no work tree, so the lane is still refused the release commit.\nA lane cannot land the principal's deletion of a file the work branch changed: git keeps the changed file.\nNo test tells the two bounds of the base search apart: either one removed alone leaves the test file green.",
+      "provenance": "reviews of 0.5.1, 2026-12-29: verdicts of `wt-change-ship-blockers` r1 and `wt-change-lane-merge-base` r1 and r2"
+    },
+    {
+      "id": "path-sorts-name-their-key",
+      "title": "A sort of a folder listing gives the same order on every OS",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`sorted(` over a `glob`, `rglob` or `iterdir` with no key compares `Path` objects, whose order differs between Windows and POSIX; the memory worklist was fixed with `key=Path.as_posix` (ac83377a9).\nA grep at aae385c83 finds 35 more such lines in `dadaia_workspace/`; the review found no broken contract among them.",
+      "provenance": "review of 0.5.1, 2026-12-28: verdict of `wt-change-memory-order` r1"
     }
   ]
 }
