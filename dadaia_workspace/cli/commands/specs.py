@@ -21,6 +21,7 @@ from dadaia_workspace.core import gitflow, specs_version
 from dadaia_workspace.core.atomic_write import SymlinkRefusedError
 from dadaia_workspace.core.cli_line import cli_words, fix_line, materialize_line, spell_fix
 from dadaia_workspace.core.doctor_rules import SectionFinding
+from dadaia_workspace.core.exceptions import DadaiaError
 from dadaia_workspace.core.gitflow import DEFAULT, Gitflow, from_mapping, work_branch
 from dadaia_workspace.core.platform import act, inline
 from dadaia_workspace.core.workspace_resolver import resolve_workspace_root
@@ -64,18 +65,54 @@ def _refuse_symlink(exc: SymlinkRefusedError) -> NoReturn:
     fail(exc, materialize_line(exc.path))
 
 
+def _specs_doctor(specs: Path) -> SpecsDoctor:
+    public = canon.default_public_dir()
+    return SpecsDoctor(specs, public_dir=public, templates_dir=public / "templates")
+
+
+def _planned(result: UpgradeResult) -> list[Path]:
+    """The paths the migration steps of *result* rewrite, move or remove."""
+    return [
+        *result.ideas_removed,
+        *result.status_rewritten,
+        *result.tech_stack_folded,
+        *result.trio_folded,
+        *result.catalog_removed,
+    ]
+
+
+def _pending(result: UpgradeResult, repairs: list[SectionFinding]) -> int:
+    """How many migration steps and repairs stand between a tree and current."""
+    return result.stamped + len(_planned(result)) + len(repairs)
+
+
+def behind(specs: Path, *, root: Path, context: str) -> tuple[str, str] | None:
+    """``(state, fix)`` of a tree that is not current, ``None`` when it is: canonical, no
+    migration step planned, no repair pending. Writes nothing; raises the refusal of a
+    tree it cannot read."""
+    kind, fix = specs_version.state(specs, root=root, context=context)
+    if fix is not None:
+        return kind, fix
+    found = _specs_doctor(specs).repairs()
+    if unread := next((f for f in found if f.code == "SPEC-DOC-002"), None):
+        raise DadaiaError(unread.message, unread.fix)
+    plan = upgrade_feature.upgrade(specs, remove=lambda _: False, dry_run=True)
+    if not (count := _pending(plan, [f for f in found if f.fixable])):
+        return None
+    stamped = f"at stamp {plan.to_version} with {count} pending repair(s) or migration step(s)"
+    return stamped, fix_line(root, "specs", "init", "--context", context)
+
+
 def _repair(
     specs: Path, *, dry_run: bool, planned: set[Path]
 ) -> tuple[list[SectionFinding], list[SectionFinding]]:
     """The doctor's one repair set: `specs upgrade` keeps no second writer of its own.
     Returns what it repaired and every error left (the promise: clean). A dry run takes
     the errors no repair clears, outside the paths *planned* for the hops."""
-    public = canon.default_public_dir()
-    doctor = SpecsDoctor(specs, public_dir=public, templates_dir=public / "templates")
-    issues = doctor.check()
-    fixable = [issue for issue in issues if issue.fixable]
+    doctor = _specs_doctor(specs)
+    fixable = [issue for issue in doctor.repairs() if issue.fixable]
     if dry_run:
-        left = [i for i in issues if i.error and not i.fixable]
+        left = [i for i in doctor.check() if i.error and not i.fixable]
         return fixable, [
             i
             for i in left
@@ -98,14 +135,7 @@ def _echo_upgrade(specs: Path, result: UpgradeResult) -> bool:
         typer.echo(f"[candidate] {will}move {path} into the next rc-<N>/")
     for path in result.catalog_removed:
         typer.echo(f"[catalog] {will}remove {path}")
-    planned = {
-        *result.ideas_removed,
-        *result.status_rewritten,
-        *result.tech_stack_folded,
-        *result.trio_folded,
-        *result.catalog_removed,
-    }
-    fixed, refused = _repair(specs, dry_run=result.dry_run, planned=planned)
+    fixed, refused = _repair(specs, dry_run=result.dry_run, planned=set(_planned(result)))
     for issue in fixed:
         typer.echo(f"[repair] {will}fix {issue.code} {finding_path(issue)}")
     for issue in refused:
@@ -114,7 +144,7 @@ def _echo_upgrade(specs: Path, result: UpgradeResult) -> bool:
         )
     if result.stamped:
         typer.echo(f"[stamp] {will}stamp {specs / 'constitution.md'} -> {result.to_version}")
-    if result.no_op and not fixed and not refused:
+    if not _pending(result, fixed) and not refused:
         typer.echo(f"[ok] {specs} already at pattern version {result.to_version} — no-op.")
     return bool(refused)
 

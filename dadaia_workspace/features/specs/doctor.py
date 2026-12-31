@@ -22,7 +22,7 @@ Pure module — no I/O outside the supplied specs_dir / public_dir. No external 
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from dadaia_workspace.core.atomic_write import linked_dirs
@@ -32,7 +32,7 @@ from dadaia_workspace.features.specs.doctor_coherence import CoherenceValidator
 from dadaia_workspace.features.specs.doctor_memory import MemoryValidator
 from dadaia_workspace.features.specs.doctor_release import ReleaseValidator
 from dadaia_workspace.features.specs.doctor_structural import StructuralValidator
-from dadaia_workspace.features.specs.rules import FIX_BY_CODE, RULES
+from dadaia_workspace.features.specs.rules import FIX_BY_CODE, RULES, SpecsRule
 from dadaia_workspace.features.specs.specs_tree import SpecsTree
 
 
@@ -108,13 +108,17 @@ class SpecsDoctor:
     def check(self) -> list[SectionFinding]:
         """Run every rule in the ONE ordered registry over a FRESH SpecsTree
         snapshot — shared facts are parsed once per run, the registry owns order."""
-        tree = SpecsTree(self.specs_dir)
-        self._release.tree = tree
-        issues: list[SectionFinding] = []
+        return self._run(RULES)
+
+    def repairs(self) -> list[SectionFinding]:
+        """The findings of the rules that own a fix, unfixable ones included (a file that
+        is not UTF-8 is a ``SPEC-DOC-002`` among them)."""
+        return self._run([rule for rule in RULES if rule.fix is not None])
+
+    def _run(self, rules: Sequence[SpecsRule]) -> list[SectionFinding]:
+        self._release.tree = SpecsTree(self.specs_dir)
         seen: set[str] = set()
-        for rule in RULES:
-            issues.extend(run_rule(rule, self, seen))
-        return issues
+        return [issue for rule in rules for issue in run_rule(rule, self, seen)]
 
     def fix(self, issues: list[SectionFinding] | None = None) -> list[SectionFinding]:
         """Apply auto-fixes for all fixable issues.

@@ -21,13 +21,16 @@ import typer
 
 from dadaia_workspace import container
 from dadaia_workspace.cli._specs_resolution import (
+    alive_context_trees,
     own_next_step,
     resolve_context_for_cli,
     resolve_context_specs_dir_for_cli,
     resolve_specs_dir_for_cli,
 )
+from dadaia_workspace.cli.commands.specs import behind
 from dadaia_workspace.cli.help_digest import command_paths
 from dadaia_workspace.cli.redact import build_context_redactor
+from dadaia_workspace.core import platform
 from dadaia_workspace.core.doctor_rules import (
     SectionFinding,
     SectionReport,
@@ -37,6 +40,7 @@ from dadaia_workspace.core.doctor_rules import (
 )
 from dadaia_workspace.core.exceptions import (
     ContextNotFoundError,
+    DadaiaError,
     SchemaVersionError,
     WorkspaceNotInitializedError,
 )
@@ -235,6 +239,36 @@ def _onboarding_section(
     return SectionReport(name="workspace", findings=(finding,))
 
 
+def _behind_section(root: Path | None, *, expired_only: bool) -> SectionReport:
+    """One warning per ALIVE context, its main repo on disk, whose specs tree is not
+    current or cannot be read."""
+    if root is None or expired_only:
+        return _empty_section("workspace")
+    try:
+        trees = alive_context_trees(root)
+    except SchemaVersionError:  # `check` reports REG-SCHEMA
+        return _empty_section("workspace")
+    findings = []
+    for name, tree in trees.items():
+        if not tree.parent.is_dir():  # INV-4's finding
+            continue
+        try:
+            if (found := behind(tree, root=root, context=name)) is None:
+                continue
+            message, fix = f"'{name}' specs tree is {found[0]}", found[1]
+        except (DadaiaError, platform.Undecodable) as refused:
+            message, fix = f"'{name}' {str(refused).splitlines()[0]}", refused.fix
+        except OSError as refused:
+            message = f"'{name}' specs tree cannot be read: {refused}"
+            fix = platform.act("agent", f"restore read access to {refused.filename or tree}")
+        findings.append(
+            SectionFinding(
+                "SPECS-BEHIND", "warning", message, canonical=False, error=False, fix=fix
+            )
+        )
+    return SectionReport(name="workspace", findings=tuple(findings))
+
+
 def _render_for(workspace_root: Path | None, *, redact: bool) -> Callable[[str], str]:
     """The render boundary: the redactor over the instance's known names and paths, or
     the identity — no instance holds no names to mask."""
@@ -330,6 +364,7 @@ def doctor(
                     None if absent else short,
                     expired_only=expired_only,
                 ),
+                _behind_section(workspace_root, expired_only=expired_only),
             ]
         ),
         _specs_section(specs_doctor, workspace_root, absent, seen),
