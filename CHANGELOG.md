@@ -54,6 +54,32 @@ for this task, so none is touched here):
 
 Left exactly as written; a future task can pick this up.
 
+## [0.5.2](https://github.com/marcoaureliomenezes/dadaia-workspace/compare/v0.5.1...v0.5.2) (2026-12-31)
+
+
+### Features
+
+* `dadaia harness remove <name>` takes a harness out of a workspace and deletes only what the install recorded ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* `specs init` always ends on the work branch with its writes committed, and refuses before it switches ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* the first pass counts the photo page an older version generated as pending, with its own act ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* the workspace doctor prints one `SPECS-BEHIND` warning per live project whose specs tree is not current, with the act that brings it current ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+
+
+### Bug Fixes
+
+* `doctor --specs-dir` on a tree short of the canon prints one next step and judges nothing ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* `MEM-DRIFT-2` does not judge a path git ignores ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* `specs upgrade` prints its no-op line only on a current tree, and its dry run reports what the real run would refuse ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* a backlog tree merges the principal from the promote it holds, and the ship ledger keys a release by its id and release ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* a hook in `.claude/settings.json` is owned per command, so an install keeps the user's own command inside a group the library wires ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* the tmp expiry joins a folder into one entry only when no linked worktree lies below it ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+* the writers under `specs/` refuse a link they would write through, and the doctor reports it as `TREE-9` with a fix line ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+
+
+### Tests
+
+* the E2E upgrade journey starts from a workspace the published 0.5.0 made ([ce81570](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/ce8157031dfc3c9be1014f8f364d84a230d10864))
+
 ## [0.5.1](https://github.com/marcoaureliomenezes/dadaia-workspace/compare/v0.5.0...v0.5.1) (2026-12-29)
 
 
