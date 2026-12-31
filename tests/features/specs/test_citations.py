@@ -212,8 +212,8 @@ def _atom_citing(repo: Path, cited: str) -> Path:
 def test_a_path_git_ignores_is_not_judged_in_a_clean_or_a_built_checkout(
     tmp_path: Path, cited: str, built: bool
 ) -> None:
-    """AC3.1: git calls `frontend/dist` ignored under `dist/` with or without the slash, and
-    the answer is the same whether the build exists or not."""
+    """A path git ignores is not reported as dead, with or without a trailing slash in the
+    citation, and whether or not the build output exists on disk."""
     repo = _repo_with_ignore(tmp_path)
     if built:
         (repo / "frontend" / "dist").mkdir()
@@ -233,8 +233,8 @@ def test_a_path_git_ignores_is_not_judged_in_a_clean_or_a_built_checkout(
 def test_a_missing_path_git_does_not_ignore_is_still_a_finding(
     tmp_path: Path, cited: str, tracked_then_deleted: bool
 ) -> None:
-    """AC3.2: ignore is asked only of an absent path; a tracked file deleted from disk stays
-    a finding even when a `.gitignore` pattern matches it."""
+    """Git's ignore rules are consulted only for an absent path; a tracked file deleted from
+    disk is still reported as dead when a `.gitignore` pattern matches it."""
     repo = _repo_with_ignore(tmp_path)
     if tracked_then_deleted:
         write_text(repo / "frontend" / "notes.txt", "kept\n")
@@ -249,7 +249,7 @@ def test_a_missing_path_git_does_not_ignore_is_still_a_finding(
 
 
 def test_an_ignored_path_outside_a_git_repo_is_still_a_finding(tmp_path: Path) -> None:
-    """AC3.2: with no git to ask, the rule is as today: the absent path is dead."""
+    """Outside a git repository nothing is ignored, so an absent cited path is reported as dead."""
     repo = tmp_path / "plain"
     (repo / "frontend").mkdir(parents=True)
     write_text(repo / "frontend" / "package.json", "{}\n")
