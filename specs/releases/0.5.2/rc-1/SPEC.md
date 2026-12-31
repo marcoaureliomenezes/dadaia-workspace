@@ -1,6 +1,6 @@
 # SPEC — Release: 0.5.2
 
-**Status:** Draft
+**Status:** Approved
 **Release ID:** 0.5.2
 **Owner:** dd-product-engineer
 **Opened:** 2026-12-31

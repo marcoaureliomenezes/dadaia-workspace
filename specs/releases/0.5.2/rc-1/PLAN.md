@@ -1,6 +1,6 @@
 # PLAN — Release: 0.5.2, candidate 1
 
-**Status:** Draft
+**Status:** Approved
 **Release ID:** 0.5.2
 
 ## DAG
