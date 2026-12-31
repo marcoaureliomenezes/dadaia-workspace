@@ -674,6 +674,46 @@
       "status": "idea",
       "description": "A cited path is judged from the repo root when its first folder also exists there (`features/specs/citations.py:234`), so a path written relative to a subfolder that holds a folder of the same name is called dead. Read on one consumer project, 2026-12-31: 5 of its lines cite `scripts/<file>`, and all 5 files exist under a subfolder's own `scripts/`.\n`memory.py check` is a deletion candidate: it reports only an atom that does not parse, on the schema `LINT-1` already judges (`_memory_check.py`), and three shipped texts tell an agent to run it.\nMeasure: a citation like those 5 gives no finding, while a path that exists nowhere still does; `memory.py check` is gone with every line that names it, or the defect only it finds is named.",
       "provenance": "split on 2026-12-31 from `memory-dead-path-check-false-positives` (opened 2026-12-28): the operator ruled only its git-ignored half (\"N\u00e3o julga (Recomendado)\"), and the SPEC of 0.5.2 rc-1 leaves this half out of scope"
+    },
+    {
+      "id": "doctor-gate-refuses-a-tree-short-of-the-canon",
+      "title": "The `wt-rc` merge check and the CI doctor step refuse a specs tree that is not canonical",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Both run `doctor --specs-dir` (`dd-gitflow-default/scripts/_worktree_end.py:371`; `scripts/ci.py:85`), which on a tree short of the canon judges nothing, prints one next step and exits 0, so such a tree passes both unjudged.\nReproduced by the review in scratch, 2026-12-31: a `wt-rc` tree with a stray file, refused before, passes once its stamp is removed, set to 13 or its `gitflow:` block is broken. Refusing it changes a gate, so it needs the operator's ruling.\nMeasure: by that ruling, both steps exit non-zero on those three trees and stay at 0 on a canonical one, and `doctor --specs-dir` run alone still exits 0.",
+      "provenance": "reviews of 0.5.2, 2026-12-31: verdicts of `wt-change-upgrade-noop` r2 and r3, MEDIUM, for the operator"
+    },
+    {
+      "id": "citation-ignore-branches-have-tests",
+      "title": "The git-ignored branch of `MEM-DRIFT-2` is held by a test for each of its answers, in the smaller form",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`tests/features/specs/test_citations.py` has no case for a git that cannot run nor for an ignored link: dropping `GitRunError` (`features/specs/citations.py:112`) or the `_stays_inside` guard (`:158`) leaves the 61 reached tests green, read by the review on 2026-12-31.\n`_git_ignores` (`:103`) asks git up to three times; the reviewer's scratch variant asks twice, at +33/-11 lines against +55/-11.\nMeasure: each of the two removals turns a test red, and the function asks git at most twice with every present assert kept.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 3 r1, MEDIUM"
+    },
+    {
+      "id": "settings-merge-keeps-the-file-mode",
+      "title": "`public install` keeps the mode of `.claude/settings.json`",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The install's merge writes the file without its old mode: one at 600 becomes 664 (CWE-732), and its `env` may hold the operator's own values. The retraction of `harness remove` keeps it (`infrastructure/public_assets.py:381`, `preserve_mode=True`).\nMeasure: a `settings.json` at 600 is still at 600 after `public install` and after `harness add claude`.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: review of job 5 (`harness remove`)"
+    },
+    {
+      "id": "specs-behind-names-the-two-tier-heading-act",
+      "title": "`SPECS-BEHIND` gives a tree with the two-tier `ARCHITECTURE.md` the act that clears it",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "An `upgradable` tree whose `ARCHITECTURE.md` still holds `## Part 1` gets `specs init` as its fix (`cli/commands/specs.py:91`, `behind`); that run exits 1 with a second act, to rewrite the headings (`features/migrate/upgrade.py:73`), and the line clears only after both and a rerun.\nThe law of 0.4.5 and 0.4.6 asked for that shape, so an upgraded project can hold it.\nMeasure: on such a tree the line's one fix is the heading rewrite, and after it the printed `specs init` exits 0.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 2 r1, MEDIUM"
+    },
+    {
+      "id": "specs-init-commit-loose-ends",
+      "title": "`specs init` commits through one path, takes in a deleted `specs-bkp/` and prints the act that clears a stale worktree",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The onboarding commit has two paths: `specs init` runs its own `git add` and `git commit` (`cli/commands/specs.py:344`), `context baseline` uses `commit_paths`, which reports success for a commit that fails with no output (`infrastructure/git_subprocess.py:77`). A `specs-bkp/` deleted whole is left out of the commit and unnamed (`features/spec_context/service.py:54`).\nWith the work branch held by a worktree whose folder is gone, the printed act (`specs.py:332`) does not clear the refusal; `git worktree prune` does. The held-elsewhere test (`tests/cli/commands/test_specs.py:489`) asserts only `held`, a word git itself prints.\nMeasure: one commit path that fails on a silent refusal, `specs init` clean after such a deletion, that act clearing its refusal when run, and the test red without the check of `specs.py:299`.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 6, four MEDIUM"
     }
   ]
 }
