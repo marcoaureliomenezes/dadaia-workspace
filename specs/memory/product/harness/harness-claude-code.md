@@ -20,7 +20,8 @@ sources:
 
 ## Hooks and binding
 
-- `dadaia harness add claude` writes `.claude/settings.json` and the symlinks, and keeps every other key and hook the operator set in that file.
+- `dadaia harness add claude` writes `.claude/settings.json` and the symlinks. In that file the library owns its own hook commands and `env` keys, one by one: every other key and hook stays, an operator's command inside a library matcher group included.
+- `dadaia harness remove claude` takes only those commands and keys out, and deletes the file when nothing else is in it. A `settings.json` that is a link or not readable JSON is kept whole, with a `[warn]` line ([[workspace-init]]).
 - `dadaia public doctor` warns on each hook command in `.claude/settings.json` that is not dadaia's; it never counts one as drift.
 - The settings' `env` points the mypy and ruff caches into `.dadaia/tmp/` and the Playwright MCP output into `.dadaia/mcps/playwright`.
 - `.claude/settings.json` is PROTECTED, and so is `.claude/settings.local.json`, which outranks it ([[sdd-gate-v3]]).
@@ -32,4 +33,4 @@ sources:
 
 ## Dependencies
 
-[[agentic-entities]], [[agent-orchestration]], [[sdd-gate-v3]], [[context-management]], [[public-asset-distribution]].
+[[agentic-entities]], [[agent-orchestration]], [[sdd-gate-v3]], [[context-management]], [[public-asset-distribution]], [[workspace-init]].

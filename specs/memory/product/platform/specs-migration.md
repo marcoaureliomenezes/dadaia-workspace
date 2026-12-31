@@ -1,7 +1,7 @@
 ---
 slug: specs-migration
 title: specs-migration
-tldr: specs init establishes canon and gitflow; specs upgrade reaches pattern 14; migrate brings a schema 1 context registry to the store's schema 3.
+tldr: specs init establishes canon and gitflow in one commit; specs upgrade reaches pattern 14; migrate brings a schema 1 context registry to the store's schema 3.
 summary: "The verbs that bring an older or foreign persisted state up to what this installation reads: specs init scaffolds or upgrades a dadaia tree and preserves a foreign one in specs-bkp; specs upgrade folds what an older tree still holds, stamps pattern 14 and applies the doctor's repair set; migrate rewrites the context registry."
 tags: [migration, upgrade, specs, registry, onboarding]
 sources:
@@ -25,7 +25,7 @@ sources:
 - Writing the gitflow or the pattern stamp replaces that key in the constitution's frontmatter and leaves every other key and the body as they are.
 - It installs the main repo's `AGENTS.md` where absent, naming the project by `--name`, else by the repo directory; an existing or symlinked one is never written.
 - In a git repo it enters the work branch before any write or move: already checked out, it stays; present, it is switched to; absent, it is cut from the first of `origin/<work>`, the integration branch (local, then `origin`) and HEAD that holds `specs/`, else the first of those that exists, else HEAD. A linked worktree keeps its checked-out branch.
-- It then commits what of `specs/`, `specs-bkp/` and the repo's `AGENTS.md` differs from HEAD, uncommitted changes there included, and prints `[committed] <branch>`; an error the repair left exits 1 after the commit.
+- It then commits what of `specs/`, `specs-bkp/` and the repo's `AGENTS.md` differs from HEAD, uncommitted changes there included (a `specs-bkp/` deleted whole is left out), and prints `[committed] <branch>`; an error the repair left exits 1 after the commit.
 - Refused before the switch, exit 1, nothing changed, one fix line: git resolves no identity; the work branch is checked out in another worktree, or holds no `specs/` while HEAD does; the destination's tree is malformed, unconsented foreign or not a directory; git refuses the switch. A commit a repo hook refuses leaves the files written on the work branch; a re-run commits them.
 - It never pushes: `context baseline` publishes ([[context-management]]).
 - [[workspace-doctor]]'s `GITFLOW-1` means the gates use the default gitflow. Its `Agent action:`, to run `<cli> specs init --specs-dir <specs>`, which commits the constitution, clears an absent block; `specs init` refuses a malformed one until its frontmatter is repaired.
@@ -38,9 +38,10 @@ sources:
 - Every run moves candidate documents still flat at a release root into its next `rc-<N>/`, and rewrites in English a Portuguese status token in each release's highest-numbered `rc-<N>/`; an earlier one is never rewritten.
 - Every run removes `memory/product/catalog.json`, and `releases/_ideas/` when it holds nothing but its scaffolded `AGENTS.md`.
 - The specs doctor's repair set runs last; an error it leaves is printed as `[refused]` with its fix, and the run exits 1. An existing `memory/product/index.md` is left as written, and the record ledgers are never touched.
-- Each change prints its action; `--dry-run` plans the same set without writing, and a canonical tree with nothing to repair reports a no-op.
+- Each change prints its action; the no-op line prints only for a current tree with nothing refused.
+- `--dry-run` writes nothing, plans the same set and prints the refusals of the tree as it stands, exit 1. It leaves out those of a path a step would move, rewrite or remove: only the real run judges them, so a clean plan can still end in a refusal.
 - A symlinked `constitution.md`, `ARCHITECTURE.md` or candidate document the run must rewrite stops it, exit 1, with the one line that replaces the link by a copy of its target.
-- A linked directory or dangling link below `specs/` refuses `specs init`, `specs upgrade`, its `--dry-run` and every ledger script's write verb before the tree is written, exit 1, with the line that replaces the link by a copy of its target, or only removes it when no copy can be made (dangling, a loop, a target holding the link). The doctor reports it as `TREE-9` ([[workspace-doctor]]).
+- A link below `specs/` that leads to no file (a linked directory, a dangling link, a loop) refuses `specs upgrade`, its `--dry-run` and `specs init`, exit 1, before the tree is written; `specs init` has by then entered the work branch. It is the doctor's `TREE-9`, with the same fix ([[workspace-doctor]]).
 
 ## `dadaia migrate`
 

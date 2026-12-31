@@ -55,6 +55,8 @@ sources:
 - The fix of `HOOKS-DRIFT-1` is `ci install-hook --force`, which first sets the operator's own `pre-push` aside as `pre-push.disabled` (one copy, the newest), then installs the shipped one ([[context-management]]).
 - `PROJECTION`: the instance differs from the shipped set, by `public doctor`'s own verdict; one error naming every blocking line.
 - `ONBOARDING` (`info`): the next onboarding step of the scoped context, else of the only ALIVE one, with its fix; with no context it is the step that creates one. It never changes the exit code, and an onboarded context prints none ([[workspace-init]]).
+- `SPECS-BEHIND` (`warning`): one line per ALIVE context whose `specs/` is not current, whichever context is named or bound. The tree is absent, foreign, malformed, a file or at an older stamp, or it is at the canonical stamp with a repair or migration step pending; a law file the project edited does not count.
+- Its fix is `<cli> specs init --context <ctx>`, with `--replace-foreign` for a foreign tree; a malformed tree, a file or a tree that cannot be read carries its own act instead ([[specs-migration]]). It never changes the exit code, `--expired-only` leaves it out, and a context whose repo is not on disk is `INV-4`'s alone.
 - `WORKTREE`: one line per worktree of the context's repos with its state, age, commits ahead and dirtiness. It is a `warning` past a day, for an `orphan`, `foreign` or `unregistered` tree, or when the list cannot be read, else `info`; never an error, never touched by `--fix`. A `ready` one carries its merge command. The bound session's start shows the same lines ([[worktrees]]).
 - `SKILL-MD-LENGTH` (`warning`): a projected `SKILL.md` over the soft limit of 333 lines; it is split at its library source, never in the workspace.
 
@@ -66,7 +68,7 @@ sources:
 | `TREE-4` | warning | a required area folder is missing | creates it with its `AGENTS.md` |
 | `TREE-5` | warning | a law file (`AGENTS.md`) is missing or not the shipped one | writes or refreshes it, never an edited one |
 | `TREE-8` | error | a path outside the specs canon | never |
-| `TREE-9` | error | a linked directory or dangling link below `specs/`; the specs repairs then write nothing | no |
+| `TREE-9` | error | a link below `specs/` that leads to no file: a linked directory, a dangling link, a loop | no |
 | `SPEC-DOC-002` | error | a memory file has no heading or does not parse | no |
 | `SPEC-DOC-004` | error | the live candidate's `SPEC.md` or `PLAN.md` has no canonical `**Status:**`; a `warning` when it is not `Approved` past `DEFINITION` | no |
 | `SPEC-DOC-026` | error | two release folders, archive included, share an id | no |
@@ -80,6 +82,7 @@ sources:
 | `GITFLOW-1` | warning | in a git repo, the committed constitution's `gitflow:` block is absent or malformed | no |
 
 - `TREE-5` recognises every version the library shipped and refreshes it without loss; an edited law file is only reported, with a `git diff` against the shipped one as its fix. A symlinked one is never written.
+- While `TREE-9` stands, `--fix` repairs nothing in that tree and the ledger scripts write nothing in it ([[bug-ledger]]). Its fix puts a copy of the target in the link's place, or only removes the link when no copy can be made: a dangling link, a loop, a target that holds the link.
 - `LINT-1` checks the frontmatter schema, that each `sources` glob matches a file, forbidden and duplicate headings, wikilinks, and history lines (a date, a release, candidate, task or FR id, a history phrase); a version is a release id only when a release folder carries it.
 - `MEM-DRIFT-2` judges a backticked `dadaia` verb, and a path under a folder at the repo's root; a path with a placeholder is not judged, and a test id is judged by its file. A path git ignores (build output, say) is not judged, clean checkout or built.
 - `LINT-1` and `MEM-DRIFT-2` read what the author wrote; the text of a fixed section is judged by `FIXED-1` and `FIXED-2` alone. The three fixed sections are `slop-law` (constitution), `slop-code` (`ARCHITECTURE.md`) and `slop-tests` (`QUALITY.md`).
