@@ -485,7 +485,7 @@ def _no_identity(repo: Path) -> None:
         pytest.param(_foreign_destination, "--replace-foreign", id="foreign-destination"),
         pytest.param(_work_without_specs, f"into {_WORK}", id="work-branch-lacks-specs"),
         pytest.param(_dirty_over_the_switch, "README.md", id="git-refuses-the-switch"),
-        pytest.param(_no_identity, "git config", id="no-git-identity"),
+        pytest.param(_no_identity, "set git user.name", id="no-git-identity"),
         pytest.param(_work_in_another_worktree, "held", id="work-branch-in-another-worktree"),
     ],
 )
