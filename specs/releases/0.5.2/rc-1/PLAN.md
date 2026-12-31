@@ -7,7 +7,6 @@
 
 | job | waits on | wave | W: |
 |---|---|---|---|
-| Job 1 (FR6) | — | 1 | `dadaia_workspace/core/workspace_layout.py`, `dadaia_workspace/features/spec_context/doctor.py`, `tests/core/test_workspace_layout__workspace_layout_zones.py`, `tests/core/test_workspace_layout__render_golden.py`, `tests/features/spec_context/test_doctor__doctor_gc.py`, `tests/hooks/test_pre_gate.py`, `specs/memory/product/agents/agent-comms.md` |
 | Job 2 (FR1) | `upgrade-noop` merged | 1 | `dadaia_workspace/cli/commands/doctor.py`, `dadaia_workspace/cli/commands/specs.py`, `dadaia_workspace/features/specs/doctor.py`, `tests/cli/commands/test_doctor.py`, `tests/cli/commands/test_doctor__workspace_fix_lines_clear_their_finding.py`, `tests/cli/commands/test_init__init_from.py`, `scripts/CONSUMER_VALIDATION_RECIPE.md` |
 | Job 3 (FR3) | — | 1 | `dadaia_workspace/features/specs/citations.py`, `tests/features/specs/test_citations.py`, `specs/memory/product/platform/workspace-doctor.md` |
 | Job 4 (FR4) | — | 1 | `dadaia_workspace/features/workspace/onboarding.py`, `tests/features/workspace/test_onboarding.py`, `specs/memory/product/platform/workspace-init.md` |
@@ -15,36 +14,13 @@
 | Job 6 (FR2) | `upgrade-noop`, Job 2, Job 5 | 2 | — |
 | Job 7 (FR7) | Job 4, Job 6 | 3 | — |
 
-- Wave 1 is five agents. `upgrade-noop` is the open tree `wt-change-upgrade-noop`: Jobs 2 and 6 are cut after it merges and `wt-rc` is synced onto it. Jobs 1, 3, 4 and 5 start now.
+- Wave 1 is four agents. `upgrade-noop` is the open tree `wt-change-upgrade-noop`: Jobs 2 and 6 are cut after it merges and `wt-rc` is synced onto it. Jobs 3, 4 and 5 start now.
+- `upgrade-noop` also makes `doctor --specs-dir` on a tree that is not canonical judge and write nothing, print one next-step line and exit 0, as `--context` does, and deletes `SPEC-DOC-001`. Jobs 2 and 6 build on that.
 - Job 6 waits on Job 2 for `cli/commands/specs.py` and on Job 5 for the derived documents.
 - Each job: RED in a `test(J<n>)` commit, then source. Done is `python scripts/ci.py job` plus the test directories the change reaches.
 - No new gate, CI job, lock or review round.
-- Net lines: these are new contracts, so most jobs add code. Each adds inside an existing path (the walk, the roster install, the first-pass loop, the branch entry) and names what it deletes.
+- Net lines: these are new contracts, so most jobs add code. Each adds inside an existing path (the roster install, the first-pass loop, the branch entry) and names what it deletes.
 - An existing assert moves only where a job names it below. Any other red old assert goes back to the main thread.
-
-## Job 1 — FR6, stored verdicts expire
-
-Owner: `dd-sw-engineer-jr`.
-
-Results:
-
-- One zone row after `states`: `states/verdicts`, class `state`, creator `runtime`, 30 days (AC6.1). A nested name needs no other change to the zone table: the walk joins it to `.dadaia/`.
-- `_EXPIRY_ACT` holds `state` entries in `reaped/`. Age is mtime, as for every zone. A context folder goes by the walk's own join.
-- The class keeps the folder out of the gate's ADDITIVE prefixes; `CORE_FLOOR` already refuses the write (AC6.4).
-- No branch or git question, and no linked-worktree question beyond the walk's. A tree unmerged past 30 days is refused at the merge as any tree without a verdict (AC6.5, no test).
-- `agent-comms.md`: the `tldr` and the "no reaper empties" sentence say what is now true.
-
-RED: in `test_doctor__doctor_gc.py`, a 31-day verdict is held, a 29-day one stays, and an emptied context folder goes. In `test_pre_gate.py`, the refused write (green before and after).
-
-Asserts that move (SPEC §4; operator approval):
-
-| file | assert | why |
-|---|---|---|
-| `test_workspace_layout__workspace_layout_zones.py` | `_SPEC_ZONES` gains a row; the `zones_with_ttl` list gains `states/verdicts`; the `walked_zones` slice `[:9]` becomes `[:10]` | a thirteenth zone |
-| `test_workspace_layout__render_golden.py` | the `ZONES` literal gains a row | the rendered table |
-| `test_doctor__doctor_gc.py` | the TTL class set gains `ZoneClass.STATE`, with the row its comment asks for | a third TTL class |
-
-Deletes: the two false sentences. Code is one row and one mapping entry.
 
 ## Job 2 — FR1, the doctor lists the projects behind
 
@@ -59,7 +35,7 @@ Results:
 - With one bound project `ONBOARDING` and `SPECS-BEHIND` both name it, as AC1.3 says.
 - A tree the function cannot read is listed with that refusal's fix; the loop goes on.
 - `CONSUMER_VALIDATION_RECIPE.md`: each check that asks for 0 errors and 0 warnings while a context has no `specs/` (after `context create`, and the `--specs-dir` checks run while one is ALIVE) allows that one `SPECS-BEHIND` line, state `absent`.
-- The hand-back states the milliseconds per context and the load (AC1.4). Reading on 2026-12-30, 1-minute load 2.5: the repair rules alone took 5 to 7 ms per context, 46 ms for 8; all 16 rules took 17 to 2500 ms.
+- The hand-back states the milliseconds per context and the load (AC1.4). Reading on 2026-12-30, 1-minute load 2.5: the repair rules alone took 5 to 7 ms per context, 46 ms for 8; every rule took 17 to 2500 ms.
 
 RED: `test_doctor.py`, a workspace with a current, an absent, an upgradable, a foreign and a pending-repair project; the fix-line home runs each printed fix.
 
