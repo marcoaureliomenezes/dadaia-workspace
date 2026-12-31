@@ -75,13 +75,13 @@ sources:
 | `SPEC-DOC-046` | warning | a release folder holds `RELEASE.json` and no `_RELEASE.json` | renames it |
 | `MEM-PLACEHOLDER-1` | error | an atom's frontmatter still holds a template token | no |
 | `LINT-1` | error | an atom breaks the memory format | no |
-| `MEM-DRIFT-2` | warning | an atom cites a command or path that does not exist | no |
+| `MEM-DRIFT-2` | warning | an atom cites a command or path that does not exist and git does not ignore | no |
 | `FIXED-1`, `FIXED-2` | error | a fixed section is missing or differs from the library's, or `ARCHITECTURE.md` holds an `adr-list` block | restores the section, drops the block |
 | `GITFLOW-1` | warning | in a git repo, the committed constitution's `gitflow:` block is absent or malformed | no |
 
 - `TREE-5` recognises every version the library shipped and refreshes it without loss; an edited law file is only reported, with a `git diff` against the shipped one as its fix. A symlinked one is never written.
 - `LINT-1` checks the frontmatter schema, that each `sources` glob matches a file, forbidden and duplicate headings, wikilinks, and history lines (a date, a release, candidate, task or FR id, a history phrase); a version is a release id only when a release folder carries it.
-- `MEM-DRIFT-2` judges a backticked `dadaia` verb, and a path under a folder at the repo's root; a path with a placeholder is not judged, and a test id is judged by its file.
+- `MEM-DRIFT-2` judges a backticked `dadaia` verb, and a path under a folder at the repo's root; a path with a placeholder is not judged, and a test id is judged by its file. A path git ignores (build output, say) is not judged, clean checkout or built.
 - `LINT-1` and `MEM-DRIFT-2` read what the author wrote; the text of a fixed section is judged by `FIXED-1` and `FIXED-2` alone. The three fixed sections are `slop-law` (constitution), `slop-code` (`ARCHITECTURE.md`) and `slop-tests` (`QUALITY.md`).
 - Whether a candidate has its SPEC, the SPEC's origin and the PLAN's jobs table are `release.py check`'s findings, printed in `ledgers` ([[release-lifecycle]]).
 
