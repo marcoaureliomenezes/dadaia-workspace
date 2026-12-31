@@ -4,9 +4,9 @@
 **Release ID:** 0.5.2
 **Owner:** dd-product-engineer
 **Opened:** 2026-12-31
-**Origin:** backlog:doctor-lists-the-projects-behind,upgrade-test-from-a-published-version,harness-remove-verb,stored-verdicts-expire,memory-dead-path-check-false-positives
+**Origin:** backlog:doctor-lists-the-projects-behind,upgrade-test-from-a-published-version,harness-remove-verb,memory-dead-path-check-false-positives
 
-Operator demand, 2026-12-30: "the evolution must carry a mechanism do adapt and equalized 1. the workspace itself", and the projects. His answers of 2026-12-31 picked the four mechanisms (FR1, FR5, FR6, FR7) and ruled three contract changes (FR2, FR3, FR4). FR2 and FR4 have no backlog entry: they enter as operator demand, recorded here.
+Operator demand, 2026-12-30: "the evolution must carry a mechanism do adapt and equalized 1. the workspace itself", and the projects. His answers of 2026-12-31 picked three mechanisms (FR1, FR5, FR7) and ruled three contract changes (FR2, FR3, FR4). FR2 and FR4 have no backlog entry: they enter as operator demand, recorded here.
 
 ---
 
@@ -18,7 +18,7 @@ A user of 0.4.7 or 0.5.0 who upgrades gets a current workspace and projects left
 - In five drill runs from the published 0.4.7 and 0.5.0 to 0.5.1, `specs init` committed only when it cut the work branch itself. With the branch present it left 9 modified files, uncommitted and unmentioned. With `develop` behind `main` it built an empty tree on a branch cut from `develop`, and the real one stayed on `main`.
 - `MEM-DRIFT-2` raised 6 false alarms in 4 projects over build output git ignores.
 - Six projects still carried the generated photo page, which every session loads; no command said so.
-- No verb takes a harness out. No stored verdict ever leaves: 1,210 files since 2026-10-21.
+- No verb takes a harness out.
 - No test starts from a workspace a published version made.
 
 ## 2. Measurable goals
@@ -29,22 +29,22 @@ A user of 0.4.7 or 0.5.0 who upgrades gets a current workspace and projects left
 | drill cases that end committed, on the tree the doctor judged | 1 of 5 | 5 of 5 | AC2.5 |
 | false `MEM-DRIFT-2` lines over ignored paths | 6 | 0 | AC3.1 |
 | published versions an upgrade test starts from | 0 | 1 (0.5.0) | AC7.2 |
-| verdicts kept past 30 days | 881 files | 0 | AC6.1 |
 | lines added to the repo's `verify:` or steps to `ci.py job` | — | 0 | `git diff` at review |
 
 ## 3. Out of scope
 
 - The contract breaks fixed in their own change trees: the no-op line of `specs upgrade`, `doctor --specs-dir` over a tree that is not canonical, the `tmp/` expiry unit, the unrecognised 0.4.7 law file.
-- The rest of `memory-dead-path-check-false-positives`: a path cited relative to a subfolder, and whether `memory.py check` stays. It gets its own backlog entry at the reconcile, before the picked one exits.
+- The rest of `memory-dead-path-check-false-positives`: a path cited relative to a subfolder, and whether `memory.py check` stays. It gets its own backlog entry before the picked one exits.
 - A `develop` that holds an older `specs/` than `main`: it holds the tree, so the work branch is still cut from it.
 - Comparing the running version with the manifest, `reconcile` refreshing repo hooks, migrating what 0.4.7 left, moving the specs law out of the repositories: each is a backlog entry.
 - Removing a harness from the user's home, or from another workspace.
+- An expiry for stored verdicts, FR6 until his ruling of 2026-12-31 ("Aprovo sem o prazo"). Accepted ADR 0279, decision (1), deleted the verdict TTL class after `verdict-ttl-shorter-than-merge-window` (HIGH). `stored-verdicts-expire` stays in the queue; its return needs a record that amends 0279.
 
 ## 4. Requirements
 
 **Wave ranking:**
 
-1. Law, skills and dev loop: FR6.
+1. Law, skills and dev loop: none.
 2. Shared foundation: FR1, whose decider the rest reads.
 3. Features: FR2, FR3, FR4, FR5.
 4. Promote-facing: FR7, last, because it runs the lines FR1 and FR2 print.
@@ -102,25 +102,9 @@ FR1 and FR2 start after the `upgrade-noop` change tree is merged. Every `fix:` l
 - AC5.5 Removing the last harness exits 1 and writes nothing, with one `fix: Agent action:` to add the harness that stays with `<cli> harness add`, then rerun the removal. An unknown name is the usage error `harness add` gives, exit 2. A registered name that is not in the roster exits 0 and changes no roster, so a removal cut short is finished by running it again.
 - AC5.6 `--help`, `docs/cli.md`, `llms-full.txt`, README, `docs/getting-started.md` and `dd-cli-library` name the verb. Test: the existing derived-docs contract test.
 
-### FR6 — a stored verdict expires after 30 days
+### FR6 — withdrawn
 
-**The number.** The longest interval from an APPROVED verdict to the moment its reviewed commit reached the work branch is 525.5 hours, 21.9 days (a job approved 2026-11-14, landed 2026-12-06). 30 days is the first round figure above it, with 8 days to spare.
-
-Source: the 1,210 files of `.dadaia/states/verdicts/` against the `HEAD` reflog of each checkout under `repos/`, read on 2026-12-31 at 01:48Z. Of 881 APPROVED verdicts, 574 landed and give an interval, 254 name a commit that reached no work branch under that sha (rebased, superseded by a later round, or not merged), and 53 belong to a context whose repo is gone.
-
-| tree | landed | median | longest |
-|---|---|---|---|
-| lane or `wt-rc`, merged straight into the work branch | 410 | under 3 min | 11.7 h |
-| job, merged into its `wt-rc` first | 164 | 4.2 h | 525.5 h |
-
-A job's figure is an upper bound of verdict to merge: its own merge into the `wt-rc` was earlier, and that reflog left with the tree. It is the right bound here, because `verdict.py stats` reads the job verdicts until the candidate closes.
-
-- AC6.1 `.dadaia/states/verdicts/` has a 30-day expiry in the zone table, shown as a row of the projected `.dadaia/AGENTS.md`. The existing walk judges it by each file's mtime, as in every zone, in both lanes, session start included. An expired verdict is held in `.dadaia/reaped/` for 7 days like an expired handoff, so the first run after an upgrade can be undone. A context's folder goes when all its verdicts expired. No other member of `states/` ever expires. There is no new mechanism: the reaper reads no verdict and asks git nothing about one. Test: integration, `tests/features/spec_context/test_doctor__doctor_gc.py`: 31 days held, 29 days kept, an emptied folder gone.
-- AC6.2 and AC6.3 are withdrawn; the numbers stay free, since the PLAN cites the others.
-- AC6.4 The folder stays closed to file tools: a write there is refused as today, whatever the class of its row. Test: `tests/hooks/test_pre_gate.py`.
-- AC6.5 Known effect, no test. A tree still unmerged when its verdict expires is refused by `worktree merge` as any tree without a verdict, and the cost is one review; it never lands unreviewed. The longest interval measured leaves 8 days to spare. The readout of a candidate whose verdicts expired counts only those left, and its `oldest record` row shows the date.
-
-Read on 2026-12-31: 881 of the 1,210 files are past 30 days. None of them names a `wt/` branch that still existed, so the first run costs this workspace no review.
+The operator approved the candidate without it (§3). The number is not reused.
 
 ### FR7 — CI upgrades a workspace the published 0.5.0 made
 
@@ -137,7 +121,6 @@ Read on 2026-12-31: 881 of the 1,210 files are past 30 days. None of them names 
 - The cut order that ignored where `specs/` is.
 - The no-op answer computed inside `specs upgrade` alone, by the shared decider of FR1.
 - "A path that does not exist" as the whole dead-path rule.
-- "No reaper empties the verdict folder".
 - The separate commit act in the `GITFLOW-1` fix line.
 - The journey's fresh `init --repo` birth and its hand-typed `specs init`, by the unpacked workspace and the printed fix; the quickstart test still runs `init --repo`.
 
@@ -145,29 +128,23 @@ Read on 2026-12-31: 881 of the 1,210 files are past 30 days. None of them names 
 
 | File | What moves | Why |
 |---|---|---|
-| `tests/core/test_workspace_layout__workspace_layout_zones.py` | the zone record gains a row, the expiring-zone list gains `states/verdicts`, the walked-zone slice grows by one | FR6, a thirteenth row |
-| `tests/core/test_workspace_layout__render_golden.py` | the rendered zone table gains a row | FR6 |
-| `tests/features/spec_context/test_doctor__doctor_gc.py` | the classes that may expire gain `state` | FR6 |
 | `tests/cli/commands/test_init__init_from.py` | `test_init_from_replicates_the_workspace_and_what_follows_leaves_no_finding`: a revived project with no `specs/` now gives one `SPECS-BEHIND warning` beside the `info` | FR1 |
 | `tests/cli/commands/test_specs.py` | `test_init_with_the_work_branch_present_cuts_and_commits_nothing`: `HEAD` now advances by the commit | FR2 |
 | `tests/cli/commands/test_specs.py` | `test_init_leaves_a_canonical_tree_on_another_branch_where_it_is`: the verb now ends on the work branch | FR2 |
 | `tests/cli/commands/test_doctor.py` | `test_gitflow_1_fix_is_one_agent_action_that_commits_and_performing_it_clears_it`: its hand commit leaves, since the verb committed; its asserts stay and prove more | FR2 |
 
-Each row was confirmed by a trial patch on a scratch copy (2026-12-31). FR6's zone row turned red only its three files among the zone, reaper, gate and install tests; the `SPECS-BEHIND` line only its one test among 409 that run `doctor` (stamp states only; pending repairs were not simulated); the review's FR2 patch only its three, with 618 passing. No other assert is known to move, and one found later goes back to the operator. No test leaves. `test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is_a_no_op` stays as it is.
+Each row was confirmed by a trial patch on a scratch copy (2026-12-31). The `SPECS-BEHIND` line turned red only its one test among 409 that run `doctor` (stamp states only; pending repairs were not simulated); the review's FR2 patch only its three, with 618 passing. No other assert is known to move, and one found later goes back to the operator. No test leaves. `test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is_a_no_op` stays as it is.
 
 ## 5. What the history of these units asks
 
 Read with the id-line query on each file; `bugs.py status` shows 0 open bugs.
 
-- **Reaper and zone table:** nine fixes on `sweep.py`, most of them correcting how expiry is judged or who deletes (`reaper-judges-ttl-by-walking-every-file`, `doctor-ttl-walk-quadratic-on-live-trees`, `reaper-deletes-linked-git-worktrees`). FR6 adds a row to the table, never a second walk, deleter or question.
 - **Install and prune:** `sa-public-install-unlinks-operator-files-outside-its-ledger` and `sa-scoped-public-install-prunes-the-gate-wiring`. `claude-install-destroys-operator-settings` (CRITICAL) erased the operator's `settings.json`, and its child `claude-install-prunes-operator-authored-files` his other files. So FR5 prunes only in a whole install, only from the ledger, and AC5.3 closes the same hole in the shared file.
 - **Memory citations:** two rebuilds of the judge in October. FR3 changes one answer inside it.
-- **`merge-accepts-a-verdict-written-by-the-merger`** closed the verdict folder to file tools; AC6.4 keeps it closed.
 
 ## 6. Consumers and memory
 
 - `specs init`: the documents of AC2.9, the fix line of AC2.7, `context baseline` (AC2.8) and the journey test. Each keeps its command.
-- `reviewer_records`, the one lister of verdicts: the merge and `verdict.py stats`, both covered by AC6.5.
 - `scripts/CONSUMER_VALIDATION_RECIPE.md` asserts 0 errors and 0 warnings after `context create`, before any `specs init` (:19 and :41), and over a `--specs-dir` tree while such a context is ALIVE (:26 and :37). `SPECS-BEHIND` makes that false, and FR1's job corrects those lines: the one warning allowed there is that line, with state `absent`.
 
 Memory that becomes false or incomplete. A job corrects the sentence it makes false; the release's memory pass adds the rest.
@@ -180,8 +157,7 @@ Memory that becomes false or incomplete. A job corrects the sentence it makes fa
 | `platform/workspace-init.md` | the `first-pass` step | FR4's job |
 | `platform/workspace-init.md` | :31 and :36, the roster verbs; :50, still true, gains that the refresh is committed | memory pass |
 | `platform/workspace-doctor.md` | :78 and :84, `MEM-DRIFT-2` | FR3's job |
-| `platform/workspace-doctor.md` | the `workspace` section gains `SPECS-BEHIND`, the reaper section the verdict expiry | memory pass |
-| `agents/agent-comms.md` | the `tldr` and :26, "no reaper empties" | FR6's job |
+| `platform/workspace-doctor.md` | the `workspace` section gains `SPECS-BEHIND` | memory pass |
 | `distribution/public-asset-distribution.md` | the prune and roster bullets gain `harness remove` | memory pass |
 
 ## 7. Risks
@@ -189,13 +165,8 @@ Memory that becomes false or incomplete. A job corrects the sentence it makes fa
 - **`specs init` now commits on a branch the user already works on.** His uncommitted edits inside the three paths enter its commit. That follows the ruling; the commit is local and names its branch.
 - **`harness remove` run inside the harness it removes** takes away that session's gate. The verb does not guard against it.
 - **A kept harness folder can bring the harness back.** If `harness_profile.json` is lost, the roster is rebuilt from the folders present, as today.
-- **A tree parked for more than 30 days** needs a new review before it merges.
-- **E2E time.** The job took 299 to 459 s over the last 12 green push runs (`gh run view --json jobs`, 2026-12-28 to 2026-12-31); 11 of them exceed the 333 s budget of ADR 0284. FR7 adds an estimated 1 to 2 s.
-- **The first expiry is large:** about 881 files here, held for 7 days.
+- **E2E time.** The job took 299 to 459 s over the last 12 green push runs (`gh run view --json jobs`, 2026-12-28 to 2026-12-31); 11 of them exceeded the 333 s of ADR 0284. ADR 0289, on his ruling of 2026-12-31, re-freezes it at 459 s. FR7 adds an estimated 1 to 2 s.
 
 ## 8. Open questions
 
-For the operator, at the approval:
-
-- The moved asserts of §4.
-- The E2E budget of ADR 0284, which the job already exceeds (§7): his ruling, not a decision of this SPEC.
+None. The operator ruled on the scope and on the E2E budget (ADR 0289) on 2026-12-31. The approval itself is recorded by the status line, once the review of this SPEC is closed.
