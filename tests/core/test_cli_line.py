@@ -100,7 +100,7 @@ def test_mkdir_line_runs_for_a_path_holding_a_quote_and_a_blank(tmp_path: Path) 
 
 
 @pytest.mark.medium
-@pytest.mark.parametrize("kind", ["file", "directory", "dangling"])
+@pytest.mark.parametrize("kind", ["file", "directory", "dangling", "loop", "ancestor"])
 def test_materialize_line_runs_for_a_path_holding_a_quote_and_a_blank(
     tmp_path: Path, kind: str
 ) -> None:
@@ -111,10 +111,11 @@ def test_materialize_line_runs_for_a_path_holding_a_quote_and_a_blank(
         target.mkdir()
         write_text(target / "atom.md", "kept")
     link = tmp_path / "it's a link"
-    assert oslib.link(str(target), link, is_dir=kind == "directory")
-    done = oslib.run([*_SHELL, cli_line.materialize_line(link, target)])
+    pointed = {"loop": link, "ancestor": tmp_path}.get(kind, target)
+    assert oslib.link(str(pointed), link, is_dir=kind in ("directory", "ancestor"))
+    done = oslib.run([*_SHELL, cli_line.materialize_line(link)])
     assert (done.returncode, oslib.is_link(link)) == (0, False), done.stderr
-    if kind == "dangling":
+    if kind in ("dangling", "loop", "ancestor"):
         assert not link.exists()
     else:
         assert read_text(link / "atom.md" if kind == "directory" else link) == "kept"

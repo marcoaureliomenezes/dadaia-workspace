@@ -169,6 +169,11 @@ def _plant_stray_dotfile(root: Path) -> None:
     (root / "specs" / ".DS_Store").write_bytes(b"\x00")
 
 
+def _plant_linked_directory(root: Path) -> None:
+    (root / "outside-notes").mkdir()
+    assert link(str(root / "outside-notes"), root / "specs" / "memory" / "linked", is_dir=True)
+
+
 def _plant_orphan_wt(root: Path) -> None:
     """An unmerged orphan: a lane branch carries a commit and has no tree."""
     repo, tree = root / "repos/r", root / "worktrees/r/0.5.0/wt-hotfix-b"
@@ -191,6 +196,7 @@ PLANTS: dict[str, Plant] = {
     "FIXED-1": Plant(_plant_fixed_block_gone),
     "FIXED-2": Plant(_plant_fixed_block_drifted),
     "TREE-3": Plant(_plant_missing_memory_document),
+    "TREE-9": Plant(_plant_linked_directory),
     "SPEC-DOC-046": Plant(_plant_legacy_state_name),
 }
 

@@ -38,10 +38,15 @@ _OUTSIDE = (  # a valid atom: the only error left is the refused symlink
 def _materialize(link: Path, target: Path) -> str:
     """The literal fix: one interpreter line, the same on every OS ."""
     code = (
-        "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); os.path.exists(src) "
-        "and (shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)"
+        "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); "
+        "(shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)"
     )
     return command(sys.executable, "-c", code, str(link), str(target))
+
+
+def _removal(link: Path) -> str:
+    """The literal fix of a link no copy can replace."""
+    return command(sys.executable, "-c", "import os, sys; os.remove(sys.argv[1])", str(link))
 
 
 def _md5(path: Path) -> str:
@@ -102,8 +107,8 @@ def test_b1_specs_upgrade_refuses_a_symlinked_quality_md_with_its_fix(tmp_path: 
 @pytest.mark.medium
 @pytest.mark.parametrize(
     ("verb", "stamp"),
-    [("init", specs_version.CANONICAL_SPECS_VERSION), ("upgrade", 6)],
-    ids=["init-canonical", "upgrade-v6"],
+    [("init", specs_version.CANONICAL_SPECS_VERSION), ("upgrade", 6), ("upgrade --dry-run", 6)],
+    ids=["init-canonical", "upgrade-v6", "dry-run-v6"],
 )
 def test_b1_the_stamp_refuses_a_symlinked_constitution_with_its_fix(
     tmp_path: Path, verb: str, stamp: int
@@ -118,7 +123,7 @@ def test_b1_the_stamp_refuses_a_symlinked_constitution_with_its_fix(
     assert make_link(str(outside), link, is_dir=False)
     before = _md5(outside)
 
-    args = ["specs", verb, "--specs-dir", str(specs)]
+    args = ["specs", *verb.split(), "--specs-dir", str(specs)]
     result = CliRunner().invoke(app, args + (["--work-prefix", "work/"] if verb == "init" else []))
 
     assert result.exit_code == 1, result.output
@@ -128,13 +133,19 @@ def test_b1_the_stamp_refuses_a_symlinked_constitution_with_its_fix(
 
 
 @pytest.mark.medium
+@pytest.mark.parametrize("loop", [False, True], ids=["outside", "loop"])
 @pytest.mark.parametrize(
     "argv",
-    [["specs", "init"], ["specs", "upgrade"], ["doctor", "--fix"]],
-    ids=["init", "upgrade", "doctor-fix"],
+    [
+        ["specs", "init"],
+        ["specs", "upgrade"],
+        ["specs", "upgrade", "--dry-run"],
+        ["doctor", "--fix"],
+    ],
+    ids=["init", "upgrade", "dry-run", "doctor-fix"],
 )
 def test_b1_a_verb_refuses_a_linked_directory_inside_specs_with_its_fix(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, argv: list[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, argv: list[str], loop: bool
 ) -> None:
     """No verb that writes a specs tree writes through a linked directory below its root."""
     monkeypatch.chdir(tmp_path)
@@ -143,7 +154,8 @@ def test_b1_a_verb_refuses_a_linked_directory_inside_specs_with_its_fix(
     canon.scaffold(specs, project_name="p")
     (specs / "memory").rename(outside)
     write_text(outside / "QUALITY.md", _OUTSIDE)
-    assert make_link(str(outside), specs / "memory", is_dir=True)
+    linked = specs / "memory"
+    assert make_link(str(linked if loop else outside), linked, is_dir=True)
 
     def snapshot() -> dict[str, str]:
         return {str(p): _md5(p) for p in outside.rglob("*") if p.is_file()}
@@ -153,7 +165,9 @@ def test_b1_a_verb_refuses_a_linked_directory_inside_specs_with_its_fix(
     result = CliRunner().invoke(app, [*argv, "--specs-dir", str(specs)])
 
     assert result.exit_code == 1, result.output
-    assert f"fix: {_materialize(specs / 'memory', outside)}" in result.output.splitlines()
+    fix = _removal(linked) if loop else _materialize(linked, outside)
+    assert f"fix: {fix}" in result.output.splitlines()
+    assert "unexpected" not in result.output
     assert snapshot() == before
 
 
@@ -177,6 +191,8 @@ def test_b1_the_tech_stack_fold_refuses_a_symlinked_architecture_md(tmp_path: Pa
 
     with pytest.raises(SymlinkRefusedError):
         upgrade(specs, remove=lambda p: sweep.remove(specs, p, p.name))
+    with pytest.raises(SymlinkRefusedError):
+        upgrade(specs, remove=lambda p: sweep.remove(specs, p, p.name), dry_run=True)
 
     assert read_text(arch) == "# Architecture\n"
 
