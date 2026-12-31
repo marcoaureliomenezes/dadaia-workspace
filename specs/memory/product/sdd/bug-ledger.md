@@ -40,8 +40,9 @@ sources:
 - The earlier-bug lookup and the window counts read the live ledger plus the archive; `verdict.py stats` takes its bug numbers from `bugs.py stats`.
 - Every write is validated by the record rules of `check` before the file is replaced, so a refusal leaves the live and archived bytes unchanged.
 - Every write refuses a record carrying a term or secret the pre-push privacy scan would refuse ([[sdd-gate-v3]]).
+- Every write verb of `bugs.py`, `backlog.py`, `release.py` and `audit.py` refuses, writing nothing, a `specs/` that holds a linked directory or a dangling link (`TREE-9`, with its fix); the read verbs still answer ([[workspace-doctor]]).
 - Every timestamp comes from the scripts' one UTC clock; no write takes one.
 
 ## Dependencies
 
-[[release-lifecycle]], [[worktrees]], [[audits-canon]], [[sdd-gate-v3]], [[QUALITY]], [[cross-platform-portability]], [[public-asset-distribution]].
+[[release-lifecycle]], [[worktrees]], [[audits-canon]], [[sdd-gate-v3]], [[QUALITY]], [[cross-platform-portability]], [[public-asset-distribution]], [[workspace-doctor]].

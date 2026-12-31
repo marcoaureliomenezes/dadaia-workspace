@@ -18,7 +18,7 @@ sources:
 - Specs, bind, memory, releases and backlog resolve only from the main repository, never from an associated repository's own `specs/`.
 - The main repository holds production source and `specs/`; an associated one holds production source only. That is law, not a check: nothing refuses a `specs/` tree in an associated repository.
 - `dadaia context create --main-repo <url>` makes a project ALIVE: its repositories cloned, the pre-push hook installed in each, no session bound ([[context-management]]).
-- `dadaia specs init --context <ctx>` gives the main repository its canonical `specs/`; with no local work branch it cuts one and commits only the scaffold on it ([[specs-migration]]).
+- `dadaia specs init --context <ctx>` gives the main repository its canonical `specs/`; in a git repo it commits what it wrote on the work branch, cut when absent ([[specs-migration]]).
 - The first pass fills the project's memory in the `wt-backlog-first-pass` lane, and `dadaia context baseline <ctx>` publishes the main repository, append-only.
 - The project declares its gitflow — principal, integration and work-branch prefix — in the `gitflow:` block of its `specs/constitution.md`. The worktree verbs read the main repository's block for every repository of the context; the pre-push gate reads committed data, and an associated repository that commits no constitution follows its main one ([[sdd-gate-v3]], [[worktrees]]).
 - A `specs/` whose `constitution.md` carries `specs_pattern_version` 6 or above is a dadaia tree; one with a lower stamp or none is foreign. `specs init` refuses a malformed constitution, and replaces a foreign tree only with `--replace-foreign`, after moving it to `specs-bkp/`, or to `specs-bkp/<UTC timestamp>/` when a backup exists.

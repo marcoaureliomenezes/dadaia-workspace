@@ -1,6 +1,6 @@
 """``specs init --context`` on the three tree kinds — absent scaffolds, dadaia upgrades, foreign
-moves to ``specs-bkp/`` only when confirmed — each committing its scaffold (and the move) on a
-newly cut work branch. Size: MEDIUM (real git repo on
+moves to ``specs-bkp/`` only when confirmed — each committing what it wrote on the work
+branch. Size: MEDIUM (real git repo on
 disk)."""
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from dadaia_workspace.cli._specs_resolution import HARNESS_SESSION_ID_ENV_VARS
 from dadaia_workspace.cli.main import app
 from dadaia_workspace.core import gitflow, specs_version
 from dadaia_workspace.features.specs import SpecsDoctor, canon
-from tests.helpers.oslib import link, read_text, run, write_text
+from tests.helpers.oslib import link, make_executable, read_text, run, write_text
 
 _PUBLIC = Path(__file__).resolve().parents[3] / "dadaia_workspace" / "public"
 _runner = CliRunner()
@@ -113,14 +113,14 @@ def test_init_on_an_unborn_repo_lands_the_root_commit_on_the_work_branch(
     assert _git(unborn, "status", "--porcelain") == ""
 
 
-def test_init_with_the_work_branch_present_cuts_and_commits_nothing(repo: Path) -> None:
+def test_init_with_the_work_branch_present_commits_on_it_and_cuts_no_other(repo: Path) -> None:
     _git(repo, "checkout", "-q", "-b", "feature/0.1.0")
     head = _git(repo, "rev-parse", "HEAD")
 
     result = _runner.invoke(app, ["specs", "init", "--context", "c"])
 
     assert result.exit_code == 0, result.output
-    assert _git(repo, "rev-parse", "HEAD") == head
+    assert _git(repo, "rev-parse", "HEAD~1") == head
     assert _git(repo, "branch", "--list", "feature/*").replace("*", "").split() == ["feature/0.1.0"]
 
 
@@ -140,14 +140,14 @@ def test_init_in_a_linked_worktree_whose_work_branch_is_checked_out_elsewhere_is
     assert _git(tree, "rev-parse", "HEAD") == head
 
 
-def test_init_leaves_a_canonical_tree_on_another_branch_where_it_is(repo: Path) -> None:
+def test_init_on_another_branch_ends_on_the_work_branch(repo: Path) -> None:
     assert _runner.invoke(app, ["specs", "init", "--context", "c"]).exit_code == 0
     _git(repo, "switch", "-q", "-c", "topic")
 
     result = _runner.invoke(app, ["specs", "init", "--context", "c"])
 
     assert result.exit_code == 0, result.output
-    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "topic"
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == "feature/0.1.0"
 
 
 def test_init_cuts_the_work_branch_from_origin_work_when_origin_has_it(
@@ -334,6 +334,236 @@ def test_an_existing_specs_bkp_is_kept_and_the_tree_moves_to_a_stamped_child(
     assert read_text(repo / "specs-bkp" / "old.md") == "previous backup\n"
     assert [p.name for p in repo.glob("specs-bkp/*/features/login.md")] == ["login.md"]
     assert list(repo.glob("specs-bkp-*")) == []
+
+
+# ── commit on the tree that holds the specs ────────────────────────
+
+
+_INIT = ["specs", "init", "--context", "c"]
+_WORK = "feature/0.1.0"
+_ATOM = (
+    "---\nslug: alpha\ntitle: Alpha\ntldr: Alpha\nsummary: Alpha\ntags: [alpha]\n"
+    "sources:\n  - README.md\n---\n\n# Alpha\n"
+)
+_BAD_ATOM = _ATOM.replace("summary: Alpha\n", "")
+
+
+def _commit_all(repo: Path, msg: str = "c") -> str:
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", msg)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _atom_path(repo: Path) -> Path:
+    return repo / "specs" / "memory" / "product" / "platform" / "alpha.md"
+
+
+def _plant_tree(repo: Path, stamp: int, atom: str = _ATOM) -> None:
+    """A project's own specs/ at *stamp* with one atom, not yet committed."""
+    specs = repo / "specs"
+    canon.scaffold(specs)
+    canon.scaffold_repo_law(repo, project_name="c")
+    gitflow.merge_frontmatter(specs, specs_pattern_version=stamp, gitflow=gitflow.DEFAULT)
+    _atom_path(repo).parent.mkdir(parents=True, exist_ok=True)
+    write_text(_atom_path(repo), atom)
+
+
+def _work_present(repo: Path) -> str:
+    _git(repo, "branch", "-M", "main")
+    _git(repo, "switch", "-q", "-c", _WORK)
+    _plant_tree(repo, 13)
+    tip = _commit_all(repo)
+    _git(repo, "switch", "-q", "main")
+    return tip
+
+
+def _only_main(repo: Path) -> str:
+    _git(repo, "branch", "-M", "main")
+    _plant_tree(repo, 7)
+    return _commit_all(repo)
+
+
+def _develop_without_specs(repo: Path) -> str:
+    _git(repo, "branch", "-M", "main")
+    _git(repo, "branch", "develop")
+    _plant_tree(repo, 13)
+    return _commit_all(repo)
+
+
+def _failing_atom(repo: Path) -> str:
+    _git(repo, "branch", "-M", "main")
+    _plant_tree(repo, 13, _BAD_ATOM)
+    return _commit_all(repo)
+
+
+def _fixed_atom(repo: Path) -> str:
+    _failing_atom(repo)
+    assert _runner.invoke(app, _INIT).exit_code == 1
+    write_text(_atom_path(repo), _ATOM)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize(
+    ("plant", "code", "atom"),
+    [
+        pytest.param(_work_present, 0, _ATOM, id="work-branch-present-stamp-13"),
+        pytest.param(_only_main, 0, _ATOM, id="only-main-stamp-7"),
+        pytest.param(_develop_without_specs, 0, _ATOM, id="main-holds-specs-develop-does-not"),
+        pytest.param(_failing_atom, 1, _BAD_ATOM, id="atom-fails-lint-1"),
+        pytest.param(_fixed_atom, 0, _ATOM, id="atom-fixed-run-again"),
+    ],
+)
+def test_init_ends_committed_on_the_tree_that_holds_the_specs(
+    repo: Path, plant: Callable[[Path], str], code: int, atom: str
+) -> None:
+    tip = plant(repo)
+
+    result = _runner.invoke(app, _INIT)
+
+    assert result.exit_code == code, result.output
+    assert f"[committed] {_WORK}" in result.output
+    assert ("[refused] LINT-1" in result.output and "fix: " in result.output) == bool(code)
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == _WORK
+    assert _git(repo, "rev-parse", "HEAD~1") == tip
+    assert _git(repo, "status", "--porcelain") == ""
+    assert read_text(_atom_path(repo)) == atom
+    assert specs_version.state(repo / "specs")[0] == "canonical"
+
+
+def _side_without_specs(repo: Path) -> None:
+    """``main`` carries whatever is committed after this; the checkout stays on ``side``."""
+    _git(repo, "branch", "-M", "main")
+    _git(repo, "branch", "side")
+
+
+def _on_work(repo: Path, rel: str, text: str) -> None:
+    _git(repo, "branch", "-M", "main")
+    _git(repo, "switch", "-q", "-c", _WORK)
+    (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+    write_text(repo / rel, text)
+    _commit_all(repo)
+    _git(repo, "switch", "-q", "main")
+
+
+def _malformed_destination(repo: Path) -> None:
+    _on_work(repo, "specs/constitution.md", "---\ngitflow: [\n---\n# c\n")
+
+
+def _file_destination(repo: Path) -> None:
+    _on_work(repo, "specs", "a file\n")
+
+
+def _foreign_destination(repo: Path) -> None:
+    _on_work(repo, "specs/features/login.md", "login\n")
+
+
+def _work_without_specs(repo: Path) -> None:
+    _side_without_specs(repo)
+    _git(repo, "branch", _WORK)
+    _plant_tree(repo, 13)
+    _commit_all(repo)
+
+
+def _dirty_over_the_switch(repo: Path) -> None:
+    _on_work(repo, "README.md", "theirs\n")
+    write_text(repo / "README.md", "mine, uncommitted\n")
+
+
+def _work_in_another_worktree(repo: Path) -> None:
+    _git(repo, "worktree", "add", "-q", "-b", _WORK, str(repo.parents[1] / "held"))
+
+
+def _no_identity(repo: Path) -> None:
+    write_text(repo.parents[1] / "noid", "[user]\n\tuseConfigOnly = true\n")
+
+
+@pytest.mark.parametrize(
+    ("plant", "text"),
+    [
+        pytest.param(_malformed_destination, "frontmatter", id="malformed-destination"),
+        pytest.param(_file_destination, "is not a directory", id="file-destination"),
+        pytest.param(_foreign_destination, "--replace-foreign", id="foreign-destination"),
+        pytest.param(_work_without_specs, f"into {_WORK}", id="work-branch-lacks-specs"),
+        pytest.param(_dirty_over_the_switch, "README.md", id="git-refuses-the-switch"),
+        pytest.param(_no_identity, "set git user.name", id="no-git-identity"),
+        pytest.param(_work_in_another_worktree, "held", id="work-branch-in-another-worktree"),
+    ],
+)
+def test_init_refuses_before_leaving_the_branch(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, plant: Callable[[Path], None], text: str
+) -> None:
+    plant(repo)
+    if plant is _no_identity:
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(repo.parents[1] / "noid"))
+    state = ("symbolic-ref", "HEAD"), ("status", "--porcelain"), ("for-each-ref",)
+    before = [_git(repo, *args) for args in state], _snapshot(repo / "specs")
+
+    result = _runner.invoke(app, _INIT)
+
+    assert result.exit_code == 1 and text in result.output, result.output
+    assert result.output.count("fix: ") == 1, result.output
+    assert ([_git(repo, *args) for args in state], _snapshot(repo / "specs")) == before
+
+
+def test_a_commit_a_hook_refuses_leaves_the_files_and_a_rerun_commits_them(repo: Path) -> None:
+    hook = repo / ".git" / "hooks" / "pre-commit"
+    write_text(hook, "#!/bin/sh\necho hook-says-no >&2\nexit 1\n")
+    make_executable(hook)
+    head = _git(repo, "rev-parse", "HEAD")
+
+    refused = _runner.invoke(app, _INIT)
+
+    assert refused.exit_code == 1 and "hook-says-no" in refused.output, refused.output
+    assert "[committed]" not in refused.output and refused.output.count("fix: ") == 1
+    assert _git(repo, "rev-parse", "--abbrev-ref", "HEAD") == _WORK
+    assert _git(repo, "rev-parse", "HEAD") == head
+    assert (repo / "specs" / "constitution.md").is_file()
+
+    hook.unlink()
+    again = _runner.invoke(app, _INIT)
+
+    assert again.exit_code == 0 and f"[committed] {_WORK}" in again.output, again.output
+    assert _git(repo, "status", "--porcelain") == ""
+
+
+def test_replace_foreign_over_an_empty_specs_folder_commits_the_scaffold(repo: Path) -> None:
+    (repo / "specs").mkdir()
+
+    result = _runner.invoke(app, [*_INIT, "--replace-foreign"])
+
+    assert result.exit_code == 0, result.output
+    assert f"[committed] {_WORK}" in result.output
+    assert _git(repo, "status", "--porcelain") == ""
+
+
+def test_init_in_a_linked_worktree_commits_on_the_branch_checked_out_there(
+    repo: Path, tmp_path: Path
+) -> None:
+    tree = tmp_path / "linked"
+    _git(repo, "worktree", "add", "-q", "-b", "wt/x", str(tree))
+    head = _git(tree, "rev-parse", "HEAD")
+
+    result = _runner.invoke(app, ["specs", "init", "--specs-dir", str(tree / "specs")])
+
+    assert result.exit_code == 0, result.output
+    assert "[committed] wt/x" in result.output
+    assert _git(tree, "rev-parse", "HEAD~1") == head
+    assert _git(tree, "status", "--porcelain") == ""
+
+
+def test_init_keeps_the_gitflow_block_of_the_branch_it_enters(repo: Path) -> None:
+    _side_without_specs(repo)
+    _git(repo, "switch", "-q", "-c", _WORK)
+    _plant_tree(repo, 14)
+    flow = gitflow.Gitflow("main", "next", "feature/")
+    gitflow.merge_frontmatter(repo / "specs", gitflow=flow)
+    _commit_all(repo)
+    _git(repo, "switch", "-q", "side")
+
+    result = _runner.invoke(app, _INIT)
+
+    assert result.exit_code == 0, result.output
+    assert gitflow.read_gitflow(repo / "specs")[0] == flow
 
 
 # ── the gitflow flags ──────────────────────────────────────────────

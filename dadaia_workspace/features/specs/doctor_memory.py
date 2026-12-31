@@ -136,7 +136,7 @@ class MemoryValidator:
             message,
             str(path),
             fixable=not platform.is_link(path),
-            fix=materialize_line(path, path.resolve()) if platform.is_link(path) else "",
+            fix=materialize_line(path) if platform.is_link(path) else "",
         )
 
     def fix_fixed_section(self, issue: SectionFinding, public_dir: Path | None) -> None:

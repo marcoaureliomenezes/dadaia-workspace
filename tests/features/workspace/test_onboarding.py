@@ -282,3 +282,53 @@ def test_the_first_pass_lane_renders_the_cli_words_inline(
     assert step is not None
     lane = sentence(root, "worktree", "new", "proj", "0.1.0/wt-backlog-first-pass")
     assert f"Agent action: open the lane {lane}, then run the dd-audit-project" in step.command
+
+
+_GENERATED_CATALOGUES = {
+    "header": "| slug | title | tldr |\n|------|-------|------|\n| x | x | x |\n",
+    "empty-render": "_No features found._\n",
+    "placeholder": "| placeholder | placeholder | Placeholder — substituir pela primeira feature real do projeto. |\n",
+}
+
+
+@pytest.mark.parametrize("body", _GENERATED_CATALOGUES.values(), ids=_GENERATED_CATALOGUES.keys())
+def test_a_generated_product_index_is_the_only_pending_file_and_the_fix_rewrites_it(
+    tmp_path: Path, body: str
+) -> None:
+    """A page only the library wrote is pending by its line, whatever its title says."""
+    specs = _specs(tmp_path, audited=True)
+    page = specs / "memory" / "product" / "index.md"
+    write_text(page, f"# Product catalog\n\n{body}")
+    lane = fix_line(tmp_path, "worktree", "new", "app", "0.1.0/wt-backlog-first-pass")
+
+    step = next_step(tmp_path, {"app": specs})
+
+    assert step is not None and (step.id, step.kind) == ("first-pass", "agent")
+    assert step.reason == "'app' memory holds the old generated catalogue in product/index.md"
+    assert step.command == (
+        f"Agent action: open the lane {lane}, then rewrite specs/memory/product/index.md in it, in the shape of the scaffold's page"
+    )
+
+
+def test_a_hand_written_page_titled_product_catalog_stays_silent(tmp_path: Path) -> None:
+    specs = _specs(tmp_path, audited=True)
+    write_text(specs / "memory" / "product" / "index.md", "# Product catalog\n\nReal vision.\n")
+
+    step = next_step(tmp_path, {"app": specs})
+
+    assert step is not None and (step.id, step.kind) == ("publish", "command")
+
+
+def test_a_generated_product_index_with_other_pending_files_is_listed_not_the_whole_fix(
+    tmp_path: Path,
+) -> None:
+    specs = _specs(tmp_path, audited=True)
+    write_text(specs / "memory" / "product" / "index.md", _GENERATED_CATALOGUES["empty-render"])
+    write_text(specs / "memory" / "QUALITY.md", (_SCAFFOLD / "memory" / "QUALITY.md").read_text(encoding="utf-8"))
+
+    step = next_step(tmp_path, {"app": specs})
+
+    assert step is not None and (step.id, step.kind) == ("first-pass", "agent")
+    assert step.reason == "'app' memory holds no audited content"
+    assert f"{specs / 'memory' / 'product' / 'index.md'}" in step.command
+    assert "then run the dd-audit-project first pass in it" in step.command

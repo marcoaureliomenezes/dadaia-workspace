@@ -63,7 +63,7 @@ sources:
 
 - `dadaia context baseline <name> [--message <text>]` is onboarding level 3c, the project publication ([[workspace-init]]): invoking it is consent, and it publishes the main repo only; an associated repo publishes by plain `git push` under the pre-push gate.
 - Before any write it refuses, one fix line each: no checkout (`context alive <name>`), no git identity, no committable `specs/constitution.md` (`specs init --context <name>`), a secret in an untracked onboarding file (the publish again, once removed).
-- It is append-only. It commits the onboarding paths (`specs/`, `specs-bkp/`, root `AGENTS.md`) apart from every existing branch, brings that commit to the work branch of the committed gitflow, merges what origin already holds and pushes once, atomically. Unrelated histories merge only when every root holds onboarding paths alone.
+- It is append-only. It commits what is still uncommitted of the onboarding paths (`specs/`, `specs-bkp/`, root `AGENTS.md`) with HEAD off every existing branch, brings HEAD to the work branch of the committed gitflow, merges what origin already holds and pushes once, atomically. Unrelated histories merge only when every root holds onboarding paths alone.
 - The same push creates each integration or principal branch origin lacks, at the onboarding commit on an empty origin, else at origin's principal. A local branch of that name moves there, even when another worktree has it checked out.
 - Nothing is ever force-checked-out, reset, rebased, force-pushed or deleted, and origin's own integration and principal branches are never advanced.
 - Work outside the onboarding paths is never committed, and git refuses a switch or merge it collides with.

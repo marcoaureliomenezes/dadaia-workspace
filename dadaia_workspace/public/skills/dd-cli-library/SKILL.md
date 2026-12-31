@@ -15,7 +15,7 @@ line here and `--help` disagree, `--help` wins.
 
 1. Open `.dadaia/AGENTS.md` (the area's scoped law) and follow it.
 2. Invoke the CLI by its venv path (`.dadaia/.venv/bin/dadaia`; Windows `.dadaia/.venv/Scripts/dadaia.exe`), never a bare `dadaia`: `.dadaia/.venv/bin/dadaia --help` lists the groups, `<group> --help` the subcommands; add `--json` to read commands for machine-readable output.
-3. `.dadaia/.venv/bin/dadaia harness list` names this workspace's projected runtimes; `.dadaia/.venv/bin/dadaia harness add <name>` registers one more.
+3. `.dadaia/.venv/bin/dadaia harness list` names this workspace's projected runtimes; `.dadaia/.venv/bin/dadaia harness add <name>` registers one more, `.dadaia/.venv/bin/dadaia harness remove <name>` takes one out.
 4. Run `.dadaia/.venv/bin/dadaia capabilities --json` first in any new or upgraded session.
 5. Bind: `.dadaia/AGENTS.md`, heading "Context, scope and races".
 6. Workspace compliance: `.dadaia/.venv/bin/dadaia doctor --context <ctx> [--json]`; `--fix` semantics: `.dadaia/AGENTS.md`, heading "Doctor — the one scan and reaper".

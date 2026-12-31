@@ -1,4 +1,5 @@
 dadaia_workspace/public/** text eol=lf
 dadaia_workspace/public/templates/shipped-hashes.json dadaia-generated
 /tests/** text eol=lf
+/tests/fixtures/*.tar.gz binary
 /scripts/** text eol=lf

@@ -56,10 +56,51 @@ def test_a_v6_tree_ends_canonical_with_fixed_sections_and_a_clean_doctor(tmp_pat
 
 def test_dry_run_plans_the_fixed_sections_and_writes_nothing(tmp_path: Path) -> None:
     specs = _v6_tree(tmp_path)
+    write_text(specs / "memory" / "TECHSTACK.md", "# Tech Stack\n\nx\n")
+    write_text(specs / "memory" / "product" / "catalog.json", "{}")
+    ideas_law = "releases/_ideas/AGENTS.md"  # a file under a folder a hop removes
+    for rel in (ideas_law, "releases/1.0.0/SPEC.md", "releases/1.0.1/rc-1/SPEC.md"):
+        (specs / rel).parent.mkdir(parents=True)
+        write_text(specs / rel, "# Spec\n\n**Status:** Aprovado\n")
     before = {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()}
 
     result = CliRunner().invoke(app, ["specs", "upgrade", "--specs-dir", str(specs), "--dry-run"])
 
     assert result.exit_code == 0, result.output
+    assert "[refused]" not in result.output
     assert result.output.count("would fix FIXED-1") == len(FIXED_SECTIONS)
     assert {p: p.read_bytes() for p in specs.rglob("*") if p.is_file()} == before
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("flags", [["--dry-run"], []], ids=["dry-run", "real"])
+def test_a_canonical_tree_reports_a_no_op_only_with_nothing_to_repair(
+    flags: list[str], tmp_path: Path
+) -> None:
+    specs = tmp_path / "repo" / "specs"
+    canon.scaffold(specs, project_name="p")
+    argv = ["specs", "upgrade", "--specs-dir", str(specs), *flags]
+    assert "no-op" in CliRunner().invoke(app, argv).output
+    (specs / "bugs" / "AGENTS.md").unlink()
+
+    result = CliRunner().invoke(app, argv)
+
+    assert result.exit_code == 0, result.output
+    assert "fix TREE-5" in result.output
+    assert "no-op" not in result.output
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("flags", [["--dry-run"], []], ids=["dry-run", "real"])
+def test_a_canonical_tree_with_a_refused_repair_reports_no_no_op(
+    flags: list[str], tmp_path: Path
+) -> None:
+    specs = tmp_path / "repo" / "specs"
+    canon.scaffold(specs, project_name="p")
+    write_text(specs / "stray.txt", "x")
+
+    result = CliRunner().invoke(app, ["specs", "upgrade", "--specs-dir", str(specs), *flags])
+
+    assert result.exit_code == 1, result.output
+    assert f"[refused] TREE-8 {specs / 'stray.txt'}" in result.output
+    assert "no-op" not in result.output

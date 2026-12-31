@@ -21,13 +21,16 @@ import typer
 
 from dadaia_workspace import container
 from dadaia_workspace.cli._specs_resolution import (
+    alive_context_trees,
     own_next_step,
     resolve_context_for_cli,
     resolve_context_specs_dir_for_cli,
     resolve_specs_dir_for_cli,
 )
+from dadaia_workspace.cli.commands.specs import behind
 from dadaia_workspace.cli.help_digest import command_paths
 from dadaia_workspace.cli.redact import build_context_redactor
+from dadaia_workspace.core import platform
 from dadaia_workspace.core.doctor_rules import (
     SectionFinding,
     SectionReport,
@@ -37,6 +40,7 @@ from dadaia_workspace.core.doctor_rules import (
 )
 from dadaia_workspace.core.exceptions import (
     ContextNotFoundError,
+    DadaiaError,
     SchemaVersionError,
     WorkspaceNotInitializedError,
 )
@@ -128,7 +132,7 @@ def _ledgers_section(
     """
     from dadaia_workspace.infrastructure.ledger_scripts import script_findings
 
-    if specs_dir is None or state(specs_dir)[0] in NO_TREE:
+    if specs_dir is None:
         return _empty_section("ledgers")
 
     return merge_sections(
@@ -145,8 +149,8 @@ def _ledgers_section(
 def _build_specs_doctor(
     specs_dir: Path | None, public_dir: str | None, root: object
 ) -> SpecsDoctor | None:
-    """A workspace with no specs tree has no specs doctor."""
-    if specs_dir is None or state(specs_dir)[0] in NO_TREE:
+    """A run with no tree to judge has no specs doctor."""
+    if specs_dir is None:
         return None
     resolved_public = Path(public_dir).resolve() if public_dir else _detect_public_dir(specs_dir)
     return SpecsDoctor(
@@ -197,15 +201,7 @@ def _resolve_run(
             return workspace_root, service, None, None
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from None
-    target = resolve_context_specs_dir_for_cli(workspace_root, name)
-    # The ONE place a context's tree is resolved: a tree `specs init` has not stamped yet
-    # is onboarding level 2 — nothing for the specs/ledgers sections to judge.
-    return (
-        workspace_root,
-        service,
-        name,
-        target if target and onboarding.specs_ready(target) else None,
-    )
+    return workspace_root, service, name, resolve_context_specs_dir_for_cli(workspace_root, name)
 
 
 def _bound_context() -> str | None:
@@ -216,15 +212,19 @@ def _bound_context() -> str | None:
 
 
 def _onboarding_section(
-    workspace_root: Path | None, scope: str | None, *, expired_only: bool
+    workspace_root: Path | None, scope: str | None, pointed: Path | None, *, expired_only: bool
 ) -> SectionReport:
-    """The derived next step as one info finding, never an error."""
-    if workspace_root is None or expired_only:
+    """The derived next step as one info finding, never an error: that of *pointed*, a
+    ``--specs-dir`` tree short of the canon, else the context's."""
+    if pointed is not None:
+        step = onboarding.tree_step(pointed)
+    elif workspace_root is None or expired_only:
         return _empty_section("workspace")
-    try:
-        step = own_next_step(workspace_root, scope)
-    except SchemaVersionError:  # `check` reports REG-SCHEMA; no next step is guessed
-        return _empty_section("workspace")
+    else:
+        try:
+            step = own_next_step(workspace_root, scope)
+        except SchemaVersionError:  # `check` reports REG-SCHEMA; no next step is guessed
+            return _empty_section("workspace")
     if step is None:
         return _empty_section("workspace")
     finding = SectionFinding(
@@ -237,6 +237,36 @@ def _onboarding_section(
         extra=(("step", step.id), ("kind", step.kind)),
     )
     return SectionReport(name="workspace", findings=(finding,))
+
+
+def _behind_section(root: Path | None, *, expired_only: bool) -> SectionReport:
+    """One warning per ALIVE context, its main repo on disk, whose specs tree is not
+    current or cannot be read."""
+    if root is None or expired_only:
+        return _empty_section("workspace")
+    try:
+        trees = alive_context_trees(root)
+    except SchemaVersionError:  # `check` reports REG-SCHEMA
+        return _empty_section("workspace")
+    findings = []
+    for name, tree in trees.items():
+        if not tree.parent.is_dir():  # INV-4's finding
+            continue
+        try:
+            if (found := behind(tree, root=root, context=name)) is None:
+                continue
+            message, fix = f"'{name}' specs tree is {found[0]}", found[1]
+        except (DadaiaError, platform.Undecodable) as refused:
+            message, fix = f"'{name}' {str(refused).splitlines()[0]}", refused.fix
+        except OSError as refused:
+            message = f"'{name}' specs tree cannot be read: {refused}"
+            fix = platform.act("agent", f"restore read access to {refused.filename or tree}")
+        findings.append(
+            SectionFinding(
+                "SPECS-BEHIND", "warning", message, canonical=False, error=False, fix=fix
+            )
+        )
+    return SectionReport(name="workspace", findings=tuple(findings))
 
 
 def _render_for(workspace_root: Path | None, *, redact: bool) -> Callable[[str], str]:
@@ -308,7 +338,12 @@ def doctor(
 ) -> None:
     """Report workspace, specs and ledger compliance; optionally repair."""
     workspace_root, service, scope, target = _resolve_run(specs_dir, context)
-    specs_doctor = _build_specs_doctor(target, public_dir, ctx.find_root().command)
+    # Only a canonical tree is judged or repaired, however it was named. A named one that
+    # holds no tree is the specs section's error; one short of the canon, a next step.
+    ready = target if target and onboarding.specs_ready(target) else None
+    short = target if specs_dir is not None and ready is None else None
+    absent = short if short and state(short)[0] in NO_TREE else None
+    specs_doctor = _build_specs_doctor(ready, public_dir, ctx.find_root().command)
 
     fixed = _apply_fixes(service, specs_doctor, scope, fix=fix, expired_only=expired_only)
     render = _render_for(workspace_root, redact=redact)
@@ -323,16 +358,23 @@ def doctor(
                 _workspace_section(
                     service, workspace_root, scope, expired_only=expired_only, seen=seen
                 ),
-                _onboarding_section(workspace_root, scope, expired_only=expired_only),
+                _onboarding_section(
+                    workspace_root,
+                    scope,
+                    None if absent else short,
+                    expired_only=expired_only,
+                ),
+                _behind_section(workspace_root, expired_only=expired_only),
             ]
         ),
-        _specs_section(specs_doctor, workspace_root, target, seen),
-        _ledgers_section(workspace_root, target, seen),
+        _specs_section(specs_doctor, workspace_root, absent, seen),
+        _ledgers_section(workspace_root, ready, seen),
     ]
     # Render boundary ONLY: no doctor ever sees the redactor; every finding and fix action
     # keeps carrying true names inside the sections themselves.
     if json_out:
-        typer.echo(_json_payload(reports, fixed, render, target))
+        # A context's tree that is not judged is not named as the run's tree.
+        typer.echo(_json_payload(reports, fixed, render, target if specs_dir else ready))
     else:
         _emit_human(reports, fixed, render, fix=fix)
 

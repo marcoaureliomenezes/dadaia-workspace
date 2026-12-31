@@ -19,7 +19,8 @@ sources:
 - `.github/workflows/release.yml` runs on every push to `main` and maintains one release PR; merging it writes the CHANGELOG section, creates the tag and starts the publish jobs ([[release-lifecycle]]). A manual dispatch on `main` naming an existing `vM.m.p` tag runs the publish jobs again for that tag; any other tag is refused.
 - Nothing is published until the `ci.yml` checks pass, the wheel is built from the tag, a human approves the `release-gate` environment and `smoke-test` passes on the built wheel. The upload runs in the `pypi` environment under OIDC trusted publishing, with no long-lived token.
 - `smoke-test` walks the three onboarding levels from the built wheel: `uvx --from <wheel> dadaia-workspace init --repo <file:// bare repo>`, `specs init --context`, then `doctor --context`.
-- `e2e-python` runs the onboarding journey on every push to a watched branch, on every PR into `main` or `develop` and before publish: `uvx --from <built wheel>` over `file://` bare repos, with a second project that has an associated repo, a failed then corrected create, an upgrade by re-running `init` and the quickstart's three shell blocks as printed. There an absent `uvx` fails instead of skipping.
+- `e2e-python` runs the onboarding journey on every push to a watched branch, on every PR into `main` or `develop` and before publish: `uvx --from <built wheel>` over `file://` bare repos, with a failed then corrected create, a second project that has an associated repo and the quickstart's three shell blocks as printed. There an absent `uvx` fails instead of skipping.
+- That journey starts from a workspace a published version made, frozen as an archive under `tests/fixtures/`. `init` takes it over, a second `init` upgrades it, and the `SPECS-BEHIND` fix the doctor prints, run as printed, brings its project current in one commit ([[workspace-doctor]]).
 - `python scripts/ci.py [<job>…]` runs the steps of `ci.yml`'s Linux jobs, the two that judge a PR's title and source branch aside. It prints `PASS`/`FAIL <step>: <command>` per step and exits 1 on any failure, 2 on an unknown job ([[QUALITY]]).
 - The tracked `verify:` line, the gate a merge runs once ([[worktrees]]), is `python scripts/ci.py job`: lint, typecheck, the guards `no-model-api-in-ci` and `workflow-never-rules`, the small tier and `doctor --specs-dir specs`. The other gates of [[QUALITY]] run in CI only.
 - The Windows and macOS legs — importability, the small tier and the coverage run — run on pull requests only; neither a push nor the run before publish judges those systems.
@@ -56,4 +57,4 @@ sources:
 
 ## Dependencies
 
-[[QUALITY]], [[release-lifecycle]], [[public-asset-distribution]], [[cross-platform-portability]], [[consumer-agent-support]], [[worktrees]], [[agent-evals]].
+[[QUALITY]], [[release-lifecycle]], [[public-asset-distribution]], [[cross-platform-portability]], [[consumer-agent-support]], [[worktrees]], [[agent-evals]], [[workspace-doctor]].

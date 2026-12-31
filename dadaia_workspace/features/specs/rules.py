@@ -36,11 +36,6 @@ def _rule(
 
 RULES: tuple[SpecsRule, ...] = (
     _rule(
-        ("SPEC-DOC-001",),
-        lambda d: d._coherence.check_constitution(),
-        fix_help=act("agent", "restore <specs>/constitution.md, then commit."),
-    ),
-    _rule(
         ("SPEC-DOC-002",),
         lambda d: d._memory.check_memory_files(),
     ),
@@ -73,6 +68,10 @@ RULES: tuple[SpecsRule, ...] = (
     _rule(
         ("TREE-8",),
         lambda d: d._structural.check_tree8_canon_root(),
+    ),
+    _rule(
+        ("TREE-9",),
+        lambda d: d._structural.check_tree9_links(),
     ),
     _rule(
         ("LINT-1",),

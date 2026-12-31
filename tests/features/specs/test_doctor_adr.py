@@ -11,6 +11,8 @@ import pytest
 from typer.testing import CliRunner
 
 from dadaia_workspace.cli.main import app
+from dadaia_workspace.core.gitflow import merge_frontmatter
+from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
 from dadaia_workspace.features.specs.doctor_adr import adr_record_issues
 from tests.helpers.oslib import read_text, write_text
 from tests.helpers.oslib import write_text as os_write_text
@@ -198,6 +200,7 @@ def test_doctor_admits_any_named_check_and_flags_a_duplicate_id(
     monkeypatch.chdir(tmp_path)
     ids = [f"{n:04d}" for n in range(1, 50)] + ["0049"]
     specs = _ledger(tmp_path, ids, status="accepted", measured_by="npx vitest run")
+    merge_frontmatter(specs, specs_pattern_version=CANONICAL_SPECS_VERSION)
 
     run = CliRunner().invoke(app, ["doctor", "--json", "--specs-dir", str(specs)])
 

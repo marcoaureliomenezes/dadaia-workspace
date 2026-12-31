@@ -25,6 +25,7 @@ from dadaia_workspace.core.atomic_write import SymlinkRefusedError
 from dadaia_workspace.core.atomic_write import atomic_write as shim_write
 from dadaia_workspace.core.skill_owner import load_owner
 from tests.helpers.oslib import (
+    command,
     detect,
     is_link,
     make_readonly,
@@ -242,6 +243,53 @@ def test_bugs_append_into_a_symlinked_ledger_exits_1_with_one_fix_line(tmp_path:
     assert sum(line.lstrip().startswith("fix:") for line in done.stderr.splitlines()) == 1
     assert read_text(real) == ""
     assert is_link(repo / "specs" / "bugs" / "BUGS.jsonl")
+
+
+_AUDIT = _SKILLS / "dd-audit-project" / "scripts" / "audit.py"
+
+
+@pytest.mark.parametrize(
+    ("script", "argv", "folder"),
+    [
+        (
+            _BUGS,
+            ["append", "--bug-id", "x", "--title", "t", "--severity", "LOW", "--component",
+             "cli/x.py", "--context", "c", "--symptom", "s", "--repro", "r", "--expected", "e",
+             "--correlates", "none"],
+            "bugs",
+        ),
+        (_AUDIT, ["close", "20260101-a", "--sha", "abc"], "audits"),
+    ],
+    ids=["bugs-append", "audit-close"],
+)  # fmt: skip
+def test_a_ledger_writer_refuses_a_linked_directory_below_specs(
+    tmp_path: Path, script: Path, argv: list[str], folder: str
+) -> None:
+    repo, outside = tmp_path / "repo", tmp_path / "outside"
+    (repo / "specs").mkdir(parents=True)
+    run(["git", "init", "-q", str(repo)], check=True)
+    outside.mkdir()
+    write_text(outside / "BUGS.jsonl", "")
+    linked = repo / "specs" / folder
+    assert os_link(str(outside), linked, is_dir=True)
+
+    done = run(
+        [sys.executable, "-B", str(script), *argv, "--specs", str(repo / "specs")],
+        check=False,
+        cwd=tmp_path,
+    )
+
+    assert done.returncode == 1, done.stdout + done.stderr
+    fix = command(
+        sys.executable,
+        "-c",
+        "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); "
+        "(shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)",
+        str(linked),
+        str(outside),
+    )
+    assert f"fix: {fix}" in [line.strip() for line in done.stderr.splitlines()], done.stderr
+    assert [(p.name, read_text(p)) for p in outside.iterdir()] == [("BUGS.jsonl", "")]
 
 
 def _child(code: str, cwd: Path) -> subprocess.CompletedProcess[str]:

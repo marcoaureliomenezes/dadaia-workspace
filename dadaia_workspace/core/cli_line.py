@@ -7,6 +7,7 @@ import sys
 from pathlib import Path, PurePath
 
 from dadaia_workspace.core import platform
+from dadaia_workspace.core.atomic_write import materialize_line as _materialize_line
 from dadaia_workspace.core.skill_owner import load_owner
 
 
@@ -26,6 +27,7 @@ def spell_fix(fix: str) -> str:
 
 
 reinstall_fix = platform.reinstall_fix
+materialize_line = _materialize_line
 
 
 def cli_words(root: PurePath | None, *argv: str) -> tuple[str, ...]:
@@ -69,12 +71,3 @@ def shell_line(*parts: str) -> str:
 def mkdir_line(directory: PurePath) -> str:
     """Create *directory* and its parents: the kernel's cross-shell act."""
     return platform.mkdir_line(directory)
-
-
-def materialize_line(link: PurePath, target: PurePath) -> str:
-    """Replace the symlink *link* by a regular copy of *target* (``os.remove`` drops the
-    link, never its target) — the same interpreter line on every OS."""
-    code = (
-        "import os, shutil, sys; os.remove(sys.argv[1]); shutil.copyfile(sys.argv[2], sys.argv[1])"
-    )
-    return platform.command(sys.executable, "-c", code, str(link), str(target))

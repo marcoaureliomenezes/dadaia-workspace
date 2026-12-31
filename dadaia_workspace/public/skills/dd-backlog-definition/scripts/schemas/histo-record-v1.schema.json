@@ -10,7 +10,7 @@
     "id": {
       "type": "string",
       "minLength": 1,
-      "description": "The exiting subject's own stable identity — the backlog slug, the audit directory name, the release id. One line per id, ever."
+      "description": "The exiting subject's own stable identity — the backlog slug, the audit directory name, the release id. How often an id may appear is each ledger validator's rule."
     },
     "ts": {
       "type": "string",

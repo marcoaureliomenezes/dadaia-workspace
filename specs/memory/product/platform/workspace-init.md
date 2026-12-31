@@ -34,6 +34,8 @@ sources:
 - A run without `--from` prints at most twelve lines: the workspace and its harnesses, the asset count, the CLI's absolute path, the root-launch note, then the next step. With `--from` it prints a line per context and no next step.
 - Outside the workspace init writes only the Kimi Code user config ([[harness-kimi-code]]) and a temporary wheel, deleted after the install. Its public install also deletes an untouched file the library stopped projecting ([[public-asset-distribution]]).
 - `dadaia harness add <name>` installs that harness's projection and adds it to the roster; `dadaia harness list` prints the roster.
+- `dadaia harness remove <name>` takes the name off the roster, then runs the whole install, which deletes the untouched files recorded for that harness alone ([[public-asset-distribution]]). The harness's folder goes once no file or link is left in it; else one line names what stays.
+- Removing the last harness is refused, exit 1, with an `Agent action:` to add the one that stays, then rerun. A name not on the roster exits 0 and changes no roster, so a rerun finishes a removal cut short; an unknown name is a usage error, exit 2.
 
 ## From an export
 
@@ -47,7 +49,7 @@ sources:
 - The same build, bound to its own venv, prints `already at A` and reinstalls nothing in the venv; the run still re-creates a missing zone or seed and re-projects the assets.
 - A newer venv is refused before any write, exit 1, with `fix: <cli> init <ws> --harness <h>`, the workspace's own newer CLI. Versions compare by PEP 440, so a pre-release sorts above the release before it.
 - An upgrade or a repair writes into a project repo only its hooks: in every ALIVE repo the `pre-push` hook is installed when absent and refreshed when it is an earlier version the library shipped, and a shipped `reference-transaction` hook is set aside as `.disabled`. An operator's own hook is kept ([[context-management]]).
-- `<cli> specs init --context <ctx>`, re-run per project, then refreshes that project's specs law ([[specs-migration]]).
+- `dadaia doctor` then lists each ALIVE project the upgrade left behind (`SPECS-BEHIND`, [[workspace-doctor]]); its fix, `<cli> specs init --context <ctx>` unless that verb would refuse the tree, brings the project's `specs/` current and commits it ([[specs-migration]]).
 
 ## First project
 
@@ -62,7 +64,8 @@ sources:
   - `constitution`: `specs/constitution.md` is not UTF-8, or its frontmatter or `gitflow:` block does not parse. An `Agent action:` to re-encode the named line or repair the YAML.
   - `specs` (3a): the main repo's `specs/` is not at the canonical pattern version. `<cli> specs init --context <name>`, with `--replace-foreign` only for a foreign tree ([[specs-migration]]).
   - `bind`: the caller has a session id and that session is unbound. `<cli> context bind <name>`, or, when that bind would be refused, the refusal's own reason and fix ([[context-management]]). It is never shown without a session identity.
-  - `first-pass` (3b): `ARCHITECTURE.md`, `QUALITY.md` or `product/index.md` is missing or still the shipped scaffold, or `product/` holds no atom. An `Agent action:` to open the lane `<v>/wt-backlog-first-pass` and run the `dd-audit-project` first pass in it, naming the pending files ([[audits-canon]], [[worktrees]]).
+  - `first-pass` (3b): `ARCHITECTURE.md`, `QUALITY.md` or `product/index.md` is missing or still the shipped scaffold, `product/index.md` is the old generated catalogue, or `product/` holds no atom. An `Agent action:` to open the lane `<v>/wt-backlog-first-pass` and run the `dd-audit-project` first pass in it, naming the pending files ([[audits-canon]], [[worktrees]]).
+  - The generated catalogue is known by its table header, its empty render or the scaffold's placeholder row, never by its title. When it is the only pending file, the reason says so and the act is to rewrite that page in the same lane, in the shape of the scaffold's.
   - `publish` (3c): `origin/<integration>` is absent or `specs/constitution.md` is on no `origin` ref. `<cli> context baseline <name>`.
 - One context is judged: the one just created, doctored or bound, else the only ALIVE one. The next step is its first pending step; with several ALIVE contexts and none in focus, no step is named.
 - A step whose check or fix is refused (several local work branches, a repo git cannot read, an unreadable path) shows that refusal's reason and fix.

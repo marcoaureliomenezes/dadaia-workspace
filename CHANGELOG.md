@@ -54,6 +54,35 @@ for this task, so none is touched here):
 
 Left exactly as written; a future task can pick this up.
 
+## [0.5.1](https://github.com/marcoaureliomenezes/dadaia-workspace/compare/v0.5.0...v0.5.1) (2026-12-29)
+
+
+### Features
+
+* `release.py drift` prints the memory worklist per file (delete, update, thin, read, then add), and the memory record names every memory file ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* a backlog entry is a title, three lines, a date and a source ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* a light release: the lifecycle keeps one review per merge, one job gate and one memory pass per release; bug records, ADRs, audits and the scorecard are written on request ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* a rejection takes one of four classes, and a finding below HIGH ends at the merge; a verdict body may omit `artifact` and `metrics` ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* a task is a commit, one agent runs a job, and a candidate has one SPEC; a PLAN is the job graph and its result lists ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* the `wt-change-<slug>` lane lands a small change that needs no SPEC through one tree, one review and one merge; a ledger-only backlog lane merges without a verdict ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* the eval runs Claude Code only, on dispatch; one run is read at publication, and its scan withholds a token-shaped file while the leg's own secret still fails ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+
+
+### Bug Fixes
+
+* `worktree sync` keeps what a merge commit authored, and every worktree merge scans its range for denylisted terms ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+* a forced hook install keeps the user's own hook, and the CI-secret guards run in the job gate ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+
+
+### Refactoring
+
+* one git hook: the reference-transaction ref gate and the pre-push canon scan leave; the fix line is a convention; the shape guards run in CI only ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+
+
+### Documentation
+
+* product memory rewritten against the code, from 303 KB to 190 KB ([4995e47](https://github.com/marcoaureliomenezes/dadaia-workspace/commit/4995e4704469d85d98388be8fc8e1bcecdf4e43a))
+
 ## [0.5.0](https://github.com/marcoaureliomenezes/dadaia-workspace/compare/v0.4.7...v0.5.0) (2026-11-01)
 
 

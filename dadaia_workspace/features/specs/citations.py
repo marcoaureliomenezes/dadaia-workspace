@@ -12,11 +12,15 @@ the text finders.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
+from functools import partial
 from pathlib import Path, PurePath
 
 from dadaia_workspace.core import platform
+from dadaia_workspace.core.exceptions import GitSyncError
 from dadaia_workspace.core.fixed_sections import authored_text
+from dadaia_workspace.core.models.git_scan import GitRunError
+from dadaia_workspace.infrastructure.git_subprocess import GitSubprocessClient
 
 __all__ = [
     "CITABLE_PATH_PREFIXES",
@@ -73,18 +77,47 @@ def _sibling_marked(same_line_remainder: str, next_line: str) -> bool:
     return bool(_SIBLING_MARKER_RE.match(stripped_next))
 
 
-def _resolves_inside(repo_root: Path, token: str) -> bool:
-    """Containment (CWE-22): a citation is alive only when it names a real, non-symlinked
-    file INSIDE *repo_root*. A token that escapes the checkout — by traversal or through
-    a symlink — is dead by definition, so existence is never probed outside the repo."""
+def _stays_inside(repo_root: Path, token: str) -> bool:
+    """Containment (CWE-22): a token is inside *repo_root* when it names no symlink and
+    resolves under the repo, whether or not it exists. A token that escapes the checkout,
+    by traversal or through a symlink, is outside by definition."""
     candidate = repo_root / token
     if platform.is_link(candidate):
         return False
     try:
-        resolved = candidate.resolve()
-        return resolved.is_relative_to(repo_root.resolve()) and resolved.exists()
+        return candidate.resolve().is_relative_to(repo_root.resolve())
     except OSError:
         return False
+
+
+def _resolves_inside(repo_root: Path, token: str) -> bool:
+    """A citation is alive only when it names a real file INSIDE *repo_root*."""
+    if not _stays_inside(repo_root, token):
+        return False
+    try:
+        return (repo_root / token).resolve().exists()
+    except OSError:
+        return False
+
+
+def _git_ignores(repo_root: Path, token: str) -> bool:
+    """Whether git ignores the absent path *token* in *repo_root*: `check-ignore` matches
+    it, or it is a folder git ignores by its slashed spelling and no tracked file lies under
+    it. A git that cannot answer (no repo, no git) answers no."""
+    git = GitSubprocessClient()
+
+    def ask(*args: str) -> str | None:
+        try:
+            return git.git(repo_root, *args)
+        except (GitSyncError, GitRunError):
+            return None
+
+    bare = token.rstrip("/")
+    if ask("check-ignore", "-q", "--", bare) is not None:
+        return True
+    if ask("ls-files", "--", bare) != "":
+        return False
+    return ask("check-ignore", "-q", "--", f"{bare}/") is not None
 
 
 def dead_path_citations(
@@ -96,6 +129,7 @@ def dead_path_citations(
     sibling_dir: Path | None = None,
     sibling_roots: Collection[Path] = (),
     prefixes: tuple[str, ...] = CITABLE_PATH_PREFIXES,
+    ignored: Callable[[str], bool] = lambda _token: False,
 ) -> list[str]:
     """Failure mode (a) — every *prefixes*-prefixed
     or ``(sibling)``-annotated bare-filename citation in *text* must resolve on disk.
@@ -104,6 +138,8 @@ def dead_path_citations(
     checkout — plain data, decided by the caller, never a second allowlist here.
     Sibling citations resolve next to the document (*sibling_dir*) or anywhere under
     *sibling_roots*; with neither supplied they are not checked.
+    *ignored* is asked only of an absent path that stays inside *repo_root*: a path it
+    names is not a violation.
     """
     violations: list[str] = []
     lines = text.splitlines()
@@ -117,10 +153,11 @@ def dead_path_citations(
             if token.startswith(_WORKSPACE_RUNTIME_PREFIX):
                 continue
             if token.startswith(prefixes):
-                if token in exempt:
+                if token in exempt or _resolves_inside(repo_root, token):
                     continue
-                if not _resolves_inside(repo_root, token):
-                    violations.append(f"{rel}:{idx + 1}: dead path `{token}`")
+                if _stays_inside(repo_root, token) and ignored(token):
+                    continue
+                violations.append(f"{rel}:{idx + 1}: dead path `{token}`")
                 continue
             if sibling_dir is None and not sibling_roots:
                 continue
@@ -173,11 +210,17 @@ def dead_citations(
     rel: str = "",
     exempt: Collection[str] = (),
     prefixes: tuple[str, ...] = CITABLE_PATH_PREFIXES,
+    ignored: Callable[[str], bool] = lambda _token: False,
 ) -> list[str]:
     """Both citation failure modes over one document — the entry the doctor's
     ``MEM-DRIFT-2`` and the derived-docs contract test share."""
     return dead_path_citations(
-        text, rel=rel, repo_root=repo_root, exempt=exempt, prefixes=prefixes
+        text,
+        rel=rel,
+        repo_root=repo_root,
+        exempt=exempt,
+        prefixes=prefixes,
+        ignored=ignored,
     ) + dead_verb_citations(text, rel=rel, command_paths=command_paths)
 
 
@@ -242,6 +285,7 @@ def memory_citation_violations(
             repo_root=repo_root,
             rel=posix_relpath(path, repo_root),
             prefixes=prefixes,
+            ignored=partial(_git_ignores, repo_root),
         )
     ]
 

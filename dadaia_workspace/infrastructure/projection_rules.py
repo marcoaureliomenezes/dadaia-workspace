@@ -54,6 +54,7 @@ from dadaia_workspace.infrastructure.runtime_config import (
     kimi_code_home,
     kimi_hooks_block,
     merge_claude_settings,
+    retract_claude_settings,
     upsert_kimi_hooks_block,
 )
 from dadaia_workspace.infrastructure.runtime_transforms.hook_wrappers import (
@@ -161,6 +162,9 @@ def _settings_merge_rules(record: HarnessRecord, plan: InstallPlan) -> tuple[Pro
     workspace_root = plan.workspace_root
     dst = workspace_root / str(record.directory) / "settings.json"
 
+    def _dump(settings: dict[str, object]) -> bytes:
+        return (json.dumps(settings, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
     def _render(current: bytes | None) -> bytes:
         existing: dict[str, object] | None = None
         if current is not None:
@@ -172,8 +176,17 @@ def _settings_merge_rules(record: HarnessRecord, plan: InstallPlan) -> tuple[Pro
                     "dadaia will not overwrite it. Fix or move the file, then re-run install."
                 ) from None
             existing = loaded if isinstance(loaded, dict) else None
-        merged = merge_claude_settings(existing, workspace_root)
-        return (json.dumps(merged, indent=2, sort_keys=True) + "\n").encode("utf-8")
+        return _dump(merge_claude_settings(existing, workspace_root))
+
+    def _retract(current: bytes) -> bytes | None:
+        try:
+            loaded = json.loads(current.decode("utf-8"))
+        except ValueError:
+            loaded = None
+        if not isinstance(loaded, dict):
+            raise PublicAssetError(f"{dst} is not a readable JSON object, so it is kept whole")
+        rest = retract_claude_settings(loaded, workspace_root)
+        return _dump(rest) if rest else None
 
     return (
         ProjectionRule(
@@ -182,6 +195,7 @@ def _settings_merge_rules(record: HarnessRecord, plan: InstallPlan) -> tuple[Pro
             dst=dst,
             render=_render,
             compare="owned-slice",
+            retract=_retract,
         ),
         *_wrapper_rules(record, workspace_root),
     )
