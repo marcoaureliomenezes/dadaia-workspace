@@ -5,10 +5,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
+import json
 
+import pytest
+from typer.testing import CliRunner
+
+from dadaia_workspace.cli.main import app
 from tests.features.specs.test_doctor import _make_clean_specs_tree
-from tests.features.specs.test_doctor__non_utf8_document import _CP1252, _doctor_findings
+from tests.features.specs.test_doctor__non_utf8_document import _CP1252
 
 pytestmark = pytest.mark.medium
 
@@ -18,9 +22,11 @@ def test_a_non_utf8_constitution_is_one_next_step_and_never_a_crash(tmp_path: Pa
     path = (tmp_path / "specs" / "constitution.md").resolve()
     path.write_bytes(_CP1252)
 
-    code, findings = _doctor_findings(tmp_path)
+    run = CliRunner().invoke(app, ["doctor", "--json", "--specs-dir", str(path.parent)])
 
-    assert code == 0
+    sections = json.loads(run.output)["sections"]
+    findings = [f for section in sections.values() for f in section["findings"]]
+    assert run.exit_code == 0, run.output
     assert [(f["code"], f["fix"]) for f in findings if str(path) in f["fix"]] == [
         (
             "ONBOARDING",
