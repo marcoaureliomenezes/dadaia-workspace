@@ -367,7 +367,10 @@ class FileSystemPublicAssetManager:
                 digest = _entry_digest(path)
                 if digest is None:
                     continue
-                retract = None if platform.is_link(path) else retractions.get(path)
+                retract = retractions.get(path)
+                if retract is not None and platform.is_link(path):
+                    installed.append(f"[warn] {path} is a link, kept whole")
+                    continue
                 if retract is not None:
                     try:
                         rest = retract(path.read_bytes())
