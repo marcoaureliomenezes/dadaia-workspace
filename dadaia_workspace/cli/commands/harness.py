@@ -8,7 +8,6 @@ install, whose ledger prune deletes that harness's files. `public install` reads
 roster instead of a flag — there is no `--target` and no second roster.
 """
 
-import shutil
 from pathlib import Path
 
 import typer
@@ -21,6 +20,7 @@ from dadaia_workspace.core.cli_line import cli_words
 from dadaia_workspace.core.harness_registry import HARNESS_RECORDS, L1_ENTRY_HARNESSES
 from dadaia_workspace.core.models.harness_profile import HarnessProfile
 from dadaia_workspace.core.workspace_resolver import resolve_workspace_root
+from dadaia_workspace.features.spec_context import sweep
 from dadaia_workspace.infrastructure.json_harness_profile_store import JsonHarnessProfileStore
 from dadaia_workspace.infrastructure.runtime_config import kimi_code_home
 
@@ -133,7 +133,9 @@ def _drop_empty_folder(folder: Path) -> str:
     )
     if left:
         return f"{folder.name}/ stays, it holds: {', '.join(left)}"
-    shutil.rmtree(folder)
+    failure = sweep.rmtree(folder)
+    if failure:
+        return f"{folder.name}/ stays, it could not be removed: {failure.strerror or failure}"
     return ""
 
 
