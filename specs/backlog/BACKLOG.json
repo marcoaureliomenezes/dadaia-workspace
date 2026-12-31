@@ -538,6 +538,38 @@
       "status": "idea",
       "description": "An entry whose work landed through a `wt-change` tree, with no SPEC, cannot exit as `delivered` or `superseded`: `backlog.py exit` asks for a SPEC `Origin` line that picks it.\nIts fix line asks to name the slug in a SPEC of the release, which a closed candidate does not admit.\nEvidence, 2026-12-28, both dispositions on `audit-close-release-cap-and-lineage-window`: \"no \u2026/specs/releases/0.5.1/rc-<N>/SPEC.md first `**Origin:**` line picks 'audit-close-release-cap-and-lineage-window' \u2014 only a release that picked an item can exit it as 'delivered'\".",
       "provenance": "the main thread, 2026-12-28, from the closing memory pass of 0.5.1 (item 20)"
+    },
+    {
+      "id": "doctor-lists-the-projects-behind",
+      "title": "`dadaia doctor` lists each ALIVE project whose specs tree is not current, with the line that updates it",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Result: the workspace section names each ALIVE context that is not current, its state and `fix: dadaia specs init --context <ctx>`; a workspace with every project current prints none.\nIt asks the one decider of \"current\" (stamp at the canon and an empty repair set), no second reader. Today it takes one `doctor --context` per project: on 2026-12-31, 7 of 8 projects were behind and the workspace scan did not list them.\nMeasure: the added time per context, read before it enters.",
+      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Vis\u00e3o dos projetos no doctor\"; ruled into 0.5.2"
+    },
+    {
+      "id": "upgrade-test-from-a-published-version",
+      "title": "CI upgrades a workspace frozen by a published older version and demands a clean `doctor`",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Result: a fixture generated once by the published 0.5.0 (workspace states and one specs tree) goes through the upgrade journey of `tests/e2e/`, and `doctor` is clean after `init` and again after `specs init`.\nToday `tests/e2e/test_onboarding_journey.py` starts from the current code and upgrades to the same code under another label; no test starts from a published version.\nMeasure: its time, read on the pull request; it runs in CI, outside `ci.py job`.",
+      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Teste de upgrade real\"; ruled into 0.5.2"
+    },
+    {
+      "id": "harness-remove-verb",
+      "title": "`dadaia harness remove <name>` takes a harness out of the workspace",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Result: the name leaves the profile and its projections leave the disk, through the install ledger's existing prune; removing the last harness is refused.\nToday no verb removes one: `harness add` only adds and `init` only unions, so a workspace keeps the projections of a harness nobody uses.\nMeasure: after the verb, `harness list` no longer shows the name, none of its projected files remains, and `public doctor` exits 0.",
+      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Remover harness\"; ruled into 0.5.2"
+    },
+    {
+      "id": "stored-verdicts-expire",
+      "title": "Stored verdicts expire",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Result: `.dadaia/states/verdicts/` has an expiry in the zone table the reaper already reads, no new mechanism, and an expired verdict leaves by the reaper.\nToday none ever leaves: the audit counted 1,201 files (13 MB) since 2026-10-21, 73 of them of a dead context.\nMeasure: the expiry value is the longest interval between a verdict and its merge in this workspace's history; no verdict still waiting for its merge is reaped.",
+      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Prazo para os vereditos\"; ruled into 0.5.2"
     }
   ]
 }
