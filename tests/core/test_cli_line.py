@@ -100,15 +100,24 @@ def test_mkdir_line_runs_for_a_path_holding_a_quote_and_a_blank(tmp_path: Path) 
 
 
 @pytest.mark.medium
-def test_materialize_line_runs_for_a_path_holding_a_quote_and_a_blank(tmp_path: Path) -> None:
-    target = tmp_path / "it's a target.txt"
-    write_text(target, "kept")
-    link = tmp_path / "it's a link.txt"
-    assert oslib.link(str(target), link, is_dir=False)
+@pytest.mark.parametrize("kind", ["file", "directory", "dangling"])
+def test_materialize_line_runs_for_a_path_holding_a_quote_and_a_blank(
+    tmp_path: Path, kind: str
+) -> None:
+    target = tmp_path / "it's a target"
+    if kind == "file":
+        write_text(target, "kept")
+    elif kind == "directory":
+        target.mkdir()
+        write_text(target / "atom.md", "kept")
+    link = tmp_path / "it's a link"
+    assert oslib.link(str(target), link, is_dir=kind == "directory")
     done = oslib.run([*_SHELL, cli_line.materialize_line(link, target)])
-    assert (done.returncode, oslib.is_link(link), read_text(link)) == (0, False, "kept"), (
-        done.stderr
-    )
+    assert (done.returncode, oslib.is_link(link)) == (0, False), done.stderr
+    if kind == "dangling":
+        assert not link.exists()
+    else:
+        assert read_text(link / "atom.md" if kind == "directory" else link) == "kept"
 
 
 def test_no_workspace_names_the_cli_of_the_running_venv(monkeypatch: pytest.MonkeyPatch) -> None:
