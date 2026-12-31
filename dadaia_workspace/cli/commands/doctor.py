@@ -375,7 +375,7 @@ def _apply_fixes(
         try:
             repaired = specs_doctor.fix()
         except SymlinkRefusedError as exc:
-            fail(exc, materialize_line(exc.path, exc.path.resolve()))
+            fail(exc, materialize_line(exc.path))
         fixed.extend(f"[specs] {issue.code}: {finding_path(issue)}" for issue in repaired)
     return fixed
 

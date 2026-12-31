@@ -61,7 +61,7 @@ def upgrade(
 
 
 def _refuse_symlink(exc: SymlinkRefusedError) -> NoReturn:
-    fail(exc, materialize_line(exc.path, exc.path.resolve()))
+    fail(exc, materialize_line(exc.path))
 
 
 def _repair(

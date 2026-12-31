@@ -4,13 +4,15 @@
 from __future__ import annotations
 
 import contextlib
+import os
 import shutil
+import sys
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePath
 
-from _platform import is_link, replace, write_text
+from _platform import command, is_link, replace, write_text
 
-__all__ = ["SymlinkRefusedError", "atomic_write", "refuse_symlink"]
+__all__ = ["SymlinkRefusedError", "atomic_write", "materialize_line", "refuse_symlink"]
 
 
 class SymlinkRefusedError(OSError):
@@ -26,6 +28,21 @@ def refuse_symlink(path: Path) -> None:
     """The writer's one symlink rule, for a caller that swaps content in by another act."""
     if is_link(path):
         raise SymlinkRefusedError(path)
+
+
+def materialize_line(link: PurePath) -> str:
+    """The one act that clears a refused *link*, the same interpreter line on every OS: a copy
+    of its target, file or directory, in its place; its removal alone when no copy can be made
+    (a dangling link, a loop, a target holding the link). ``os.remove`` never drops a target."""
+    target = os.path.realpath(link)
+    holds_link = Path(os.path.realpath(os.path.dirname(link))).is_relative_to(target)
+    if holds_link or not os.path.exists(link):
+        return command(sys.executable, "-c", "import os, sys; os.remove(sys.argv[1])", str(link))
+    code = (
+        "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); "
+        "(shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)"
+    )
+    return command(sys.executable, "-c", code, str(link), target)
 
 
 def atomic_write(
