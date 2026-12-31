@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 from dadaia_workspace.core import platform
+from dadaia_workspace.core.atomic_write import atomic_write
 from dadaia_workspace.core.exceptions import DadaiaError
 from dadaia_workspace.core.frontmatter import FrontmatterError, parse, split
 from dadaia_workspace.core.models.git_scan import GitRunError
@@ -239,7 +240,8 @@ def merge_frontmatter(
     gitflow: Gitflow | None = None,
 ) -> None:
     """Write the given keys into the constitution frontmatter (replaced in place, else
-    appended; no block ⇒ one prepended); every other line stays identical."""
+    appended; no block ⇒ one prepended); every other line stays identical. A symlinked
+    constitution raises ``SymlinkRefusedError``."""
     values = {
         "specs_pattern_version": specs_pattern_version and json.dumps(specs_pattern_version),
         "gitflow": gitflow and gitflow_value(gitflow),
@@ -255,6 +257,8 @@ def merge_frontmatter(
         else:
             kept.extend(lines)
     kept.extend(f"{key}: {value}" for key, value in updates.items())
-    platform.write_text(
-        constitution, "---\n" + "\n".join(kept) + "\n---\n" + (parts[1] if parts else text)
+    atomic_write(
+        constitution,
+        "---\n" + "\n".join(kept) + "\n---\n" + (parts[1] if parts else text),
+        preserve_mode=True,
     )

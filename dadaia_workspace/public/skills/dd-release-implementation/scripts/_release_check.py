@@ -110,9 +110,10 @@ def state_findings(text: str, rel: str, root: Path = SPECS) -> list[dict[str, An
 
 def ship_histo_findings(text: str, root: Path = SPECS) -> list[dict[str, Any]]:
     """The append-only ship ledger: the histo-record-v1 shape, `delivered`, one line per
-    release, ever."""
+    shipped release, ever; a line whose `release` differs from its `id` is a candidate folded
+    into that release."""
     schema = load_schema("histo-record-v1")
-    seen: dict[str, int] = {}
+    seen: dict[tuple[str, str], int] = {}
     numbers = (n for n, _, why in _jsonl.walk(text) if not why)  # the line `problems` is judging
 
     def problems(record: Any) -> list[str]:
@@ -122,7 +123,11 @@ def ship_histo_findings(text: str, root: Path = SPECS) -> list[dict[str, Any]]:
             messages.append(
                 f"disposition {record['disposition']!r} — a release ships {DELIVERED!r}"
             )
-        if not messages and (first := seen.setdefault(str(record["id"]), number)) != number:
+        if (
+            not messages
+            and (first := seen.setdefault((str(record["id"]), str(record["release"])), number))
+            != number
+        ):
             messages.append(f"{record['id']!r} ships twice (first at line {first})")
         return messages
 

@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 from dadaia_workspace.core.doctor_rules import SectionFinding
+from dadaia_workspace.core.gitflow import merge_frontmatter
+from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
 from dadaia_workspace.core.workspace_layout import render_registry_tables
 from dadaia_workspace.features.specs import SpecsDoctor
 from dadaia_workspace.features.specs.doctor_types import finding_path
@@ -105,6 +107,7 @@ def _make_clean_specs_tree(root: Path, release_id: str = "1.2.3") -> Path:
     (specs / "backlog").mkdir(parents=True)
 
     write_text(specs / "constitution.md", "# Constitution\n\nThe laws.\n")
+    merge_frontmatter(specs, specs_pattern_version=CANONICAL_SPECS_VERSION)
     write_text(specs / "memory" / "product" / "index.md", MINIMAL_MEMORY_PRODUCT_INDEX_MD)
     write_text(
         specs / "memory" / "product" / "testarea" / "feature-a.md",
@@ -186,9 +189,6 @@ _ATOM = (
 @pytest.mark.parametrize(
     ("mutate", "code", "fires"),
     [
-        pytest.param(
-            _unlink("constitution.md"), "SPEC-DOC-001", True, id="doc001-missing-constitution"
-        ),
         pytest.param(
             _unlink("memory/product/index.md"), "TREE-3", True, id="tree3-missing-product-index"
         ),

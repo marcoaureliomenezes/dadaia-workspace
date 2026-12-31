@@ -49,8 +49,8 @@ python3 .agents/skills/dd-release-implementation/scripts/release.py new "$V" --s
   `.dadaia/.venv/bin/dadaia`, which `init` prints by its absolute path.
 - **Level 2 — project.** `--repo` clones the repo into `repos/<slug>/`, installs the
   pre-push hook and makes the context (named after the slug) ALIVE.
-- **Level 3 — specs.** 3a `specs init` brings the repo's `specs/` to the canon and, on a
-  repo with no work branch, cuts the local one and commits only the scaffold on it; a foreign
+- **Level 3 — specs.** 3a `specs init` brings the repo's `specs/` to the canon on the work
+  branch, cut when absent, and commits `specs/`, `specs-bkp/` and `AGENTS.md` there; a foreign
   `specs/` is refused until `--replace-foreign` moves it to `specs-bkp/` (to
   `specs-bkp/<UTC>/` when a backup already exists); then `context bind` binds a session
   (*The bind*, below).

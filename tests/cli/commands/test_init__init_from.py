@@ -94,11 +94,6 @@ def _hard(
     return archive
 
 
-def _findings(output: str) -> set[str]:
-    verdicts = json.loads(output)["sections"]
-    return {f["verdict"] for section in verdicts.values() for f in section["findings"]}
-
-
 @pytest.mark.parametrize("kind", ["soft", "hard"])
 def test_init_from_replicates_the_workspace_and_what_follows_leaves_no_finding(
     tmp_path: Path,
@@ -143,7 +138,10 @@ def test_init_from_replicates_the_workspace_and_what_follows_leaves_no_finding(
         assert not (ws / ".dadaia/dist" / MEMBER).exists()
     doctor = _runner.invoke(app, ["doctor", "--context", "app", "--json"])
     assert doctor.exit_code == 0, doctor.output
-    assert _findings(doctor.stdout) <= {"info"}
+    sections = json.loads(doctor.stdout)["sections"].values()
+    assert [
+        (f["code"], f["verdict"]) for s in sections for f in s["findings"] if f["verdict"] != "info"
+    ] == [("SPECS-BEHIND", "warning")]
 
 
 def _evil(name: str, kind: bytes, link: str = "") -> tarfile.TarInfo:

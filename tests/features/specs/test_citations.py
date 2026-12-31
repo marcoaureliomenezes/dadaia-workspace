@@ -21,6 +21,7 @@ from dadaia_workspace.features.specs.citations import (
     memory_citation_violations,
 )
 from dadaia_workspace.features.specs.doctor_memory import MemoryValidator
+from tests.fixtures.real_git import git
 from tests.helpers.cli_root import live_root
 from tests.helpers.oslib import link, write_text
 
@@ -185,3 +186,75 @@ def test_a_dead_path_under_any_top_level_folder_of_the_repo_is_a_violation(
         "specs/memory/a.md:2: dead path `scripts/lost.py`",
         "specs/memory/a.md:3: dead path `scripts/absent.py`",
     ]
+
+
+def _repo_with_ignore(root: Path) -> Path:
+    """A real git repo whose `.gitignore` drops build output and every `.txt`."""
+    repo = root / "repo"
+    (repo / "frontend").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    write_text(repo / ".gitignore", "dist/\n*.txt\n")
+    write_text(repo / "frontend" / "package.json", "{}\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "init")
+    return repo
+
+
+def _atom_citing(repo: Path, cited: str) -> Path:
+    memory = repo / "specs" / "memory"
+    memory.mkdir(parents=True)
+    write_text(memory / "a.md", f"Build output sits at `{cited}`.\n")
+    return memory
+
+
+@pytest.mark.parametrize("cited", ["frontend/dist", "frontend/dist/"], ids=["bare", "slash"])
+@pytest.mark.parametrize("built", [False, True], ids=["clean-checkout", "built-checkout"])
+def test_a_path_git_ignores_is_not_judged_in_a_clean_or_a_built_checkout(
+    tmp_path: Path, cited: str, built: bool
+) -> None:
+    """A path git ignores is not reported as dead, with or without a trailing slash in the
+    citation, and whether or not the build output exists on disk."""
+    repo = _repo_with_ignore(tmp_path)
+    if built:
+        (repo / "frontend" / "dist").mkdir()
+        write_text(repo / "frontend" / "dist" / "app.js", "built\n")
+    memory = _atom_citing(repo, cited)
+
+    assert memory_citation_violations(memory, repo_root=repo, command_paths=_TREE) == []
+
+
+@pytest.mark.parametrize(
+    ("cited", "tracked_then_deleted"),
+    [
+        pytest.param("frontend/gone.js", False, id="missing-and-not-ignored"),
+        pytest.param("frontend/notes.txt", True, id="tracked-and-deleted-under-a-matching-pattern"),
+    ],
+)
+def test_a_missing_path_git_does_not_ignore_is_still_a_finding(
+    tmp_path: Path, cited: str, tracked_then_deleted: bool
+) -> None:
+    """Git's ignore rules are consulted only for an absent path; a tracked file deleted from
+    disk is still reported as dead when a `.gitignore` pattern matches it."""
+    repo = _repo_with_ignore(tmp_path)
+    if tracked_then_deleted:
+        write_text(repo / "frontend" / "notes.txt", "kept\n")
+        git(repo, "add", "-f", "frontend/notes.txt")
+        git(repo, "commit", "-q", "-m", "track notes")
+        (repo / "frontend" / "notes.txt").unlink()
+    memory = _atom_citing(repo, cited)
+
+    violations = memory_citation_violations(memory, repo_root=repo, command_paths=_TREE)
+
+    assert [v for _, v in violations] == [f"specs/memory/a.md:1: dead path `{cited}`"]
+
+
+def test_an_ignored_path_outside_a_git_repo_is_still_a_finding(tmp_path: Path) -> None:
+    """Outside a git repository nothing is ignored, so an absent cited path is reported as dead."""
+    repo = tmp_path / "plain"
+    (repo / "frontend").mkdir(parents=True)
+    write_text(repo / "frontend" / "package.json", "{}\n")
+    memory = _atom_citing(repo, "frontend/dist")
+
+    violations = memory_citation_violations(memory, repo_root=repo, command_paths=_TREE)
+
+    assert [v for _, v in violations] == ["specs/memory/a.md:1: dead path `frontend/dist`"]

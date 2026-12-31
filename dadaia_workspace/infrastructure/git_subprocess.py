@@ -81,9 +81,9 @@ def _commit(path: Path, msg: str, pathspec: Sequence[str] | None = None) -> None
 
 def gitflow_fix(specs_dir: Path) -> str:
     """The one remedy of a committed constitution without a usable gitflow: run ``specs init``
-    on *specs_dir*, then commit the constitution it writes."""
+    on *specs_dir*, which commits the constitution it writes."""
     init = inline(*cli_words(None, "specs", "init", "--specs-dir", str(specs_dir)))
-    return act("agent", f"run {init}, then commit {specs_dir / 'constitution.md'}.")
+    return act("agent", f"run {init}, which commits {specs_dir / 'constitution.md'}.")
 
 
 class GitSubprocessClient:

@@ -324,14 +324,6 @@
       "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: red CI after item 7"
     },
     {
-      "id": "memory-dead-path-check-false-positives",
-      "title": "`MEM-DRIFT-2` stops calling git-ignored build output and subfolder-relative citations dead",
-      "opened": "2026-12-28",
-      "status": "idea",
-      "description": "The dead-path check reads a path cited relative to a subfolder as root-relative and calls a git-ignored build output dead: 12 live lines across four repos on 2026-12-28. `memory.py check` is a candidate for deletion.",
-      "provenance": "implementation of the lifecycle audit backlog (ADR 0287), 2026-12-28: item 11, measured on the live repos"
-    },
-    {
       "id": "session-start-reads-survive-a-non-utf8-file",
       "title": "The session-start hook injects the rest when one memory file is not UTF-8",
       "opened": "2026-12-28",
@@ -429,11 +421,11 @@
     },
     {
       "id": "area-law-is-copied-into-each-repository",
-      "title": "An area law changes without a migration of each repository",
+      "title": "The specs law lives outside the repositories, so a law change needs no migration of each one",
       "opened": "2026-12-28",
       "status": "idea",
-      "description": "Each project's `specs/` holds its own copy of the area laws, the six files of `dadaia_workspace/public/scaffold/*/AGENTS.md`, and the copy governs there. Every law change is then one `dadaia specs upgrade` and one reviewed lane per repository (`worktrees-AGENTS.md:23`): seven repositories of this workspace held copies on 2026-12-28, the library's included.",
-      "provenance": "second lifecycle audit, 2026-12-28: row D04"
+      "description": "Each project's `specs/` holds copies of library text that govern there: seven `AGENTS.md` (`specs/AGENTS.md` and the six of `dadaia_workspace/public/scaffold/*/AGENTS.md`) and the `product/index.md` page. Every law change leaves N stale copies, each cleared by one `dadaia specs upgrade` and one reviewed lane: on 2026-12-31, 7 of 8 projects held old ones.\nThe repo's own `AGENTS.md` has no refresh path at all: six projects held stale or missing lines in it that no tool touches.\nAn ADR question: it needs market research and its own grill before any design.",
+      "provenance": "second lifecycle audit, 2026-12-28: row D04; widened by the main thread's upgrade audit of 2026-12-31 (architecture problem 1), out of 0.5.2 by the approved plan"
     },
     {
       "id": "hotfix-lane-leftovers-leave",
@@ -538,6 +530,166 @@
       "status": "idea",
       "description": "An entry whose work landed through a `wt-change` tree, with no SPEC, cannot exit as `delivered` or `superseded`: `backlog.py exit` asks for a SPEC `Origin` line that picks it.\nIts fix line asks to name the slug in a SPEC of the release, which a closed candidate does not admit.\nEvidence, 2026-12-28, both dispositions on `audit-close-release-cap-and-lineage-window`: \"no \u2026/specs/releases/0.5.1/rc-<N>/SPEC.md first `**Origin:**` line picks 'audit-close-release-cap-and-lineage-window' \u2014 only a release that picked an item can exit it as 'delivered'\".",
       "provenance": "the main thread, 2026-12-28, from the closing memory pass of 0.5.1 (item 20)"
+    },
+    {
+      "id": "stored-verdicts-expire",
+      "title": "Stored verdicts expire",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Result: `.dadaia/states/verdicts/` has an expiry in the zone table the reaper already reads, no new mechanism, and an expired verdict leaves by the reaper.\nToday none ever leaves: the audit counted 1,201 files (13 MB) since 2026-10-21, 73 of them of a dead context.\nMeasure: the expiry value is the longest interval between a verdict and its merge in this workspace's history; no verdict still waiting for its merge is reaped.",
+      "provenance": "operator, grill of 0.5.2, 2026-12-31: \"Prazo para os vereditos\"; ruled into 0.5.2; left candidate 0.5.2 rc-1 on 2026-12-31, by his answer \"Aprovo sem o prazo (Recomendado)\". Accepted ADR 0279, decision (1), deleted the verdict TTL class on 2026-10-21; the archived bug behind it is `verdict-ttl-shorter-than-merge-window` (HIGH: a verdict reaped after one day, before the merge that needed it). So any return of a verdict TTL needs a record that amends 0279 with the operator's words. With a 30-day expiry the library's `_ttl_walk` over `states/verdicts` gives 809 expired entries covering 881 files (read 2026-12-31T10:59Z, one workspace), and each held entry prints one line at session start. Longest verdict-to-merge interval: 525.5 h over 574 intervals, read 2026-12-31"
+    },
+    {
+      "id": "running-version-is-compared-with-the-manifest",
+      "title": "The version that runs is compared with the version that projected the workspace",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`.dadaia/agentic/manifest.json` records `package_version` at each install (`infrastructure/install_helpers.py:66`) and no code reads it; only `init` compares versions, and it reads the venv.\nA venv updated without `init` therefore runs over older projections, and nothing says so.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 7; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "reconcile-refreshes-the-repo-hooks",
+      "title": "`reconcile`, and an `init` that finds no venv, refresh the repo hooks as an upgrade does",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`refresh_hooks()` runs only in the upgrade-or-repair branch of `init` (`cli/commands/init.py:174`, `:311`). `reconcile` run alone (`cli/commands/reconcile.py:24`) never calls it, nor does an `init` over a workspace with no venv, which counts as a fresh install.\nEach ALIVE repo then keeps the older `pre-push` hook until a later upgrade, or until the per-repo fix line of `HOOKS-DRIFT-1` runs. Trial of 2026-12-30, a workspace frozen by 0.5.0 without its venv: after one `init`, `doctor` exits 1 with two `HOOKS-DRIFT-1`.\nMeasure: after one `reconcile`, or one `init` over such a workspace, `doctor` prints no `HOOKS-DRIFT-1` for a hook the library shipped, and an operator's own `pre-push` is untouched.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 8; the approved plan leaves it out of 0.5.2; the no-venv case added 2026-12-31 from the PLAN of 0.5.2 rc-1, Job 7 (the upgrade test)"
+    },
+    {
+      "id": "files-of-0-4-7-are-migrated-not-reaped",
+      "title": "What 0.4.7 created and 0.5.x does not know is migrated, or its loss is declared, before the reaper takes it",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The 0.4.7 canon held `.dadaia/.cache` and, in `states/`, `backlog_subject_aliases.txt` and `instance_exceptions.txt`; 0.5.x holds all three as slop, and `doctor --fix` moves them to `reaped/`, deleted after 7 days.\nOnly `instance_exceptions.txt` has a migration: its lines seed a `.dadaiaignore` that does not exist yet (`core/workspace_layout.py:248`). The alias file and the cache have none, and no line says so.\nRead in the code; the upgrade drill of 2026-12-31 held none of the three files.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: mechanism finding 9, corrected against the code; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "older-ledgers-import-into-the-canon",
+      "title": "A verb imports an older backlog or bug ledger into the canon",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`specs init --replace-foreign` moves a foreign tree to `specs-bkp/` and migrates nothing, and neither `backlog.py` nor `bugs.py` has an import verb.\nMeasured on one consumer project, 2026-12-31: 325 files moved, then 27 backlog entries and 1 bug record retyped by hand.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D9; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "backlog-batch-is-judged-before-its-first-write",
+      "title": "A batch of backlog entries is judged by the privacy denylist before its first write",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`backlog.py new` takes one entry and scans that entry alone at its write (`_backlog_store.py`, `private_refusal`), and no verb scans without writing.\nIn a batch, the denylisted term is refused only at the entry that holds it, after the earlier ones were written; seen in the first pass of one consumer project, 2026-12-31.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D9; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "worktree-fix-lines-spare-another-sessions-work",
+      "title": "The doctor's `WORKTREE` fix lines do not send an agent to end another session's pending work",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "For a `foreign` tree the line is \"land the work of <tree>, then run `git worktree remove --force --force <tree>`\" (`dd-gitflow-default/scripts/_worktree_git.py:264`); for a `ready` one it is the merge.\nNeither says that the tree may belong to another session. On 2026-12-31 the scan printed the first for 4 trees of one project, 3 of them in another session's scratch folder, and the second for 7 trees of a parked candidate.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D9; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "reaper-frees-a-dangling-worktree-file",
+      "title": "The reaper stops pinning a folder whose `.git` file names a worktree registration that is gone",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The guard asks only that the named gitdir sit under a `worktrees/` folder (`core/linked_tree.py:27`), never that it exist, so a tree whose registration git pruned counts as linked and its folder never expires.\nSeen on 2026-12-31: an agent scratch folder of 2026-12-13 (7.4 MB), in a zone whose expiry is one day, left only by hand.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: phase 1, D10; the approved plan leaves it out of 0.5.2"
+    },
+    {
+      "id": "backlog-lane-principal-merge-gaps",
+      "title": "A backlog lane lands every merge of the principal, and a test holds each bound of its base search",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Three gaps of `_check_specs_only` (`dd-gitflow-default/scripts/_worktree_end.py:178`). A squash promote that carries a commit the work line never held matches no work tree, so the lane is still refused the release commit.\nA lane cannot land the principal's deletion of a file the work branch changed: git keeps the changed file.\nNo test tells the two bounds of the base search apart: either one removed alone leaves the test file green.",
+      "provenance": "reviews of 0.5.1, 2026-12-29: verdicts of `wt-change-ship-blockers` r1 and `wt-change-lane-merge-base` r1 and r2"
+    },
+    {
+      "id": "path-sorts-name-their-key",
+      "title": "A sort of a folder listing gives the same order on every OS",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`sorted(` over a `glob`, `rglob` or `iterdir` with no key compares `Path` objects, whose order differs between Windows and POSIX; the memory worklist was fixed with `key=Path.as_posix` (ac83377a9).\nA grep at aae385c83 finds 35 more such lines in `dadaia_workspace/`; the review found no broken contract among them.",
+      "provenance": "review of 0.5.1, 2026-12-28: verdict of `wt-change-memory-order` r1"
+    },
+    {
+      "id": "replace-foreign-leaves-a-pushable-tree",
+      "title": "A project converted with `--replace-foreign` can be pushed when its old tree holds a denylisted value it already published",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The move to `specs-bkp/` makes each file another file for the push gate, and a blob held at two paths loses its prior text (`specs/memory/product/sdd/sdd-gate-v3.md:56`), so a value the remote already holds is refused as new. The old blobs stay in the pushed range: a commit on top does not clear it, only a rewrite of the scaffold commit does.\nMeasured on one consumer project, 2026-12-31: 6 refused lines, each already on the remote under its old path; 174 of the 325 moved files carried the value, 168 of them as blobs the remote already held.\nMeasure: a project whose old tree carries a denylisted value its remote already holds runs `specs init --replace-foreign` and its push passes the gate with no history rewrite; a value the remote does not hold is still refused.",
+      "provenance": "the main thread, upgrade audit of 2026-12-31: project pass, D11; both behaviours are documented, so it is no defect record, and it is outside 0.5.2 rc-1"
+    },
+    {
+      "id": "ttl-walk-asks-the-worktree-question-once",
+      "title": "The expiry walk asks the linked-worktree question once per expired unit",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`_ttl_walk` skips the question for a folder with fewer than two entries below it (`features/spec_context/doctor.py:671`), so a folder with two or more expired dates is walked twice, once by the walk and once by the act. The walk-once test (`test_the_expire_lane_walks_each_expired_entry_once`) has a one-date fixture and stays green.\nMeasured by the review, 2026-12-31: 0.033 s per walk over 60,000 files.\nMeasure: the walk-once test covers a folder with two expired dates and counts one question for it, and the `len(below) < 2` shortcut is gone.",
+      "provenance": "review of 0.5.2, 2026-12-31: verdict of `wt-change-tmp-expiry` r1, MEDIUM"
+    },
+    {
+      "id": "shipped-law-match-reads-only-the-disk-text",
+      "title": "`was_shipped` hashes only the text on disk",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`was_shipped` compares two digests, the text as it is and its forward-rendered form (`core/template_history.py:62`), though the history now records every form a published version wrote, as it is on disk. One assert still needs the rendered form (`tests/features/specs/test_doctor_structural.py:96`), because the history lacks the digest of the current raw `specs-AGENTS.md`.\nTried by the reviewer in a scratch copy, 2026-12-31: one digest, with that raw digest appended to the history, and 763 tests pass.\nMeasure: one digest per call, every published specs law still recognised, and no assert removed or loosened.",
+      "provenance": "review of 0.5.2, 2026-12-31: verdict of `wt-change-shipped-law` r1, MEDIUM"
+    },
+    {
+      "id": "memory-citation-relative-to-a-subfolder",
+      "title": "`MEM-DRIFT-2` stops calling a citation relative to a subfolder dead, and `memory.py check` stays or leaves",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "A cited path is judged from the repo root when its first folder also exists there (`features/specs/citations.py:234`), so a path written relative to a subfolder that holds a folder of the same name is called dead. Read on one consumer project, 2026-12-31: 5 of its lines cite `scripts/<file>`, and all 5 files exist under a subfolder's own `scripts/`.\n`memory.py check` is a deletion candidate: it reports only an atom that does not parse, on the schema `LINT-1` already judges (`_memory_check.py`), and three shipped texts tell an agent to run it.\nMeasure: a citation like those 5 gives no finding, while a path that exists nowhere still does; `memory.py check` is gone with every line that names it, or the defect only it finds is named.",
+      "provenance": "split on 2026-12-31 from `memory-dead-path-check-false-positives` (opened 2026-12-28): the operator ruled only its git-ignored half (\"N\u00e3o julga (Recomendado)\"), and the SPEC of 0.5.2 rc-1 leaves this half out of scope"
+    },
+    {
+      "id": "doctor-gate-refuses-a-tree-short-of-the-canon",
+      "title": "The `wt-rc` merge check and the CI doctor step refuse a specs tree that is not canonical",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Both run `doctor --specs-dir` (`dd-gitflow-default/scripts/_worktree_end.py:371`; `scripts/ci.py:85`), which on a tree short of the canon judges nothing, prints one next step and exits 0, so such a tree passes both unjudged.\nReproduced by the review in scratch, 2026-12-31: a `wt-rc` tree with a stray file, refused before, passes once its stamp is removed, set to 13 or its `gitflow:` block is broken. Refusing it changes a gate, so it needs the operator's ruling.\nMeasure: by that ruling, both steps exit non-zero on those three trees and stay at 0 on a canonical one, and `doctor --specs-dir` run alone still exits 0.",
+      "provenance": "reviews of 0.5.2, 2026-12-31: verdicts of `wt-change-upgrade-noop` r2 and r3, MEDIUM, for the operator"
+    },
+    {
+      "id": "citation-ignore-branches-have-tests",
+      "title": "The git-ignored branch of `MEM-DRIFT-2` is held by a test for each of its answers, in the smaller form",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "`tests/features/specs/test_citations.py` has no case for a git that cannot run nor for an ignored link: dropping `GitRunError` (`features/specs/citations.py:112`) or the `_stays_inside` guard (`:158`) leaves the 61 reached tests green, read by the review on 2026-12-31.\n`_git_ignores` (`:103`) asks git up to three times; the reviewer's scratch variant asks twice, at +33/-11 lines against +55/-11.\nMeasure: each of the two removals turns a test red, and the function asks git at most twice with every present assert kept.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 3 r1, MEDIUM"
+    },
+    {
+      "id": "settings-merge-keeps-the-file-mode",
+      "title": "`public install` keeps the mode of `.claude/settings.json`",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The install's merge writes the file without its old mode: one at 600 becomes 664 (CWE-732), and its `env` may hold the operator's own values. The retraction of `harness remove` keeps it (`infrastructure/public_assets.py:381`, `preserve_mode=True`).\nMeasure: a `settings.json` at 600 is still at 600 after `public install` and after `harness add claude`.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: review of job 5 (`harness remove`)"
+    },
+    {
+      "id": "specs-init-commit-loose-ends",
+      "title": "`specs init` commits through one path, takes in a deleted `specs-bkp/` and prints the act that clears a stale worktree",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "The onboarding commit has two paths: `specs init` runs its own `git add` and `git commit` (`cli/commands/specs.py:344`), `context baseline` uses `commit_paths`, which reports success for a commit that fails with no output (`infrastructure/git_subprocess.py:77`). A `specs-bkp/` deleted whole is left out of the commit and unnamed (`features/spec_context/service.py:54`).\nWith the work branch held by a worktree whose folder is gone, the printed act (`specs.py:332`) does not clear the refusal; `git worktree prune` does. The held-elsewhere test (`tests/cli/commands/test_specs.py:489`) asserts only `held`, a word git itself prints.\nMeasure: one commit path that fails on a silent refusal, `specs init` clean after such a deletion, that act clearing its refusal when run, and the test red without the check of `specs.py:299`.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict of job 6, four MEDIUM"
+    },
+    {
+      "id": "linked-ledger-file-refusal-has-a-fix-line",
+      "title": "A linked ledger file is refused with a fix line, and the link's act always ends",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "With their ledger file a link, `backlog.py new` and `exit`, `audit.py disposition` and `close` and `release.py phase` end in a `SymlinkRefusedError` traceback with no fix line; nothing is written. `bugs.py:192` already catches that refusal and prints its act.\nSame review: `specs upgrade --dry-run` exits 0 on a linked candidate document the real run refuses (`features/migrate/upgrade.py:91` says both refuse alike), and the printed act (`_atomic.py:57`, `materialize_line`) copies until `RecursionError` when the link's target holds a second link back up: 4,151 entries, 15 MB, in the probe.\nMeasure: each of those verbs exits 1 with one fix line and no traceback, the dry run exits 1 on that document, and the printed act ends and clears `TREE-9` on that target.",
+      "provenance": "review of 0.5.2, 2026-12-31: verdict of `wt-change-init-symlink-stamp` r2, three MEDIUM"
+    },
+    {
+      "id": "specs-init-handles-every-link-shape",
+      "title": "`specs init` handles every link shape: it commits a materialized directory, refuses a linked `specs-bkp`, and `SPECS-BEHIND` prints the refusal's own act for each",
+      "opened": "2026-12-31",
+      "status": "idea",
+      "description": "Refused or half done (`cli/commands/specs.py`): after the printed act replaces a tracked linked directory under `specs/` by its copy, git 2.43 refuses the path-limited commit (`:353`) and `specs init` exits 1 on every rerun until one plain `git commit`, nothing lost (its two commit paths: `specs-init-commit-loose-ends`); the refusals of a linked directory and of a two-tier `ARCHITECTURE.md` come after the branch switch (`:223`), so the refused run leaves the work branch checked out; the two-tier act ends on `specs upgrade`, which clears the line and commits nothing, and the act of a linked `specs/` root (point `--specs-dir` at the real directory) exits 0 and leaves the new stamp uncommitted; at an older stamp, a flat candidate document that is a relative link passes `specs upgrade --dry-run` with exit 0, then `specs init` moves the link into `rc-1/`, where it dangles, and exits 1 with an unexpected `FileNotFoundError` and no fix line, the move uncommitted and the target kept (`fold_flat_trio`, `dadaia_workspace/features/migrate/upgrade.py`). Leaves the repository (CWE-59, CWE-200): with `specs-bkp` a link to an outside folder, `--replace-foreign` moves `specs/` into a dated folder there and exits 0, overwriting no outside file, on 0.5.1 too (`:397`); the printed act copies a link's target from wherever it is, so an outside folder's content lands under `specs/` (`_atomic.py:57`).\nWrong act: `SPECS-BEHIND` (`behind`, `:91`) prints `specs init`, which then refuses with its own act, for a linked `specs/` root at an older stamp, a linked candidate document the upgrade rewrites (the dry run behind it: `linked-ledger-file-refusal-has-a-fix-line`) and a linked `constitution.md` with a repair pending; `ONBOARDING` prints it for a linked directory or a two-tier `ARCHITECTURE.md` at an older stamp. Until then `specs/memory/product/platform/workspace-doctor.md:59` and `workspace-init.md:52` say otherwise.\nMeasure: a test per shape above runs the printed act, then `specs init` to exit 0 with a clean tree, and those two memory sentences are true.",
+      "provenance": "review of 0.5.2 rc-1, 2026-12-31: verdict `2026-12-31T130413Z-dd-code-reviewer-rc1-wt-rc-last-review`, MEDIUM; each line reproduced at `e16cfbe10` before writing"
     }
   ]
 }

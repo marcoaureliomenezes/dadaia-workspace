@@ -25,7 +25,7 @@ sources:
 - A finding prints as one line, `<CODE> <verdict> <message>`. An entry of the walk is `slop`, `expired`, `missing` or `reaped`, a stale projection is `drift`, anything else is `error`, `warning` or `info`; canonical entries and those `.dadaiaignore` names are not printed.
 - Any error-class finding in any section exits 1 (`slop`, `expired`, `missing`, `drift` and `error`).
 - An error-class finding prints its fix under it, with real values: a command, an `Agent action:` or an `Operator action:`. The one exception is an invalid `.dadaiaignore` line, which only says that the operator edits it.
-- A file that is not UTF-8 is one `SPEC-DOC-002` error per path, or, in a ledger a script checks, that script's `LEDGER-<NAME>-SCHEMA`; the fix re-encodes the named line in place, or reinstalls when the file is a shipped one.
+- A file the doctor judges that is not UTF-8 is one `SPEC-DOC-002` error per path, or, in a ledger a script checks, that script's `LEDGER-<NAME>-SCHEMA`; the fix re-encodes the named line in place, or reinstalls when the file is a shipped one. A constitution that is not UTF-8 makes its tree malformed: the tree is not judged and `ONBOARDING` carries the re-encode fix.
 - `--json` emits `{"specs_dir", "sections", "fixed"}`; `--quiet` prints only what `--fix` did and exits 0 whatever it finds, unless its target does not resolve; `--redact` masks every foreign context name and repo slug, and prints workspace paths relative to the root ([[context-management]]).
 
 ## The tree it reads
@@ -33,7 +33,7 @@ sources:
 - The `specs` and `ledgers` tree comes from `--context <name>` or `--specs-dir <path>`, never both, else from the bound context, else from the context whose repo holds the current directory. With none, those two sections are empty and `workspace` still runs.
 - That context also limits the nested-`.dadaia/`, hook and worktree checks to its repos, `--fix` included; a `--specs-dir` run covers every ALIVE context's. The `INV-*` and `CTX-URL-1` checks, and the hold of a DEAD context's repo, always cover every context.
 - An unregistered `--context` exits 1 with `context list` as its fix; a bind to an unregistered context counts as no bind.
-- A context whose `specs/` is not at the canonical version gets empty `specs` and `ledgers` sections, and `ONBOARDING` names the step that builds or upgrades it.
+- A tree that is not at the canonical version, named by context or by `--specs-dir`, gets empty `specs` and `ledgers` sections, `--fix` writes nothing in it, and `ONBOARDING` names its step, in place of the context's for a `--specs-dir` one, with or without a workspace; it never changes the exit code.
 - A `--specs-dir` that holds no tree is one `SPECS-ABSENT` error: the fix is `specs init` for an absent path, and moving it aside for a file. A symlinked one is refused, exit 1.
 - With no workspace around (CI over a checkout), `--specs-dir` still runs the two tree sections; any other run there exits 1 ([[workspace-init]]).
 - `--public-dir` names the library tree whose scoped law files and fixed sections the `specs` rules compare with; the default is `dadaia_workspace/public/` beside the `specs/` tree, else the installed package's.
@@ -55,6 +55,8 @@ sources:
 - The fix of `HOOKS-DRIFT-1` is `ci install-hook --force`, which first sets the operator's own `pre-push` aside as `pre-push.disabled` (one copy, the newest), then installs the shipped one ([[context-management]]).
 - `PROJECTION`: the instance differs from the shipped set, by `public doctor`'s own verdict; one error naming every blocking line.
 - `ONBOARDING` (`info`): the next onboarding step of the scoped context, else of the only ALIVE one, with its fix; with no context it is the step that creates one. It never changes the exit code, and an onboarded context prints none ([[workspace-init]]).
+- `SPECS-BEHIND` (`warning`): one line per ALIVE context whose `specs/` is not current, whichever context is named or bound. The tree is absent, foreign, malformed, a file or at an older stamp, or it is at the canonical stamp with a repair or migration step pending; a law file the project edited does not count.
+- Its fix is `<cli> specs init --context <ctx>`, with `--replace-foreign` for a foreign tree; a malformed tree, a file, a tree that cannot be read or one `specs upgrade` refuses (a link it would write through, the two-tier `ARCHITECTURE.md`) carries its own act instead ([[specs-migration]]). It never changes the exit code, `--expired-only` leaves it out, and a context whose repo is not on disk is `INV-4`'s alone.
 - `WORKTREE`: one line per worktree of the context's repos with its state, age, commits ahead and dirtiness. It is a `warning` past a day, for an `orphan`, `foreign` or `unregistered` tree, or when the list cannot be read, else `info`; never an error, never touched by `--fix`. A `ready` one carries its merge command. The bound session's start shows the same lines ([[worktrees]]).
 - `SKILL-MD-LENGTH` (`warning`): a projected `SKILL.md` over the soft limit of 333 lines; it is split at its library source, never in the workspace.
 
@@ -66,7 +68,7 @@ sources:
 | `TREE-4` | warning | a required area folder is missing | creates it with its `AGENTS.md` |
 | `TREE-5` | warning | a law file (`AGENTS.md`) is missing or not the shipped one | writes or refreshes it, never an edited one |
 | `TREE-8` | error | a path outside the specs canon | never |
-| `SPEC-DOC-001` | error | `constitution.md` is missing | no |
+| `TREE-9` | error | a link below `specs/` that leads to no file: a linked directory, a dangling link, a loop | no |
 | `SPEC-DOC-002` | error | a memory file has no heading or does not parse | no |
 | `SPEC-DOC-004` | error | the live candidate's `SPEC.md` or `PLAN.md` has no canonical `**Status:**`; a `warning` when it is not `Approved` past `DEFINITION` | no |
 | `SPEC-DOC-026` | error | two release folders, archive included, share an id | no |
@@ -75,13 +77,14 @@ sources:
 | `SPEC-DOC-046` | warning | a release folder holds `RELEASE.json` and no `_RELEASE.json` | renames it |
 | `MEM-PLACEHOLDER-1` | error | an atom's frontmatter still holds a template token | no |
 | `LINT-1` | error | an atom breaks the memory format | no |
-| `MEM-DRIFT-2` | warning | an atom cites a command or path that does not exist | no |
+| `MEM-DRIFT-2` | warning | an atom cites a command or path that does not exist and git does not ignore | no |
 | `FIXED-1`, `FIXED-2` | error | a fixed section is missing or differs from the library's, or `ARCHITECTURE.md` holds an `adr-list` block | restores the section, drops the block |
 | `GITFLOW-1` | warning | in a git repo, the committed constitution's `gitflow:` block is absent or malformed | no |
 
 - `TREE-5` recognises every version the library shipped and refreshes it without loss; an edited law file is only reported, with a `git diff` against the shipped one as its fix. A symlinked one is never written.
+- While `TREE-9` stands, `--fix` repairs nothing in that tree and the ledger scripts write nothing in it ([[bug-ledger]]). Its fix puts a copy of the target in the link's place, or only removes the link when no copy can be made: a dangling link, a loop, a target that holds the link.
 - `LINT-1` checks the frontmatter schema, that each `sources` glob matches a file, forbidden and duplicate headings, wikilinks, and history lines (a date, a release, candidate, task or FR id, a history phrase); a version is a release id only when a release folder carries it.
-- `MEM-DRIFT-2` judges a backticked `dadaia` verb, and a path under a folder at the repo's root; a path with a placeholder is not judged, and a test id is judged by its file.
+- `MEM-DRIFT-2` judges a backticked `dadaia` verb, and a path under a folder at the repo's root; a path with a placeholder is not judged, and a test id is judged by its file. A path git ignores (build output, say) is not judged, clean checkout or built.
 - `LINT-1` and `MEM-DRIFT-2` read what the author wrote; the text of a fixed section is judged by `FIXED-1` and `FIXED-2` alone. The three fixed sections are `slop-law` (constitution), `slop-code` (`ARCHITECTURE.md`) and `slop-tests` (`QUALITY.md`).
 - Whether a candidate has its SPEC, the SPEC's origin and the PLAN's jobs table are `release.py check`'s findings, printed in `ledgers` ([[release-lifecycle]]).
 
@@ -97,7 +100,7 @@ sources:
 - `--fix` works in this order: re-create missing core files, take what expired, hold slop, hold a DEAD context's leftover repo, repair the specs tree. It then checks again and reports what remains.
 - Slop is moved, never deleted, to `.dadaia/reaped/<YYYYMMDD>/<workspace-relative-path>`, where it stays 7 days from the move; a second entry with the same path gets its own `-N` name.
 - Deletion happens only at an expiry: an entry of `tmp/` or a session record silent for a day, and a hold after its 7 days. An expired `handoff/` entry, a day old, is held instead, since it may be unseen work.
-- An expired entry goes whole: a file, `tmp/<agent>/<YYYYMMDD>`, `handoff/<context>/<file>` or a day's hold. A folder above goes with them only when everything in it expired. A live entry is not reported, except a hold, which shows its days left.
+- An expired entry goes whole: a file, `tmp/<agent>/<YYYYMMDD>`, `handoff/<context>/<file>` or a day's hold. A folder above goes with them only when everything in it expired and no linked git worktree sits below it. A live entry is not reported, except a hold, which shows its days left.
 - `--expired-only` narrows both sides: only expired entries are reported, and `--fix` only re-creates missing core files and takes what expired, with no slop move, no repo walk and no specs repair. A session start runs `dadaia doctor --fix --expired-only --quiet`; no tool call runs the reaper.
 - With an unreadable registry the full `--fix` leaves the workspace alone and repairs only the specs tree; the `--expired-only` lane still runs.
 - A linked git worktree, anything inside it and any folder holding one is never moved or deleted; an expired one shows as a `foreign` `WORKTREE` line.

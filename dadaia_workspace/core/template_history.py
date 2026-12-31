@@ -56,6 +56,10 @@ def load_shipped_hashes(templates_dir: Path) -> dict[str, set[str]]:
 
 
 def was_shipped(text: str, asset_name: str, templates_dir: Path) -> bool:
-    """True when forward-rendered *text* matches a published version of *asset_name*."""
-    digest = hashlib.sha256(render_registry_tables(text).encode("utf-8")).hexdigest()
-    return digest in load_shipped_hashes(templates_dir).get(asset_name, set())
+    """True when *text*, as it is or forward-rendered, matches a published version of
+    *asset_name*."""
+    known = load_shipped_hashes(templates_dir).get(asset_name, set())
+    return any(
+        hashlib.sha256(form.encode("utf-8")).hexdigest() in known
+        for form in (text, render_registry_tables(text))
+    )

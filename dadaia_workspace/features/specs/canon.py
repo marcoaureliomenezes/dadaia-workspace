@@ -44,7 +44,11 @@ from pathlib import Path
 from typing import Literal
 
 from dadaia_workspace.core import clock, platform
-from dadaia_workspace.core.atomic_write import SymlinkRefusedError, atomic_write
+from dadaia_workspace.core.atomic_write import (
+    SymlinkRefusedError,
+    atomic_write,
+    refuse_linked_dirs,
+)
 from dadaia_workspace.core.gitflow import DEFAULT, gitflow_value
 from dadaia_workspace.core.skill_owner import load_owner
 from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
@@ -223,7 +227,8 @@ def scaffold(
     """Write every ``required_at_birth`` CANON entry — scaffold is canon rendered.
 
     An existing target is left untouched unless *force*; a symlinked target is never
-    written through. Returns the paths actually
+    written through, and a linked directory below *specs_dir* raises
+    ``SymlinkRefusedError`` before any write. Returns the paths actually
     (re)written, in :data:`CANON` order; a skipped (already-present, not forced) entry
     is omitted.
     """
@@ -245,6 +250,7 @@ def scaffold(
         for entry in CANON
         if entry.required_at_birth and entry.dest is not None
     ]
+    refuse_linked_dirs(specs_dir)
     return _write_absent(specs_dir, writes)
 
 
@@ -274,15 +280,12 @@ def _fill_repo_name(template: Path, project_name: str) -> str:
 
 def _write_absent(root: Path, writes: list[tuple[Path, Callable[[], str], bool]]) -> list[Path]:
     """The one scaffold write under *root*: each ``(target, render, overwrite)`` through
-    :func:`atomic_write`, which refuses a symlinked destination (CWE-59); intermediate
-    directories are checked for escape before ``mkdir``. An existing file (unless
-    *overwrite*) or a symlinked destination, dangling or not, is skipped."""
+    :func:`atomic_write`, which refuses a symlinked destination (CWE-59). An existing file
+    (unless *overwrite*), a symlinked destination, dangling or not, or a symlinked *root*
+    is skipped."""
     created: list[Path] = []
     for target, render, overwrite in writes:
-        anchor = next(p for p in (target.parent, *target.parent.parents) if p.exists() or p == root)
-        if platform.is_link(root) or anchor.resolve() != root.resolve() / anchor.relative_to(root):
-            continue
-        if target.exists() and not overwrite:
+        if platform.is_link(root) or (target.exists() and not overwrite):
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         try:

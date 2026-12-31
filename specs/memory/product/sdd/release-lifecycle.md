@@ -39,7 +39,7 @@ sources:
 - `release.py memory`, in any phase, requires every memory file's slug in `--reviewed` or `--changed` and refuses while a code unit is covered by no atom. It accepts no other name, and refuses `--changed` for a file that did not move in the window.
 - Ship requires `CLOSURE` and a clean release check. Every open bug needs one `--allow-open <id>`, a `note` whose text starts `Operator authorization verbatim:` and names the id, and the id in the carried field of the closure summary; otherwise ship refuses. It also refuses a repeated flag and an id that is not open.
 - Ship records the promote merge: `shipped` with its timestamp and, when the host has one, the promote PR's number (`--pr`), appends the delivered history record and moves the full release directory to the archive.
-- A release ships once: `ship` refuses an id the archive already holds.
+- A release ships once: `ship` refuses a release the ship ledger already holds under its own id; a line folding that id into another release is not its ship.
 
 ## Dependencies
 

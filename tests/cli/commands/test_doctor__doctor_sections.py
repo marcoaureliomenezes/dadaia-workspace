@@ -22,7 +22,8 @@ from typer.testing import CliRunner
 from dadaia_workspace.cli.help_digest import command_paths
 from dadaia_workspace.cli.main import app
 from dadaia_workspace.core.cli_line import git_line
-from dadaia_workspace.core.specs_version import state
+from dadaia_workspace.core.gitflow import merge_frontmatter
+from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION, state
 from tests.helpers.cli_root import live_root
 from tests.helpers.oslib import read_text, run, write_text
 from tests.helpers.oslib import write_text as os_write_text
@@ -62,6 +63,7 @@ def _live_release(specs: Path, **over: Any) -> Path:
     """A live 0.5.0 in DEFINITION, one field broken by the caller."""
     release_dir = specs / "releases" / "0.5.0"
     release_dir.mkdir(parents=True)
+    merge_frontmatter(specs, specs_pattern_version=CANONICAL_SPECS_VERSION)
     state = {"schema": "release-state-v1", "release": "0.5.0", "phase": "DEFINITION",
              "defined": None, "implemented": None, "shipped": None, "log": [], **over}  # fmt: skip
     os_write_text(release_dir / "_RELEASE.json", json.dumps(state, indent=2) + "\n")

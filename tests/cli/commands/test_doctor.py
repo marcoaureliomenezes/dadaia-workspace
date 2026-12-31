@@ -24,6 +24,7 @@ size: MEDIUM.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -45,6 +46,8 @@ from dadaia_workspace.cli.commands.doctor import (
 )
 from dadaia_workspace.cli.help_digest import command_paths
 from dadaia_workspace.cli.main import app
+from dadaia_workspace.core import platform
+from dadaia_workspace.core.cli_line import fix_line
 from dadaia_workspace.core.doctor_rules import Rule, SectionFinding, rule_fix, run_section
 from dadaia_workspace.core.specs_version import CANONICAL_SPECS_VERSION
 from dadaia_workspace.core.workspace_layout import LEVEL1_SEEDS, occupied, provisioned_zones
@@ -344,8 +347,6 @@ def test_gitflow_1_fix_is_one_agent_action_that_commits_and_performing_it_clears
     with pytest.MonkeyPatch.context() as mp:
         mp.chdir(repo)
         CliRunner().invoke(app, ["specs", "init", "--specs-dir", str(repo / "specs")])
-    _git(repo, "add", "specs/constitution.md")
-    _git(repo, "commit", "-qm", "gitflow")
     assert _doctor(repo)._coherence.check_gitflow() == []
 
 
@@ -421,7 +422,6 @@ AGENT_ACTION: dict[str, Callable[[Path], None]] = {
     "SPEC-DOC-004": _plant_status_line_gone,
     "TREE-8": _plant_stray_dotfile,
     "LINT-1": lambda r: _write(r / "specs" / "memory" / "product" / "testarea" / "x.md", "# X\n"),
-    "SPEC-DOC-001": lambda r: (r / "specs" / "constitution.md").unlink(),
     "SPEC-DOC-026": lambda r: _write(r / f"specs/releases/_archive/{_RELEASE}/SPEC.md", "# S\n"),
 }  # fmt: skip
 
@@ -625,3 +625,152 @@ def test_the_real_doctor_prints_every_fix_as_one_whole_line(tmp_path: Path) -> N
     assert [ln for ln in lines if ln.startswith("fix: ")], done.stdout
     # a wrapped fix would leave a continuation line that is neither a finding nor a `fix:` line
     assert [ln for ln in lines if ln and not re.match(r"(fix: |[A-Z][A-Za-z0-9-]+ )", ln)] == []
+
+
+_UNBOUND = dict.fromkeys(("DADAIA_CONTEXT", "DADAIA_SESSION_ID", "CLAUDE_CODE_SESSION_ID"))
+
+
+def alive_projects(ws: Path, *names: str) -> None:
+    """Register *names* ALIVE, each a main repo of its own name; no repo is made."""
+    rows = [
+        {"name": n, "state": "alive", "repo_slug": n, "repo_url": f"file:///nowhere/{n}.git",
+         "created_at": "2026-01-01T00:00:00Z", "alive_since": "2026-01-01T00:00:00Z",
+         "dead_since": None, "current_branch": None}
+        for n in names
+    ]  # fmt: skip
+    states = ws / ".dadaia" / "states" / "spec_contexts.json"
+    write_text(states, json.dumps({"schema_version": "2", "contexts": rows}))
+
+
+def scaffolded(ws: Path, name: str) -> Path:
+    """``repos/<name>/specs`` as ``specs init`` leaves it."""
+    specs = ws / "repos" / name / "specs"
+    specs.parent.mkdir(parents=True)
+    run = CliRunner().invoke(app, ["specs", "init", "--specs-dir", str(specs)])
+    assert run.exit_code == 0, run.output
+    return specs
+
+
+def stamp(specs: Path, version: int) -> None:
+    constitution = specs / "constitution.md"
+    current = f"specs_pattern_version: {CANONICAL_SPECS_VERSION}"
+    write_text(
+        constitution,
+        read_text(constitution).replace(current, f"specs_pattern_version: {version}"),
+    )
+
+
+def _behind(ws: Path, *flags: str) -> tuple[int, dict[str, tuple[str, str]]]:
+    """``doctor --json``'s exit code and its SPECS-BEHIND lines: message -> (verdict, fix)."""
+    with contextlib.chdir(ws):
+        run = CliRunner().invoke(app, ["doctor", *flags, "--json"], env=_UNBOUND)
+    found = json.loads(run.stdout)["sections"]["workspace"]["findings"]
+    lines = {f["message"]: (f["verdict"], f["fix"]) for f in found if f["code"] == "SPECS-BEHIND"}
+    return run.exit_code, lines
+
+
+def test_doctor_lists_every_alive_project_that_is_not_current(tmp_path: Path) -> None:
+    """One warning per ALIVE project behind, none for a current one (a stray file or an
+    edited law file included) or for one whose repo is gone; the exit code is untouched."""
+    ws = own_venv_workspace(tmp_path / "ws")
+    names = ("current", "stray", "edited", "absent", "gone", "old", "alien", "repair",
+             "hop", "broken", "aside", "latin")  # fmt: skip
+    specs = {n: scaffolded(ws, n) for n in names if n not in ("absent", "gone", "alien", "aside")}
+    for name in ("absent", "alien", "aside"):
+        (ws / "repos" / name).mkdir(parents=True)
+    (ws / "repos/alien/specs").mkdir()
+    (specs["hop"] / "releases" / "_ideas").mkdir()
+    write_text(specs["stray"] / "notes.txt", "x\n")
+    _append(specs["edited"] / "AGENTS.md", "\nOurs.\n")
+    stamp(specs["old"], 13)
+    write_text(ws / "repos/alien/specs/readme.md", "# not dadaia\n")
+    (specs["repair"] / "memory" / "QUALITY.md").unlink()
+    write_text(specs["hop"] / "releases" / "_ideas" / "AGENTS.md", "# ideas\n")
+    write_text(specs["broken"] / "constitution.md", "---\n: [\n---\n")
+    write_text(ws / "repos/aside/specs", "a file\n")
+    (specs["latin"] / "memory" / "QUALITY.md").write_bytes(b"# Quality \xe9\n")
+    alive_projects(ws, *names)
+
+    code, lines = _behind(ws)
+
+    cli = fix_line(ws)
+    stamped = f"at stamp {CANONICAL_SPECS_VERSION} with 1 pending repair(s) or migration step(s)"
+    expected = {
+        "'absent' specs tree is absent": f"{cli} specs init --context absent",
+        "'old' specs tree is upgradable": f"{cli} specs init --context old",
+        "'alien' specs tree is foreign": f"{cli} specs init --context alien --replace-foreign",
+        f"'repair' specs tree is {stamped}": f"{cli} specs init --context repair",
+        f"'hop' specs tree is {stamped}": f"{cli} specs init --context hop",
+    }
+    broken, aside, latin = (
+        next(m for m in lines if m.startswith(start))
+        for start in ("'broken' specs tree is malformed", "'aside' specs tree is file", "'latin' ")
+    )
+    assert set(lines) == {*expected, broken, aside, latin}
+    assert {m: lines[m] for m in expected} == {m: ("warning", f) for m, f in expected.items()}
+    assert lines[broken][1].startswith("Agent action: repair the YAML frontmatter of ")
+    assert lines[aside][1].startswith("Agent action: move ")
+    assert lines[latin][1].startswith("Agent action: re-encode line 1 of ")
+    assert "QUALITY.md is not valid UTF-8" in latin
+    assert _behind(ws, "--specs-dir", str(specs["current"]))[1] == lines
+    assert _behind(ws, "--context", "current") == (code, lines)
+    assert _behind(ws, "--expired-only")[1] == {}
+    alive_projects(ws, "current")
+    assert _behind(ws) == (code, {})
+    alive_projects(ws, "current", "absent")
+    assert _behind(ws)[0] == code
+    assert not [m for m in _behind(ws, "--redact")[1] if "absent'" in m]
+
+
+@pytest.mark.parametrize(
+    ("entry", "version"),
+    [
+        pytest.param("memory/product", CANONICAL_SPECS_VERSION, id="linked-dir"),
+        pytest.param("memory/product", 13, id="linked-dir-upgradable"),
+        pytest.param("memory/ARCHITECTURE.md", CANONICAL_SPECS_VERSION, id="linked-file"),
+    ],
+)
+def test_the_fix_line_of_a_project_holding_a_refused_link_removes_the_link(
+    tmp_path: Path, entry: str, version: int
+) -> None:
+    ws = own_venv_workspace(tmp_path / "ws")
+    specs = scaffolded(ws, "linked")
+    stamp(specs, version)
+    write_text(specs / "memory" / "TECHSTACK.md", "# Tech Stack\n\nPython.\n")
+    planted, outside = specs / entry, tmp_path / "outside"
+    is_dir = planted.is_dir()
+    shutil.move(planted, outside)
+    assert link(str(outside), planted, is_dir=is_dir)
+    alive_projects(ws, "linked")
+
+    ((message, (_, fix)),) = _behind(ws)[1].items()
+
+    assert str(planted) in message
+    ran = run_bash(fix, cwd=ws)
+    assert ran.returncode == 0, ran.stderr
+    assert not platform.is_link(planted)
+    init = f"{fix_line(ws)} specs init --context linked"
+    assert [f for _, f in _behind(ws)[1].values()] == [init]
+
+
+def test_a_tree_the_os_refuses_to_read_never_hides_the_other_projects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = own_venv_workspace(tmp_path / "ws")
+    locked = scaffolded(ws, "locked") / "constitution.md"
+    (ws / "repos" / "absent").mkdir(parents=True)
+    alive_projects(ws, "locked", "absent")
+    real = platform.read_text
+
+    def refusing(path: Path, *args: str) -> str:
+        if path == locked:
+            raise PermissionError(13, "Permission denied", str(path))
+        return real(path, *args)
+
+    monkeypatch.setattr(platform, "read_text", refusing)
+
+    lines = _behind(ws, "--specs-dir", str(tmp_path / "nowhere"))[1]
+
+    (refused,) = [m for m in lines if m.startswith("'locked' ")]
+    assert lines[refused][1].startswith("Agent action: restore read access to ")
+    assert "'absent' specs tree is absent" in lines

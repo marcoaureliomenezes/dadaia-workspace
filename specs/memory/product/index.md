@@ -29,8 +29,10 @@ tags: [product, index]
 
 - Create or upgrade a workspace, and name its next onboarding step. Entry: `uvx dadaia-workspace init <dir> --harness <name>`. Atom: [workspace-init](platform/workspace-init.md)
 - Register, clone, bind, publish and retire contexts; inject the bound context into the session. Entry: `dadaia context <verb>`. Atom: [context-management](platform/context-management.md)
-- Bring a repository's `specs/` to the canon, or an older tree and registry up to date. Entry: `dadaia specs init`, `dadaia specs upgrade`, `dadaia migrate`. Atom: [specs-migration](platform/specs-migration.md)
+- Bring a repository's `specs/` to the canon and commit it on the work branch, or an older tree and registry up to date. Entry: `dadaia specs init`, `dadaia specs upgrade`, `dadaia migrate`. Atom: [specs-migration](platform/specs-migration.md)
 - Check the workspace, one `specs/` tree and its ledgers; hold slop, expire old files and repair what is safe. Entry: `dadaia doctor [--fix]`. Atom: [workspace-doctor](platform/workspace-doctor.md)
+- List every project whose `specs/` is behind, each with the act that updates it. Entry: `dadaia doctor` (`SPECS-BEHIND`). Atom: [workspace-doctor](platform/workspace-doctor.md)
+- Take a harness out, keeping every file and setting of the operator. Entry: `dadaia harness remove <name>`. Atom: [workspace-init](platform/workspace-init.md)
 - Carry contexts and harnesses to another folder or machine; `--hard` adds the unpushed commits of the paused trees and of the open lanes and candidate tree. Entry: `dadaia export [--hard]`, `init --from <artifact>`. Atom: [context-portability](platform/context-portability.md)
 - Say what this installation supports, for an agent to read first. Entry: `dadaia capabilities --json`. Atom: [capabilities](platform/capabilities.md)
 - Reserve dev-server ports, so sessions that register them do not collide. Entry: `dd-cli-library`, `registry.py`. Atom: [server-registry](platform/server-registry.md)
@@ -86,6 +88,7 @@ tags: [product, index]
 - Under Kimi Code, Cursor, Devin and Copilot a tool's cache can land inside a repository, and the doctor does not report it.
 - The evals measure Claude Code alone.
 - Law that no program checks: the size bar of a change lane, one writer per tree, test commits kept apart from code inside a candidate, the publication question.
+- The doctor judges nothing in a `specs/` that is not at the canonical version and reports no error on it, so the doctor step of a merge or a CI passes such a tree.
 - The doctor finds a dead command or path in memory, never a false sentence; only the memory pass and the reviewer do.
 - `init` and an upgrade need the network, to resolve dependencies from PyPI.
 - An export never carries a repository that has no remote. The soft artifact carries no unpushed work; the hard one leaves out job and task trees, `wt/*` branches with no tree and the unpushed commits of a repository's own checkout.

@@ -611,6 +611,23 @@ def test_a_second_foreign_backup_is_published_inside_specs_bkp(env, tmp_path: Pa
     assert "specs/features/login.md" not in pushed and "specs-bkp/old.md" in pushed
 
 
+def test_specs_init_then_baseline_publishes_the_work_branch_with_the_committed_tree(
+    env: tuple[SpecContextService, Path, Path], tmp_path: Path
+) -> None:
+    svc, repo, bare = env
+    _seed(bare, tmp_path / "seed", "main", "develop")
+    _git(repo.parent, "clone", "-q", bare.as_uri(), str(repo))
+    _identity(repo)
+    init = CliRunner().invoke(app, ["specs", "init", "--specs-dir", str(repo / "specs")])
+    assert init.exit_code == 0, init.output
+    committed = _git(repo, "rev-parse", "HEAD")
+    (repo / "specs-bkp").mkdir()  # an empty folder git does not know
+
+    assert svc.baseline("proj") == _WORK
+    assert _heads(bare)[_WORK] == committed
+    assert "specs/constitution.md" in _tree(bare, _WORK)
+
+
 def test_the_publish_code_never_rewrites_forces_or_deletes() -> None:
     """No forced checkout, reset, rebase, force-push, remote delete or squash
     in the publish, the gate or the sync-failure fixes; the one forced act is

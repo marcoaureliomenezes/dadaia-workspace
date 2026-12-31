@@ -37,7 +37,7 @@ Rationale: a model call on a PR path fails closed without the paid key and expos
 - The guards read git-tracked files only, so a scratch file another process writes never turns one red.
 - Output naming a foreign Spec Context enters evidence only through `--redact` (`dadaia doctor`, `dadaia context list`, `dadaia context show`).
 - `flaky` marks a pass-and-fail on identical code and still gates.
-- Each Linux test, lint and typecheck job has a wall-clock budget (decision 0284 in `specs/ADRs/decisions.jsonl`); growth past it is a budget breach, judged by `dd-code-reviewer` from the CI job durations. The Windows and macOS legs carry no budget.
+- Each Linux test, lint and typecheck job has a wall-clock budget (decision 0284 in `specs/ADRs/decisions.jsonl`, whose E2E number decision 0289 replaces); growth past it is a budget breach, judged by `dd-code-reviewer` from the CI job durations. The Windows and macOS legs carry no budget.
 - In `tests/tmp/<job>/` (`tests/AGENTS.md`), `<job>` is a hotfix's `<bug-id>` and a change lane's `<slug>`.
 
 ## Gates

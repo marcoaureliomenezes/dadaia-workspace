@@ -1,6 +1,7 @@
 """dadaia doctor CLI — happy path + degraded states (v2 model: ALIVE/DEAD)."""
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -9,10 +10,11 @@ from typer.testing import CliRunner
 from dadaia_workspace.cli.main import app
 from dadaia_workspace.core.cli_line import fix_line
 from dadaia_workspace.core.harness_registry import L1_ENTRY_HARNESSES
+from dadaia_workspace.features.specs import canon
 from dadaia_workspace.features.workspace.service import WorkspaceService
 from dadaia_workspace.infrastructure.public_assets import FileSystemPublicAssetManager
 from dadaia_workspace.infrastructure.python_env import VenvPythonEnvironmentManager
-from tests.helpers.oslib import make_executable, read_text, write_text
+from tests.helpers.oslib import command, link, make_executable, read_text, write_text
 
 _runner = CliRunner()
 
@@ -88,3 +90,42 @@ def test_both_doctors_give_one_answer_on_a_disarmed_gate(workspace: Path, disarm
         fixes = [ln for ln in result.output.splitlines() if ln.endswith(" public install")]
         assert len(fixes) == 1, result.output
         assert fixes == [f"fix: {fix_line(workspace, 'public', 'install')}"], fixes
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("mode", [[], ["--json"], ["--quiet"]], ids=["text", "json", "quiet"])
+def test_a_linked_specs_directory_is_reported_beside_the_workspace_repairs(
+    workspace: Path, tmp_path_factory: pytest.TempPathFactory, mode: list[str]
+) -> None:
+    """A run that moves a workspace entry says so, whatever the specs tree holds; the link
+    is a specs error with its fix, and the specs repairs write nothing."""
+    specs = tmp_path_factory.mktemp("repo") / "specs"
+    canon.scaffold(specs, project_name="p")
+    outside = tmp_path_factory.mktemp("outside")
+    assert link(str(outside), specs / "memory" / "linked", is_dir=True)
+    (specs / "AGENTS.md").unlink()
+    write_text(workspace / "operator-notes.txt", "mine\n")
+
+    result = _runner.invoke(app, ["doctor", "--fix", *mode, "--specs-dir", str(specs)])
+
+    assert result.exit_code == (0 if mode == ["--quiet"] else 1), result.output
+    assert not (specs / "AGENTS.md").exists()
+    assert not (workspace / "operator-notes.txt").exists()
+    if mode == ["--json"]:
+        payload = json.loads(result.stdout)
+        assert any("moved 'operator-notes.txt'" in action for action in payload["fixed"])
+    else:
+        assert "moved 'operator-notes.txt'" in result.output, result.output
+    if mode != ["--quiet"]:
+        assert "TREE-9" in result.output, result.output
+        plain = _runner.invoke(app, ["doctor", "--specs-dir", str(specs)])
+        assert plain.exit_code == 1 and "TREE-9 error" in plain.output, plain.output
+        fix = command(
+            sys.executable,
+            "-c",
+            "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); "
+            "(shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)",
+            str(specs / "memory" / "linked"),
+            str(outside),
+        )
+        assert f"fix: {fix}" in plain.output.splitlines(), plain.output

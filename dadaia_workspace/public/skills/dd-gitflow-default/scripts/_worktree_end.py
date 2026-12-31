@@ -177,10 +177,21 @@ def _changed(tree: Path, work: str) -> list[str]:
 
 def _check_specs_only(root: Path, repo: Path, tree: Path, work: str) -> None:
     """A backlog tree lands `specs/`, the repo's `AGENTS.md` and the paths merging the principal into
-    *work* yields (`git merge-tree`, the principal as the gitflow's step 2 resolves it): its merge runs no test."""
+    *work* yields (`git merge-tree`, the principal as the gitflow's step 2 resolves it): its merge
+    runs no test. The merge base is the newest commit of the principal's first-parent line, *work*
+    lacking it, whose tree a *work* commit the principal lacks holds: a squashed promote. With none,
+    or on a git without `merge-tree --merge-base`, git picks it."""
     principal = flow_for(root, repo)["principal"]
     ref = f"origin/{principal}" if git(tree, "remote").split() else principal
-    merged = git(tree, "merge-tree", "--write-tree", work, ref, check=False).split("\n")[0]
+    log = ("log", "--no-show-signature")
+    trees = set(git(tree, *log, "--format=%T", f"{ref}..{work}", check=False).split())
+    line = git(tree, *log, "--first-parent", "--format=%H %T", f"{work}..{ref}", check=False)
+    base = next((sha for sha, held in map(str.split, line.splitlines()) if held in trees), None)
+    merge = ("merge-tree", "--write-tree")
+    merged = (
+        (base and git(tree, *merge, f"--merge-base={base}", work, ref, check=False))
+        or git(tree, *merge, work, ref, check=False)
+    ).split("\n")[0]
     for rel in _changed(tree, work):
         if rel == "AGENTS.md" or rel.startswith("specs/"):
             continue

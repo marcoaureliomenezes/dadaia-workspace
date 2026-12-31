@@ -20,19 +20,6 @@ class CoherenceValidator:
         self.specs_dir = specs_dir
         self.public_dir = public_dir
 
-    def check_constitution(self) -> list[SectionFinding]:
-        path = self.specs_dir / "constitution.md"
-        if not path.exists():
-            return [
-                specs_finding(
-                    code="SPEC-DOC-001",
-                    severity=Severity.ERROR,
-                    description="specs/constitution.md is missing",
-                    path=str(path),
-                )
-            ]
-        return []
-
     def check_gitflow(self) -> list[SectionFinding]:
         """WARN, in a git repo, when the committed constitution's ``gitflow:`` block is absent or malformed:
         the gates read the same text and fall back to the default."""

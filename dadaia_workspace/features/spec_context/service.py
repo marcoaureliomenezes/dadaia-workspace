@@ -47,6 +47,13 @@ _log = logging.getLogger(__name__)
 ONBOARDING = ("specs", "specs-bkp", *(dest for _, dest in workspace_layout.REPO_LAW))
 
 
+def uncommitted_onboarding(git: GitSubprocessClient, repo: Path) -> list[str]:
+    """The onboarding paths on disk in *repo* that differ from HEAD; a folder holding nothing
+    git can commit is none."""
+    status = ("status", "--porcelain", "--untracked-files=normal", "--")
+    return [p for p in ONBOARDING if (repo / p).exists() and git.git(repo, *status, p)]
+
+
 def _onboarded(rel: str) -> bool:
     return any(rel == p or rel.startswith(f"{p}/") for p in ONBOARDING)
 
@@ -573,9 +580,9 @@ class SpecContextService:
     def baseline(self, name: str, *, message: str = "chore: publish the dadaia specs") -> str:
         """Publish the main repo of context *name*, append-only and anchor-first; return its
         work branch, ``""`` when nothing was pushed.
-        The onboarding paths are committed off every branch — HEAD detached (born), or
-        on the unborn name renamed to ``<work>`` — so no existing branch ever holds that
-        anchor; ``<work>`` is merged into it and advanced to it by compare-and-swap, then
+        What of the onboarding paths is uncommitted is committed with HEAD detached
+        (born), or on the unborn name renamed to ``<work>``, so that commit advances no
+        existing branch; HEAD then is the anchor; ``<work>`` is merged into it and advanced to it by compare-and-swap, then
         origin's start is merged (unrelated histories only onto a root the tool made) and
         ONE atomic push publishes work and the missing gitflow branches. Every later
         refusal leaves HEAD on ``<work>`` holding the anchor, and names it. Uncommitted
@@ -592,7 +599,7 @@ class SpecContextService:
         born = self._git.has_commits(repo)
         if born:
             git("switch", "--detach")
-        self._git.commit_paths(repo, message, [p for p in ONBOARDING if (repo / p).exists()])
+        self._git.commit_paths(repo, message, uncommitted_onboarding(self._git, repo))
         anchor = git("rev-parse", "HEAD")
         flow, _ = self._git.gitflow(repo)
         work = work_branch(repo, flow, repo.name)
