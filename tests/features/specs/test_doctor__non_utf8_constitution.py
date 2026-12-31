@@ -3,9 +3,8 @@ it, names the next step with the act that re-encodes it, exits 0 and never raise
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import json
+from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
