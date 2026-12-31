@@ -265,6 +265,29 @@ def test_harness_remove_claude_keeps_an_unreadable_settings_json_whole(
     _doctors_are_clean(ws)
 
 
+@pytest.mark.parametrize("reinstalled", [False, True])
+def test_harness_remove_claude_keeps_a_linked_settings_json_whole(
+    reinstalled: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = _claude_only_workspace(tmp_path, monkeypatch)
+    _ok("harness", "add", "codex")
+    settings = ws / ".claude" / "settings.json"
+    target = tmp_path / "dotfiles-settings.json"
+    target.write_bytes(settings.read_bytes())
+    settings.unlink()
+    assert link(str(target), settings, is_dir=False)
+    if reinstalled:  # the ledger now digests the link
+        _ok("public", "install")
+    before = target.read_bytes()
+
+    result = _ok("harness", "remove", "claude")
+
+    assert platform.is_link(settings)
+    assert target.read_bytes() == before
+    assert f"[warn] {settings} is a link, kept whole" in result.stdout
+    assert ".claude/settings.json" not in _ledgered(ws)
+
+
 def test_harness_remove_keeps_an_edited_projection_and_the_operators_own_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
