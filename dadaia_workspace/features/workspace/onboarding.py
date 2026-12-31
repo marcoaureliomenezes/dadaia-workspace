@@ -136,7 +136,7 @@ def _first_pass_fix(c: _Ctx) -> str:
         *cli_words(c.root, "worktree", "new", repo.name, f"{version}/wt-backlog-first-pass")
     )
     if generated:
-        rewrite = f"then rewrite {c.specs / 'memory' / _INDEX} in the shape of the scaffold's page"
+        rewrite = f"then rewrite specs/memory/{_INDEX} in it, in the shape of the scaffold's page"
         return act("agent", f"open the lane {lane}, {rewrite}")
     return act(
         "agent",
