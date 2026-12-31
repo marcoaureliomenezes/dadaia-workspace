@@ -722,6 +722,37 @@ def test_doctor_lists_every_alive_project_that_is_not_current(tmp_path: Path) ->
     assert not [m for m in _behind(ws, "--redact")[1] if "absent'" in m]
 
 
+@pytest.mark.parametrize(
+    ("entry", "version"),
+    [
+        pytest.param("memory/product", CANONICAL_SPECS_VERSION, id="linked-dir"),
+        pytest.param("memory/product", 13, id="linked-dir-upgradable"),
+        pytest.param("memory/ARCHITECTURE.md", CANONICAL_SPECS_VERSION, id="linked-file"),
+    ],
+)
+def test_the_fix_line_of_a_project_holding_a_refused_link_removes_the_link(
+    tmp_path: Path, entry: str, version: int
+) -> None:
+    ws = own_venv_workspace(tmp_path / "ws")
+    specs = scaffolded(ws, "linked")
+    stamp(specs, version)
+    write_text(specs / "memory" / "TECHSTACK.md", "# Tech Stack\n\nPython.\n")
+    planted, outside = specs / entry, tmp_path / "outside"
+    is_dir = planted.is_dir()
+    shutil.move(planted, outside)
+    assert link(str(outside), planted, is_dir=is_dir)
+    alive_projects(ws, "linked")
+
+    ((message, (_, fix)),) = _behind(ws)[1].items()
+
+    assert str(planted) in message
+    ran = run_bash(fix, cwd=ws)
+    assert ran.returncode == 0, ran.stderr
+    assert not platform.is_link(planted)
+    init = f"{fix_line(ws)} specs init --context linked"
+    assert [f for _, f in _behind(ws)[1].values()] == [init]
+
+
 def test_a_tree_the_os_refuses_to_read_never_hides_the_other_projects(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
