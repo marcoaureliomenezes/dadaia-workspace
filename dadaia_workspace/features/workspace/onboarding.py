@@ -28,6 +28,13 @@ from dadaia_workspace.infrastructure.ledger_scripts import load_owner
 CODE = "ONBOARDING"
 _INDEX = "product/index.md"
 _STUBS = ("ARCHITECTURE.md", "QUALITY.md", _INDEX)
+# Lines only the library wrote into a photo page: the generated catalogue's header and separator
+# (0.1.4 to 0.5.0), an empty render, and the 0.1.4 to 0.4.6 scaffold's placeholder row.
+_GENERATED_HEADER = ("| slug | title | tldr |", "|------|-------|------|")
+_GENERATED_LINES = (
+    "_No features found._",
+    "| placeholder | placeholder | Placeholder — substituir pela primeira feature real do projeto. |",
+)
 
 
 @dataclass(frozen=True)
@@ -80,13 +87,25 @@ def _unbound(c: _Ctx) -> str | None:
     return why if c.bound is False else None
 
 
-def _first_pass(c: _Ctx) -> list[str]:
+def _generated_catalogue(text: str) -> bool:
+    lines = [line.strip() for line in text.splitlines()]
+    header = any(tuple(lines[i : i + 2]) == _GENERATED_HEADER for i in range(len(lines)))
+    return header or any(line in _GENERATED_LINES for line in lines)
+
+
+def _first_pass(c: _Ctx) -> tuple[list[str], bool]:
+    """The pending first-pass files, and whether the photo page is the generated catalogue
+    and the only pending file."""
     templates = workspace_layout.public_scripts_dir().parent / "templates"
     pending = []
+    generated = False
     for name in _STUBS:
         path = c.specs / "memory" / name
         text = platform.read_text(path) if path.is_file() else ""
-        if not text or was_shipped(
+        if name == _INDEX and _generated_catalogue(text):
+            pending.append(str(path))
+            generated = True
+        elif not text or was_shipped(
             strip_fixed_sections(text), f"scaffold/memory/{name}", templates
         ):
             pending.append(str(path))
@@ -95,19 +114,33 @@ def _first_pass(c: _Ctx) -> list[str]:
         atoms = bool(drift.atoms(c.specs))
     except drift.Refusal:
         atoms = False
-    return pending if atoms else [*pending, f"{c.specs / 'memory' / 'product'} (no atom)"]
+    listed = pending if atoms else [*pending, f"{c.specs / 'memory' / 'product'} (no atom)"]
+    return listed, generated and listed == [str(c.specs / "memory" / _INDEX)]
+
+
+def _first_pass_pending(c: _Ctx) -> str | None:
+    pending, generated = _first_pass(c)
+    if not pending:
+        return None
+    if generated:
+        return f"'{c.name}' memory holds the old generated catalogue in product/index.md"
+    return f"'{c.name}' memory holds no audited content"
 
 
 def _first_pass_fix(c: _Ctx) -> str:
     """The first-pass act; raises the refusal when the work version cannot be read."""
+    pending, generated = _first_pass(c)
     repo = c.specs.parent
     version = GitSubprocessClient().work_version(repo)
     lane = platform.inline(
         *cli_words(c.root, "worktree", "new", repo.name, f"{version}/wt-backlog-first-pass")
     )
+    if generated:
+        rewrite = f"then rewrite {c.specs / 'memory' / _INDEX} in the shape of the scaffold's page"
+        return act("agent", f"open the lane {lane}, {rewrite}")
     return act(
         "agent",
-        f"open the lane {lane}, then run the dd-audit-project first pass in it — {', '.join(_first_pass(c))}",
+        f"open the lane {lane}, then run the dd-audit-project first pass in it — {', '.join(pending)}",
     )
 
 
@@ -132,7 +165,7 @@ STEPS: tuple[tuple[str, _Pending, Callable[[_Ctx], str]], ...] = (
     ),
     (
         "first-pass",
-        lambda c: f"'{c.name}' memory holds no audited content" if _first_pass(c) else None,
+        _first_pass_pending,
         _first_pass_fix,
     ),
     (
