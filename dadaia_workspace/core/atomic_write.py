@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable
 from pathlib import Path, PurePath
 from typing import TYPE_CHECKING, Protocol
@@ -12,6 +11,7 @@ from dadaia_workspace.core.skill_owner import load_owner
 __all__ = [
     "SymlinkRefusedError",
     "atomic_write",
+    "linked_dirs",
     "materialize_line",
     "refuse_linked_dirs",
     "refuse_symlink",
@@ -33,6 +33,8 @@ class _Writer(Protocol):
 _owner = load_owner("dd-bug-resolution", "_atomic")
 atomic_write: _Writer = _owner.atomic_write
 refuse_symlink: Callable[[Path], None] = _owner.refuse_symlink
+linked_dirs: Callable[[Path], list[Path]] = _owner.linked_dirs
+refuse_linked_dirs: Callable[[Path], None] = _owner.refuse_linked_dirs
 materialize_line: Callable[[PurePath], str] = _owner.materialize_line
 if TYPE_CHECKING:
 
@@ -40,12 +42,3 @@ if TYPE_CHECKING:
         path: Path
 else:
     SymlinkRefusedError = _owner.SymlinkRefusedError
-
-
-def refuse_linked_dirs(root: Path) -> None:
-    """Raise ``SymlinkRefusedError`` for a link below *root* that leads to no file (a
-    directory, or a dangling one); no link is followed and *root* itself is not judged."""
-    for folder, dirs, files in os.walk(root):
-        for path in (Path(folder, name) for name in (*dirs, *files)):
-            if not path.is_file():
-                refuse_symlink(path)

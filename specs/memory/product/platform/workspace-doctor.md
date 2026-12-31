@@ -66,6 +66,7 @@ sources:
 | `TREE-4` | warning | a required area folder is missing | creates it with its `AGENTS.md` |
 | `TREE-5` | warning | a law file (`AGENTS.md`) is missing or not the shipped one | writes or refreshes it, never an edited one |
 | `TREE-8` | error | a path outside the specs canon | never |
+| `TREE-9` | error | a linked directory or dangling link below `specs/`; the specs repairs then write nothing | no |
 | `SPEC-DOC-002` | error | a memory file has no heading or does not parse | no |
 | `SPEC-DOC-004` | error | the live candidate's `SPEC.md` or `PLAN.md` has no canonical `**Status:**`; a `warning` when it is not `Approved` past `DEFINITION` | no |
 | `SPEC-DOC-026` | error | two release folders, archive included, share an id | no |

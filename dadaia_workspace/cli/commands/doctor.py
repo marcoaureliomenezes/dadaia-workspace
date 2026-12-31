@@ -20,7 +20,6 @@ from pathlib import Path
 import typer
 
 from dadaia_workspace import container
-from dadaia_workspace.cli._fail import fail
 from dadaia_workspace.cli._specs_resolution import (
     own_next_step,
     resolve_context_for_cli,
@@ -29,8 +28,6 @@ from dadaia_workspace.cli._specs_resolution import (
 )
 from dadaia_workspace.cli.help_digest import command_paths
 from dadaia_workspace.cli.redact import build_context_redactor
-from dadaia_workspace.core.atomic_write import SymlinkRefusedError
-from dadaia_workspace.core.cli_line import materialize_line
 from dadaia_workspace.core.doctor_rules import (
     SectionFinding,
     SectionReport,
@@ -372,11 +369,7 @@ def _apply_fixes(
         return []
     fixed = [] if service is None else service.expire() if expired_only else service.fix(scope)
     if not expired_only and specs_doctor is not None:
-        try:
-            repaired = specs_doctor.fix()
-        except SymlinkRefusedError as exc:
-            fail(exc, materialize_line(exc.path))
-        fixed.extend(f"[specs] {issue.code}: {finding_path(issue)}" for issue in repaired)
+        fixed.extend(f"[specs] {issue.code}: {finding_path(issue)}" for issue in specs_doctor.fix())
     return fixed
 
 

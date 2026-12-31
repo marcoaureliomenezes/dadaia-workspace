@@ -70,6 +70,10 @@ RULES: tuple[SpecsRule, ...] = (
         lambda d: d._structural.check_tree8_canon_root(),
     ),
     _rule(
+        ("TREE-9",),
+        lambda d: d._structural.check_tree9_links(),
+    ),
+    _rule(
         ("LINT-1",),
         lambda d: d._memory.check_lint1_memory_atoms(),
     ),

@@ -62,7 +62,7 @@ def _parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     use_utf8_stdio()
     args = _parser().parse_args(argv)
-    specs = find_specs(args.specs)
+    specs = find_specs(args.specs, ledger=None if args.verb == "check" else "specs/audits/")
     if args.verb == "check":
         return _findings.run_check(check(specs), as_json=args.json)
     try:

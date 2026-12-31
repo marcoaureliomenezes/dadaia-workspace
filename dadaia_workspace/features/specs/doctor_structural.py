@@ -8,8 +8,8 @@ import hashlib
 from pathlib import Path
 
 from dadaia_workspace.core import platform
-from dadaia_workspace.core.atomic_write import atomic_write
-from dadaia_workspace.core.cli_line import mkdir_line, reinstall_fix, shell_line
+from dadaia_workspace.core.atomic_write import atomic_write, linked_dirs
+from dadaia_workspace.core.cli_line import materialize_line, mkdir_line, reinstall_fix, shell_line
 from dadaia_workspace.core.doctor_rules import SectionFinding
 from dadaia_workspace.core.platform import act
 from dadaia_workspace.core.template_history import was_shipped
@@ -217,6 +217,19 @@ class StructuralValidator:
             )
             atomic_write(dst, law, preserve_mode=True)
             return
+
+    def check_tree9_links(self) -> list[SectionFinding]:
+        """TREE-9: a link below ``specs/`` that leads to no file; no repair writes such a tree."""
+        return [
+            specs_finding(
+                "TREE-9",
+                Severity.ERROR,
+                "a linked directory or dangling link: no verb writes this tree",
+                str(path),
+                fix=materialize_line(path),
+            )
+            for path in linked_dirs(self.specs_dir)
+        ]
 
     def check_tree8_canon_root(self) -> list[SectionFinding]:
         """TREE-8: a root entry outside ``CANON_ROOT_MEMBERS`` (flagged once, whole), or a

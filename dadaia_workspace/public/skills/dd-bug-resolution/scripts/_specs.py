@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from _atomic import SymlinkRefusedError, materialize_line, refuse_linked_dirs
 from _git import GitError, main_checkout, scrubbed_env
 from _jsonl import reinstall_fix
 from _ledger import parse as parse
@@ -24,13 +25,20 @@ from _root import workspace_of as workspace_of
 def find_specs(given: Path | None, *, ledger: str | None = None) -> Path:
     """*given*, else the nearest git-rooted ``specs/`` at or above the cwd — never created:
     a missing tree refuses, its fix rerunning on the bound context's tree — for a verb
-    writing *ledger* (repo-relative), the fix lists the repo's worktrees."""
+    writing *ledger* (repo-relative), the fix lists the repo's worktrees. A write verb also
+    refuses a tree holding a linked directory, before it writes."""
     here = Path.cwd().resolve()
     trees = (
         [given] if given else [d / "specs" for d in (here, *here.parents) if (d / ".git").exists()]
     )
     if tree := next((t for t in trees if t.is_dir()), None):
-        return tree.resolve()
+        tree = tree.resolve()
+        try:
+            refuse_linked_dirs(tree) if ledger else None
+        except SymlinkRefusedError as exc:
+            report(f"{exc} — nothing was written", materialize_line(exc.path))
+            raise SystemExit(1) from None
+        return tree
     fix, note = _bound_fix(here, _rerun(), ledger)
     report(f"no specs tree at {given or f'or above {here}'} — nothing was written{note}", fix)
     raise SystemExit(1)
