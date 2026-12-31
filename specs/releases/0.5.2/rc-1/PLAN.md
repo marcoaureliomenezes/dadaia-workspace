@@ -11,7 +11,7 @@
 | Job 2 (FR1) | `upgrade-noop` merged | 1 | `dadaia_workspace/cli/commands/doctor.py`, `dadaia_workspace/cli/commands/specs.py`, `dadaia_workspace/features/specs/doctor.py`, `tests/cli/commands/test_doctor.py`, `tests/cli/commands/test_doctor__workspace_fix_lines_clear_their_finding.py`, `tests/cli/commands/test_init__init_from.py`, `scripts/CONSUMER_VALIDATION_RECIPE.md` |
 | Job 3 (FR3) | — | 1 | `dadaia_workspace/features/specs/citations.py`, `tests/features/specs/test_citations.py`, `specs/memory/product/platform/workspace-doctor.md` |
 | Job 4 (FR4) | — | 1 | `dadaia_workspace/features/workspace/onboarding.py`, `tests/features/workspace/test_onboarding.py`, `specs/memory/product/platform/workspace-init.md` |
-| Job 5 (FR5) | — | 1 | `dadaia_workspace/cli/commands/harness.py`, `dadaia_workspace/infrastructure/public_assets.py`, `dadaia_workspace/infrastructure/runtime_config.py`, `dadaia_workspace/public/skills/dd-cli-library/SKILL.md`, `tests/cli/commands/test_harness.py`, `docs/cli.md`, `docs/getting-started.md`, `README.md`, `llms-full.txt` |
+| Job 5 (FR5) | — | 1 | `dadaia_workspace/cli/commands/harness.py`, `dadaia_workspace/infrastructure/public_assets.py`, `dadaia_workspace/infrastructure/runtime_config.py`, `dadaia_workspace/infrastructure/projection.py`, `dadaia_workspace/infrastructure/projection_rules.py`, `dadaia_workspace/public/skills/dd-cli-library/SKILL.md`, `tests/cli/commands/test_harness.py`, `docs/cli.md`, `docs/getting-started.md`, `README.md`, `llms-full.txt` |
 | Job 6 (FR2) | `upgrade-noop`, Job 2, Job 5 | 2 | — |
 | Job 7 (FR7) | Job 4, Job 6 | 3 | — |
 
@@ -108,10 +108,13 @@ Results:
 - Output: the removal line, then the install's `[prune]` and `[warn]` lines, one per kept file. A kept file leaves the ledger, as any orphan does; the pre-gate still refuses file tools on the hook wiring paths (`sdd_gate._HOOK_WIRING`, `.claude/settings.json` among them), which it protects without the ledger (AC5.2).
 - After the install, a harness folder holding no file or link is removed, empty subfolders included; otherwise one line says it stays and names what is in it.
 - A harness with no folder gets one line naming the kept `kimi_code_home()` path (AC5.4).
-- The prune retracts a shared file instead of comparing its digest: for `.claude/settings.json` it removes the dadaia hook entries (`_is_dadaia_hook_entry`) and the env keys, deletes the file only when nothing remains, and keeps an unparseable one with `[warn]`; what is kept leaves the ledger (AC5.3). The env keys have one list, read by the merge and the retraction.
+- History read: `claude-install-destroys-operator-settings` (CRITICAL, a whole-file write of a shared file) and its child `claude-install-prunes-operator-authored-files` (HIGH, deletion by folder rather than by what the library recorded). So the ledger stays the one authority on what may go, and the merge that owns a shared file is the one that takes its slice back.
+- One decider, the projection rule: `ProjectionRule` gains a `retract` callable, set only where the merge is declared (`_settings_merge_rules`). For each orphan the prune asks the rule table built over every registered harness whether that destination has one; with one it retracts, without one it compares the digest as today. No path literal and no new ledger kind, so a ledger written by 0.5.1 is judged the same.
+- The settings retraction removes the dadaia hook entries (`_is_dadaia_hook_entry`) and the env keys, deletes the file only when nothing remains, and keeps an unparseable one with `[warn]`; what is kept leaves the ledger (AC5.3). The env keys have one list, read by the merge and the retraction.
+- The prune's empty-folder climb stops at a provisioned zone (`provisioned_zones()`), so `.dadaia/hooks/` stays when only `kimi-code` remains, and `dadaia doctor` is clean after the removal as `public doctor` is (AC5.1).
 - The verb is named in `--help`, the four documents and `dd-cli-library` (AC5.6; `llms-full.txt` from `scripts/llms_full.py`). `positioning.md`, `CONTEXT-MAP.md` and the harness atoms describe `add` and `list` and stay true; the release's memory pass adds `remove`.
 
-RED: `test_harness.py`, remove each registered harness from a two-harness workspace; a `settings.json` with an operator key and hook; a hand-edited projection; an operator file in the folder; the last harness.
+RED: `test_harness.py`, remove each registered harness from a two-harness workspace; a `settings.json` with an operator key and hook; a hand-edited projection; an operator file in the folder; the last harness. Each removal ends with `public doctor` and `dadaia doctor` at exit 0 with no error.
 
 Deletes: the stale "absent profile means all-four" comment in `public_assets.py`.
 
@@ -123,21 +126,23 @@ Results:
 
 - `_enter_work_branch` is one path returning the branch to commit on, run before any write or move: not a git root, none; a linked worktree (`is_worktree_gitfile`), its checked-out branch (AC2.1); else the work branch, switched to or cut.
 - A cut starts at the first of `origin/<work>`, integration, `origin/<integration>`, HEAD whose tree holds `specs/`; with none, the present order (AC2.4).
-- Every refusal is judged before the switch (AC2.6): an existing work branch without `specs/` while HEAD holds it (one `Agent action:` to merge, then rerun); the destination commit's constitution through `state(target, text)` when the verb will leave HEAD; a switch git refuses (one fix line). No switch back and no rollback.
+- Every refusal is judged before the switch (AC2.6): an existing work branch without `specs/` while HEAD holds it (one `Agent action:` to merge, then rerun); the destination commit's constitution through `state(target, text)` when the verb will leave HEAD; a switch git refuses (one fix line); git resolving no identity (the existing `identity_fix` probe, as `baseline` asks it); the work branch checked out in another worktree (`for-each-ref` names its path; the one act reruns with `--specs-dir` on that tree's `specs/`). No switch back and no rollback.
+- A commit a repo hook refuses comes after the write: the verb prints git's output and exits 1, the files stay written on the entered branch, and its one `Agent action:` is to clear what the hook reports, then rerun, which commits them (AC2.6).
 - Then write, commit `ONBOARDING` paths whenever they differ, and only then exit 1 on a refused repair (AC2.2, AC2.3). The commit subject stays. The verb never pushes.
-- `gitflow_fix`, behind `GITFLOW-1` and the push gate's absent-tree line, loses its separate commit act: one act, run `specs init --specs-dir <specs>`, which commits `<specs>/constitution.md`. The asserts of `test_doctor.py` and `test_ci__push_gate_gitflow_resolution.py` hold unmoved (AC2.7).
+- `gitflow_fix`, behind `GITFLOW-1` and the push gate's absent-tree line, loses its separate commit act: one act, run `specs init --specs-dir <specs>`, which commits `<specs>/constitution.md`. `test_ci__push_gate_gitflow_resolution.py` stays unmoved; the `GITFLOW-1` test of `test_doctor.py` drops its own `git add` and `git commit`, and so proves that the verb commits (AC2.7).
 - `baseline`: one integration run, `specs init` then `context baseline` against a bare origin, publishes the work branch with the committed tree (AC2.8); its docstring and `context-management.md` stop saying the anchor is off every branch.
 - The `--help` text, `docs/cli.md`, `llms-full.txt`, `docs/quickstart.md` with its byte-equal fixture, `docs/getting-started.md` and `README.md` say when it commits, wherever they say otherwise (AC2.9).
 - Memory: `specs-migration.md` (cut, commit, `baseline` and `GITFLOW-1` bullets), `spec-context-project.md`, `context-management.md`.
 
-Writes: `dadaia_workspace/cli/commands/specs.py`, `dadaia_workspace/infrastructure/git_subprocess.py`, `dadaia_workspace/features/spec_context/service.py`, `tests/cli/commands/test_specs.py`, `tests/features/spec_context/test_service__context_baseline.py`, `tests/fixtures/quickstart.md`, the three atoms and the documents above.
+Writes: `dadaia_workspace/cli/commands/specs.py`, `dadaia_workspace/infrastructure/git_subprocess.py`, `dadaia_workspace/features/spec_context/service.py`, `tests/cli/commands/test_specs.py`, `tests/cli/commands/test_doctor.py`, `tests/features/spec_context/test_service__context_baseline.py`, `tests/fixtures/quickstart.md`, the three atoms and the documents above.
 
-RED: the five cases of AC2.5 as one parametrized test, plus the refusals of AC2.6, in `test_specs.py`.
+RED: the five cases of AC2.5 as one parametrized test, plus one case per refusal of AC2.6 and one for the refusing hook, in `test_specs.py`.
 
 Asserts that move (SPEC §4; operator approval):
 
 - `test_init_with_the_work_branch_present_cuts_and_commits_nothing`: HEAD now advances by the commit.
 - `test_init_leaves_a_canonical_tree_on_another_branch_where_it_is`: the verb now ends on the work branch.
+- `test_doctor.py`, `test_gitflow_1_fix_is_one_agent_action_that_commits_and_performing_it_clears_it`: its hand commit leaves, since with `check=True` it would exit 1 after the verb committed; its asserts stay.
 
 Deletes: the present-branch early return, the `cut` flag and its `if cut:` guard, the order blind to `specs/`, the second act of `gitflow_fix`.
 
