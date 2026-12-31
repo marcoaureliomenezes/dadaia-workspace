@@ -18,6 +18,7 @@ from typer.testing import CliRunner, Result
 
 import dadaia_workspace
 from dadaia_workspace.cli.main import app as cli_app
+from dadaia_workspace.core import platform
 from dadaia_workspace.core.cli_line import fix_line
 from dadaia_workspace.infrastructure import public_assets
 from tests.helpers.oslib import link, read_text, write_text
@@ -178,7 +179,11 @@ def _ledgered(workspace: Path) -> set[str]:
     return {entry["relpath"] for entry in data["entries"]}
 
 
-def _doctors_are_clean() -> None:
+def _doctors_are_clean(workspace: Path) -> None:
+    cli = platform.workspace_cli_path(workspace)  # the suite builds no real venv
+    cli.parent.mkdir(parents=True, exist_ok=True)
+    write_text(cli, "")
+    cli.chmod(0o755)
     _ok("public", "doctor")
     _ok("doctor")
 
@@ -209,7 +214,7 @@ def test_harness_remove_returns_the_workspace_to_what_it_was_before_the_add(
     assert _projected(ws) == before
     assert _profile(ws) == [stays]
     assert json.loads(_ok("harness", "list", "--json").stdout) == {"harnesses": [stays]}
-    _doctors_are_clean()
+    _doctors_are_clean(ws)
 
 
 @pytest.mark.parametrize("reinstalled", [False, True])
@@ -241,7 +246,7 @@ def test_harness_remove_claude_takes_only_its_own_slice_out_of_settings_json(
     assert f"[warn] {settings}" in result.stdout
     assert ".claude/ stays, it holds: settings.json" in result.stdout
     assert ".claude/settings.json" not in _ledgered(ws)
-    _doctors_are_clean()
+    _doctors_are_clean(ws)
 
 
 def test_harness_remove_claude_keeps_an_unreadable_settings_json_whole(
@@ -257,7 +262,7 @@ def test_harness_remove_claude_keeps_an_unreadable_settings_json_whole(
     assert read_text(settings) == "{ not json"
     assert f"[warn] {settings}" in result.stdout
     assert ".claude/settings.json" not in _ledgered(ws)
-    _doctors_are_clean()
+    _doctors_are_clean(ws)
 
 
 def test_harness_remove_keeps_an_edited_projection_and_the_operators_own_file(
@@ -279,7 +284,7 @@ def test_harness_remove_keeps_an_edited_projection_and_the_operators_own_file(
     ]
     assert ".codex/ stays, it holds: config.toml, notes.md" in result.stdout
     assert ".codex/config.toml" not in _ledgered(ws)
-    _doctors_are_clean()
+    _doctors_are_clean(ws)
 
 
 def test_harness_remove_kimi_code_leaves_the_users_kimi_home_and_names_it(
