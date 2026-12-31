@@ -15,6 +15,7 @@ import pytest
 from typer.testing import CliRunner
 
 from dadaia_workspace.cli.main import app
+from dadaia_workspace.core import specs_version
 from dadaia_workspace.core.atomic_write import SymlinkRefusedError, atomic_write
 from dadaia_workspace.core.exceptions import DadaiaError
 from dadaia_workspace.core.gitflow import merge_frontmatter
@@ -95,6 +96,34 @@ def test_b1_specs_upgrade_refuses_a_symlinked_quality_md_with_its_fix(tmp_path: 
     assert [(i.code, i.fixable, i.fix) for i in quality] == [
         ("FIXED-1", False, _materialize(link, outside))
     ]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(
+    ("verb", "stamp"),
+    [("init", specs_version.CANONICAL_SPECS_VERSION), ("upgrade", 6)],
+    ids=["init-canonical", "upgrade-v6"],
+)
+def test_b1_the_stamp_refuses_a_symlinked_constitution_with_its_fix(
+    tmp_path: Path, verb: str, stamp: int
+) -> None:
+    """The frontmatter stamp goes through the same writer as every other write."""
+    specs = tmp_path / "repo" / "specs"
+    canon.scaffold(specs, project_name="p")
+    merge_frontmatter(specs, specs_pattern_version=stamp)
+    link = specs / "constitution.md"
+    outside = tmp_path / "outside.md"
+    link.rename(outside)
+    assert make_link(str(outside), link, is_dir=False)
+    before = _md5(outside)
+
+    args = ["specs", verb, "--specs-dir", str(specs)]
+    result = CliRunner().invoke(app, args + (["--work-prefix", "work/"] if verb == "init" else []))
+
+    assert result.exit_code == 1, result.output
+    assert f"fix: {_materialize(link, outside)}" in result.output.splitlines()
+    assert _md5(outside) == before
+    assert link.is_symlink()
 
 
 def _v6_tree_linking(tmp_path: Path, linked: str) -> tuple[Path, Path]:
