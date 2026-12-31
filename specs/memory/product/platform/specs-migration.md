@@ -38,7 +38,8 @@ sources:
 - Every run removes `memory/product/catalog.json`, and `releases/_ideas/` when it holds nothing but its scaffolded `AGENTS.md`.
 - The specs doctor's repair set runs last; an error it leaves is printed as `[refused]` with its fix, and the run exits 1. An existing `memory/product/index.md` is left as written, and the record ledgers are never touched.
 - Each change prints its action; `--dry-run` plans the same set without writing, and a canonical tree with nothing to repair reports a no-op.
-- A symlinked `ARCHITECTURE.md` or candidate document the run must rewrite stops it, exit 1, with the one line that replaces the link by a copy of its target.
+- A symlinked `constitution.md`, `ARCHITECTURE.md` or candidate document the run must rewrite stops it, exit 1, with the one line that replaces the link by a copy of its target.
+- A linked directory or dangling link below `specs/` refuses `specs init`, `specs upgrade` and `doctor --fix` before they write the tree, exit 1, with the line that replaces the link by a copy of its target, or removes a dangling one.
 
 ## `dadaia migrate`
 

@@ -25,6 +25,7 @@ from __future__ import annotations
 from collections.abc import Collection
 from pathlib import Path
 
+from dadaia_workspace.core.atomic_write import refuse_linked_dirs
 from dadaia_workspace.core.doctor_rules import SectionFinding, run_rule
 from dadaia_workspace.features.specs.doctor_closure_audit import ClosureAuditValidator
 from dadaia_workspace.features.specs.doctor_coherence import CoherenceValidator
@@ -121,7 +122,9 @@ class SpecsDoctor:
         Dispatch derives from the registry (:data:`~dadaia_workspace.features.specs
         .rules.FIX_BY_CODE`) — never a hand-kept branch list. Warn-only invariants are
         never touched; a failed fix is left as a residual issue for the next check().
+        A tree holding a linked directory raises ``SymlinkRefusedError`` before any fix.
         """
+        refuse_linked_dirs(self.specs_dir)
         if issues is None:
             issues = self.check()
         fixed: list[SectionFinding] = []
