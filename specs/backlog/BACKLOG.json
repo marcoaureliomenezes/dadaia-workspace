@@ -429,11 +429,11 @@
     },
     {
       "id": "area-law-is-copied-into-each-repository",
-      "title": "An area law changes without a migration of each repository",
+      "title": "The specs law lives outside the repositories, so a law change needs no migration of each one",
       "opened": "2026-12-28",
       "status": "idea",
-      "description": "Each project's `specs/` holds its own copy of the area laws, the six files of `dadaia_workspace/public/scaffold/*/AGENTS.md`, and the copy governs there. Every law change is then one `dadaia specs upgrade` and one reviewed lane per repository (`worktrees-AGENTS.md:23`): seven repositories of this workspace held copies on 2026-12-28, the library's included.",
-      "provenance": "second lifecycle audit, 2026-12-28: row D04"
+      "description": "Each project's `specs/` holds copies of library text that govern there: seven `AGENTS.md` (`specs/AGENTS.md` and the six of `dadaia_workspace/public/scaffold/*/AGENTS.md`) and the `product/index.md` page. Every law change leaves N stale copies, each cleared by one `dadaia specs upgrade` and one reviewed lane: on 2026-12-31, 7 of 8 projects held old ones.\nThe repo's own `AGENTS.md` has no refresh path at all: six projects held stale or missing lines in it that no tool touches.\nAn ADR question: it needs market research and its own grill before any design.",
+      "provenance": "second lifecycle audit, 2026-12-28: row D04; widened by the main thread's upgrade audit of 2026-12-31 (architecture problem 1), out of 0.5.2 by the approved plan"
     },
     {
       "id": "hotfix-lane-leftovers-leave",
