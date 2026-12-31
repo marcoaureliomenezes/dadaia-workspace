@@ -306,7 +306,7 @@ def test_a_generated_product_index_is_the_only_pending_file_and_the_fix_rewrites
     assert step is not None and (step.id, step.kind) == ("first-pass", "agent")
     assert step.reason == "'app' memory holds the old generated catalogue in product/index.md"
     assert step.command == (
-        f"Agent action: open the lane {lane}, then rewrite {page} in the shape of the scaffold's page"
+        f"Agent action: open the lane {lane}, then rewrite specs/memory/product/index.md in it, in the shape of the scaffold's page"
     )
 
 
