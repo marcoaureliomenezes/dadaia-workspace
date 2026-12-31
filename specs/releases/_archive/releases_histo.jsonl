@@ -104,3 +104,4 @@
 {"disposition": "delivered", "entry": null, "id": "0.4.7", "reason": null, "release": "0.4.7", "summary": "shipped 2d1f4351 PR #264: PyPI 0.4.7 published (latest was 0.4.6), tag v0.4.7, publish via release.yml (ADR 0026). Twelve candidates (rc-1..rc-9 + closed root trio): demolition to three roles, universal context core, memory that cannot stack, no model API in CI.", "ts": "2026-09-24T05:00:00Z"}
 {"id": "0.5.0", "ts": "2026-12-26T11:29:13Z", "disposition": "delivered", "release": "0.5.0", "reason": null, "entry": null, "summary": null}
 {"id": "0.5.1", "ts": "2026-12-29T15:09:14Z", "disposition": "delivered", "release": "0.5.1", "reason": null, "entry": null, "summary": null}
+{"id": "0.5.2", "ts": "2026-12-31T17:36:09Z", "disposition": "delivered", "release": "0.5.2", "reason": null, "entry": null, "summary": null}
