@@ -72,9 +72,11 @@ def mkdir_line(directory: PurePath) -> str:
 
 
 def materialize_line(link: PurePath, target: PurePath) -> str:
-    """Replace the symlink *link* by a regular copy of *target* (``os.remove`` drops the
-    link, never its target) — the same interpreter line on every OS."""
+    """Replace the symlink *link* by a regular copy of *target*, file or directory; a
+    dangling link is only removed (``os.remove`` drops the link, never its target) — the
+    same interpreter line on every OS."""
     code = (
-        "import os, shutil, sys; os.remove(sys.argv[1]); shutil.copyfile(sys.argv[2], sys.argv[1])"
+        "import os, shutil, sys; link, src = sys.argv[1:]; os.remove(link); os.path.exists(src) "
+        "and (shutil.copytree if os.path.isdir(src) else shutil.copyfile)(src, link)"
     )
     return platform.command(sys.executable, "-c", code, str(link), str(target))
