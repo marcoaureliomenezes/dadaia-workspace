@@ -17,7 +17,7 @@ from rich.console import Console
 from dadaia_workspace import container
 from dadaia_workspace.cli._fail import fail
 from dadaia_workspace.core import platform
-from dadaia_workspace.core.cli_line import fix_line
+from dadaia_workspace.core.cli_line import cli_words
 from dadaia_workspace.core.harness_registry import HARNESS_RECORDS, L1_ENTRY_HARNESSES
 from dadaia_workspace.core.models.harness_profile import HarnessProfile
 from dadaia_workspace.core.workspace_resolver import resolve_workspace_root
@@ -52,7 +52,9 @@ def add(name: str = typer.Argument(..., help=f"One of: {', '.join(L1_ENTRY_HARNE
 
 
 @app.command("remove")
-def remove(name: str = typer.Argument(..., help=f"One of: {', '.join(L1_ENTRY_HARNESSES)}")) -> None:
+def remove(
+    name: str = typer.Argument(..., help=f"One of: {', '.join(L1_ENTRY_HARNESSES)}"),
+) -> None:
     """Take a harness out of this workspace.
 
     Drops the name from the harness profile, then runs the whole install, which deletes
@@ -67,13 +69,10 @@ def remove(name: str = typer.Argument(..., help=f"One of: {', '.join(L1_ENTRY_HA
     if name in registered:
         kept = tuple(h for h in registered if h != name)
         if not kept:
-            add_line = fix_line(workspace_root, "harness", "add")
-            again = fix_line(workspace_root, "harness", "remove", name)
-            fail(
-                f"{name} is the only harness of this workspace",
-                f"Agent action: add the harness that stays with `{add_line} <name>`, "
-                f"then run `{again}`",
-            )
+            add_line = platform.inline(*cli_words(workspace_root, "harness", "add"))
+            again = platform.inline(*cli_words(workspace_root, "harness", "remove", name))
+            act = f"add the harness that stays with `{add_line} <name>`, then run `{again}`"
+            fail(f"{name} is the only harness of this workspace", platform.act("agent", act))
         store.write(states_dir, HarnessProfile.of(kept))
     installed = container.build_public_service().install(workspace_root)
 

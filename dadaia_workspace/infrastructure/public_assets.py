@@ -204,7 +204,7 @@ class FileSystemPublicAssetManager:
         # install wrote — never against whatever the current source happens to carry, which is blind
         # to a retired family. Full reconciliation (prune) runs on every whole install; `harness
         # add`'s one-harness install merges its entries and never prunes.
-        self._reconcile_install_ledger(plan, transcript, installed)
+        self._reconcile_install_ledger(plan, transcript, installed, full=plan.harness is None)
 
         return installed
 
@@ -306,7 +306,7 @@ class FileSystemPublicAssetManager:
     # ------------------------------------------------------------------
 
     def _reconcile_install_ledger(
-        self, plan: InstallPlan, transcript: Transcript, installed: list[str]
+        self, plan: InstallPlan, transcript: Transcript, installed: list[str], *, full: bool
     ) -> None:
         """Record what this run projected; prune what a PRIOR run projected and the
         library no longer ships.
@@ -355,7 +355,7 @@ class FileSystemPublicAssetManager:
         }
         merged: dict[str, LedgerEntry] = dict(owned)
 
-        if plan.harness is None and previous is not None:
+        if full and previous is not None:
             retractions = self._retractions(replace(plan, workspace_root=ws))
             for rel_posix, entry in owned.items():
                 if rel_posix in current:
