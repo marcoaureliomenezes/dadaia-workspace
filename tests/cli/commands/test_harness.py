@@ -348,3 +348,56 @@ def test_harness_remove_refuses_an_unregistered_name(
     assert result.exit_code == 2, result.output
     assert "unknown harness 'emacs'" in result.output
     assert _profile(ws) == ["claude"]
+
+
+_MINE = {"type": "command", "command": "mine"}
+_PRE_TOOL_MATCHER = "Edit|Write|MultiEdit|NotebookEdit|Bash"
+
+
+def _join_library_groups(settings: Path) -> None:
+    """Append the operator's command inside two matcher groups the library wrote."""
+    data = json.loads(read_text(settings))
+    data["hooks"]["PreToolUse"][0]["hooks"].append(_MINE)
+    startup = next(g for g in data["hooks"]["SessionStart"] if g["matcher"] == "startup")
+    startup["hooks"].append(_MINE)
+    write_text(settings, json.dumps(data))
+
+
+def test_harness_remove_claude_keeps_the_operators_command_inside_a_library_group(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = _claude_only_workspace(tmp_path, monkeypatch)
+    _ok("harness", "add", "codex")
+    settings = ws / ".claude" / "settings.json"
+    _join_library_groups(settings)
+
+    result = _ok("harness", "remove", "claude")
+
+    assert json.loads(read_text(settings)) == {
+        "hooks": {
+            "PreToolUse": [{"hooks": [_MINE], "matcher": _PRE_TOOL_MATCHER}],
+            "SessionStart": [{"hooks": [_MINE], "matcher": "startup"}],
+        }
+    }
+    assert f"[warn] {settings}" in result.stdout
+
+
+def test_public_install_keeps_the_operators_command_inside_a_library_group(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ws = _claude_only_workspace(tmp_path, monkeypatch)
+    settings = ws / ".claude" / "settings.json"
+    _join_library_groups(settings)
+
+    _ok("public", "install")
+
+    hooks = json.loads(read_text(settings))["hooks"]
+    assert [g for g in hooks["PreToolUse"] if _MINE in g["hooks"]] == [
+        {"hooks": [_MINE], "matcher": _PRE_TOOL_MATCHER}
+    ]
+    assert [g for g in hooks["SessionStart"] if _MINE in g["hooks"]] == [
+        {"hooks": [_MINE], "matcher": "startup"}
+    ]
+    assert str(hooks).count("claude-pre-gate") == 1
+    doctor = _ok("public", "doctor")
+    assert "[drift]" not in doctor.output
